@@ -2,26 +2,31 @@
 
 ARPG de hordas sin fin en el universo de Aevora, hecho en abierto por [NiniDev20](https://ninidev20.dev). Te vuelves lo que practicas.
 
-> Estado: primer prototipo. Un héroe, tajo, esquive y tres clases de bichos en olas sin fin.
-
 ## Qué hay
 
-- **Landing jugable**: el fondo es una partida de verdad. El scroll mueve al héroe, agranda la horda y sube su espada, y al final tomas el control.
-- **Sin autoataque**: el ataque básico es un botón que se puede dejar presionado.
-- **Te vuelves lo que practicas**: Espada sube al acertar, Esquive al atravesar una embestida y Aguante al recibir golpes. El oficio más alto da tu título al caer.
-- Teclado y ratón (WASD, clic, espacio) o pantalla táctil.
+- **Landing jugable**: el fondo es una partida de verdad que crece mientras bajas.
+- **Diez clases de bichos y tres jefes**, cada uno con su manera de atacar, en tres zonas.
+- **Seis tipos de arma** que caen de los bichos, con rarezas y números absurdos. Se empieza con una espadita regalada.
+- **Ochenta hechizos** que arma cada quien: elemento + forma + efecto. Sus nombres salen del diccionario arcano de Aevora.
+- **Cuatro personajes**, sin clases cerradas: el arma y la magia que usas son las que mejoran.
+- **«???»**: lo que un personaje aprendió en una vida vuelve más rápido en la siguiente.
+- **Con un amigo por enlace**, directo entre los dos navegadores y sin registro.
+- Teclado y ratón, pantalla táctil o control de consola. Todo se guarda en el dispositivo.
 
-Todavía no hay botín, hechizos por piezas ni partida con un amigo. El camino hasta la 1.0 está en [docs/ROADMAP.md](docs/ROADMAP.md).
+El plan está en [docs/ROADMAP.md](docs/ROADMAP.md) y los pasos para desplegar en [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ## Cómo está hecho
 
-- `src/nucleo/`: reglas sin pantalla, a 60 tics por segundo y con azar repetible. Mismas entradas, misma partida; pensado para que después entre un segundo jugador.
-- `src/juego/`: dibujo en canvas 2D, controles, sonido y el director de la landing. Los sprites son texto en `sprites.ts`.
+- `src/nucleo/`: las reglas, sin pantalla y con azar repetible. **Para agregar un arma, una pieza de hechizo o un bicho se empieza por `datos.ts`.**
+- `src/juego/`: motor en canvas 2D, controles, sonido, red y guardado. Los sprites son texto en `sprites.ts`.
+- `src/interfaz/`: todo lo demás que se ve, en Svelte 5.
+- `servidor/`: un Worker que presenta a los dos amigos y revisa claves de compra. La partida nunca pasa por él.
 
 ```sh
 bun install
-bun run dev
-bun test && bun run check && bun run build
+bun run dev            # sin servidor: todo menos jugar con un amigo
+bun run test && bun run check
+bun run build:cf && bunx vite preview --mode cloudflare   # como en producción
 ```
 
 ## Licencia

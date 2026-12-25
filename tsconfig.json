@@ -3,12 +3,27 @@
 		"target": "ES2022",
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
-		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"lib": [
+			"ES2022",
+			"DOM",
+			"DOM.Iterable"
+		],
 		"strict": true,
 		"isolatedModules": true,
 		"noEmit": true,
 		"skipLibCheck": true,
-		"types": ["bun"]
+		"types": [
+			"bun",
+			"svelte",
+			"vite/client",
+			"@cloudflare/workers-types"
+		]
 	},
-	"include": ["src", "pruebas", "vite.config.ts"]
+	"include": [
+		"src",
+		"pruebas",
+		"servidor",
+		"vite.config.ts",
+		"cloudflare.config.ts"
+	]
 }
