@@ -9,7 +9,7 @@ html { background: var(--noche); }
 body { margin: 0; font-variant-ligatures: none; color: var(--hueso); font: 17px/1.55 Figtree, system-ui, sans-serif; overflow-x: clip; }
 body.jugando { overflow: hidden; overscroll-behavior: none; }
 #lienzo { position: fixed; inset: 0 auto auto 0; image-rendering: pixelated; }
-h1, h2, button, .dato, header, #oficios, #anuncio { font-family: var(--pixel); }
+h1, h2, button, header, #oficios, #anuncio { font-family: var(--pixel); }
 h1 { font-size: clamp(64px, 13vw, 168px); line-height: .85; margin: 0; font-weight: 700; color: var(--hueso); text-shadow: 0 .06em 0 var(--brasa), 0 .1em 0 var(--borde); }
 h2 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; margin: 0; font-weight: 700; text-wrap: balance; text-shadow: 0 3px 0 var(--borde); }
 p { margin: 0; }
@@ -26,15 +26,21 @@ button:active { box-shadow: inset 0 4px 0 #1b3539; }
 #landing { position: relative; }
 /* Velo para que el texto se lea con la horda encima. */
 #landing::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, #12262bf0, #12262bc0 32%, #12262b00 56%); pointer-events: none; }
-section { min-height: 110vh; min-height: 110svh; padding: 0 clamp(18px, 6vw, 96px); }
-section:first-child { min-height: 100vh; min-height: 100svh; }
-.alta { min-height: 220vh; min-height: 220svh; }
-.texto { position: sticky; top: 0; min-height: 100vh; min-height: 100svh; max-width: 480px; display: flex; flex-direction: column; justify-content: center; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche), 0 0 5px var(--noche); }
-[data-cuadro=portada] .texto { max-width: 760px; }
+section { min-height: 90vh; min-height: 90svh; display: flex; align-items: center; padding: 0 clamp(18px, 6vw, 96px); }
+.portada, section:last-child { min-height: 100vh; min-height: 100svh; }
+.texto { position: relative; max-width: 480px; display: flex; flex-direction: column; justify-content: center; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche), 0 0 5px var(--noche); }
+.portada .texto { max-width: 760px; }
 .grande { font-size: clamp(19px, 2.4vw, 26px); line-height: 1.35; max-width: 22em; }
 .nota { font-size: 15px; }
-.dato { font-size: 22px; }
-.dato b { font-family: Figtree, system-ui, sans-serif; font-size: 44px; line-height: 1; color: var(--oro); font-weight: 600; margin-inline-end: 6px; font-variant-numeric: tabular-nums; }
+.baja { font-family: var(--pixel); font-size: 20px; color: var(--oro); }
+.baja span { display: inline-block; margin-inline-start: 6px; animation: baja 1s steps(3) infinite alternate; }
+@keyframes baja { to { translate: 0 8px; } }
+/* Acumula durante toda la bajada: es la prueba de que el scroll está haciendo algo. */
+#marcador { position: fixed; z-index: 2; inset: 0 0 auto; margin: 0; padding: 10px clamp(18px, 6vw, 96px) 14px; display: flex; gap: clamp(18px, 5vw, 56px); background: #10191fe8; opacity: 0; transition: opacity .25s; pointer-events: none; }
+#marcador.ver { opacity: 1; }
+#marcador dt { font-size: 14px; line-height: 1.2; }
+#marcador dd { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; color: var(--oro); font-variant-numeric: tabular-nums; }
+#marcador i { position: absolute; inset: auto 0 0; height: 5px; background: var(--brasa); transform: scaleX(0); transform-origin: 0 0; }
 ul { margin: 0; padding-inline-start: 1.1em; }
 li::marker { color: var(--brasa); }
 
@@ -69,9 +75,12 @@ header button { pointer-events: auto; font-size: 16px; padding: 4px 10px; }
 @media (max-width: 720px) {
 	/* En el teléfono la pelea va arriba y el texto abajo. */
 	#landing::before { background: linear-gradient(0deg, #12262bfa 38%, #12262b00 62%); }
-	.texto { justify-content: flex-end; padding-bottom: 7vh; gap: 12px; }
+	section { align-items: flex-end; padding-bottom: 7vh; }
+	.texto { gap: 12px; }
+	section:not(.portada) .texto { margin-inline: -8px; padding: 14px 16px; background: #12262bd9; }
+	#marcador dd { font-size: 23px; }
 	header { grid-template-columns: minmax(0, 1fr) auto; }
 	header .fila { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
 	#ola { grid-column: 1 / -1; font-size: 22px; text-align: end; }
 }
-@media (prefers-reduced-motion: reduce) { #anuncio { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #anuncio, #marcador { transition: none; } .baja span { animation: none; } }

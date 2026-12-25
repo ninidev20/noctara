@@ -1,5 +1,5 @@
 import { Controles } from './juego/controles';
-import { Director, type Cuadro } from './juego/director';
+import { Director } from './juego/director';
 import { Escena } from './juego/escena';
 import { alternar, despertar, sonar } from './juego/sonido';
 import { corto } from './nucleo/numeros';
@@ -12,7 +12,6 @@ const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const escena = new Escena($<HTMLCanvasElement>('lienzo'), calma);
 const director = new Director();
 const controles = new Controles($('zona'), $('perilla'), $('base'), $('b-atacar'), $('b-esquivar'));
-const secciones = [...document.querySelectorAll<HTMLElement>('[data-cuadro]')];
 
 type Modo = 'landing' | 'jugando' | 'pausa' | 'fin';
 let modo: Modo = 'landing';
@@ -22,13 +21,9 @@ let mayorVisto = 0;
 
 function leerScroll() {
 	if (modo !== 'landing') return;
-	const medio = innerHeight / 2;
-	const s = secciones.find((x) => x.getBoundingClientRect().bottom > medio) ?? secciones[secciones.length - 1];
-	const r = s.getBoundingClientRect();
-	const cuadro = s.dataset.cuadro as Cuadro;
-	if (cuadro !== director.cuadro && cuadro === 'numeros') mayorVisto = 0;
-	director.cuadro = cuadro;
-	director.avance = Math.min(1, Math.max(0, (medio - r.top) / r.height));
+	const total = document.documentElement.scrollHeight - innerHeight;
+	if (total > 0) director.avance = Math.max(director.avance, Math.min(1, scrollY / total));
+	$('marcador').classList.toggle('ver', scrollY > 40);
 	director.empuje = Math.max(-1, Math.min(1, director.empuje + (scrollY - scrollAntes) / 260));
 	scrollAntes = scrollY;
 }
@@ -190,6 +185,7 @@ function cuadro(ahora: number) {
 			escribir($('d-vivos'), String(partida.bichos.length));
 			escribir($('d-nivel'), String(partida.heroe.practica.espada.nivel));
 			escribir($('d-golpe'), corto(mayorVisto));
+			$('d-barra').style.transform = `scaleX(${director.avance})`;
 		} else pintarHud();
 	}
 	requestAnimationFrame(cuadro);
