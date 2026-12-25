@@ -1,11 +1,13 @@
 // Pixel art escrito como texto: cada letra es un color. El contorno oscuro se agrega solo.
-import type { Especie } from '../nucleo/simulacion';
+import type { Especie, Personaje } from '../nucleo/datos';
 
 const COLOR: Record<string, string> = {
 	r: '#e8573a', R: '#a93535', l: '#ff8f5e', k: '#2a1a2c', e: '#fff3c4',
 	c: '#3d5a80', g: '#e0b04c', b: '#6b4a3a', s: '#e9b48c',
 	p: '#a65d97', P: '#7a4079', m: '#3a1838', w: '#f4efdc', y: '#d8f26b',
-	t: '#6f9fb0', T: '#4b7488', n: '#8d8f6b', N: '#65694f', h: '#b7b88c', o: '#ff7a4a'
+	t: '#6f9fb0', T: '#4b7488', n: '#8d8f6b', N: '#65694f', h: '#b7b88c', o: '#ff7a4a', O: '#b84a33',
+	q: '#8a6a45', G: '#a9babd', H: '#6b7d84', v: '#5f9f63', V: '#3c7350', u: '#8068c4', U: '#54408f',
+	z: '#f0e6d2', a: '#e09a45', A: '#a3692d', S: '#5d4a8c'
 };
 const BORDE = '#10191f';
 
@@ -14,7 +16,25 @@ const TORSO = [
 	'..rrrkkkkl....', '..rrkkekek....', '..Rrkkkkkk....', '..RRrrrrr.....', '.RRrrccccs....',
 	'.RRrrcccccs...', '.RRrrggggg....', 'RRRrrccccc....', 'RRRr.cccc.....'
 ];
-const HEROE = [
+const PIERNAS = [
+	['...cc.cc......', '...bb.bb......', '...bbbbbb.....'],
+	['..cc...cc.....', '.bb.....bb....', '.bb.....bbb...'],
+	['....ccc.......', '....bbb.......', '....bbbb......']
+];
+const OLMO = [
+	'..z........z..', '..zGGGGGGGGz..', '...GGGGGGGG...', '..GGHHHHHHGG..', '..GkkkkekekG..', '..Gssssssss...', '..qzzzzzzzz...',
+	'.vvzzzzzzzvv..', 'vvvvzzzzzvvvv.', 'vVvvvzzzvvvvs.', 'vVvvvvvvvvvss.', 'sVVvggggggvv..', 's.VvvvvvvvV...', '...vvvvvvv....'
+];
+const IRIA = [
+	'.......uu.....', '......uuu.....', '.....uuuu.....', '....uuuuu.....', '...uuggguu....', '.uuuuuuuuuuu..', 'UUUUUUUUUUUUU.',
+	'...zssksk.....', '...zzssss.....', '..zzuuuuu.....', '..zUuuuuuus...', '..zUuugguu....', '...Uuuuuuu....', '..UUuuuuuuu...'
+];
+const TIZO = [
+	'...a....a.....', '...aa..aa.....', '...aaaaaaa....', '..aaaaaaaa....', '..aaakaaaka...', '..aaakaazkz...', '..Aaaazzzz....',
+	'...rrrrrrr....', 'rrrrrrrrr.....', '.r.kkccccs....', 'a..kkcccccs...', 'aa.kkggggg....', 'aaakkcccc.....', '.za.kcccc.....'
+];
+const vestir = (torso: string[]) => PIERNAS.map((p) => [...torso, ...p]);
+const VERA = [
 	[...TORSO, 'RR...cc.cc....', '.....bb.bb....', '.....bbbbbb...'],
 	[...TORSO, 'RR..cc...cc...', '...bb.....bb..', '...bb.....bbb.'],
 	[...TORSO, '.RR...ccc.....', '......bbb.....', '......bbbb....']
@@ -47,6 +67,38 @@ const MOLE_A = [
 	'.nnn..NNNNNNNNNNN..nnn..', '......nnnnn.nnnnn.......', '......nnnn...nnnn.......', '.....NNNNN..NNNNN.......'
 ];
 const MOLE = [MOLE_A, [...MOLE_A.slice(0, 17), '.....nnnnn...nnnnn......', '.....nnnn....nnnnn......', '....NNNNN.....NNNNN.....']];
+
+// Los simétricos se escriben por la mitad izquierda.
+const espejo = (m: string[]) => m.map((f) => f + [...f].reverse().join(''));
+const agachado = (m: string[]) => [m[0].replace(/[^.]/g, '.'), ...m.slice(0, -2), m[m.length - 1]];
+const doble = (m: string[]) => { const e = espejo(m); return [e, agachado(e)]; };
+const ESCUPIDOR = doble(['...vvv', '..vvvv', '.vvyyv', '.vvyyv', 'vvvvvv', 'vvvvkk', 'vVvkoo', 'vVvvkk', '.VVvvv', '..VVVV', '.VV.VV']);
+const SALTARIN = doble(['..t...', '..tt..', '..tttt', '.ttyyt', '.ttttt', 'tttmmm', 'tTtttt', 'T.tttt', 'TT.ttT', 'T...T.', 'TT..TT']);
+const HINCHADO = doble(['.....g', '....gg', '..oooo', '.ooooo', 'ooyyoo', 'ooyyoo', 'oooooo', 'oOokkk', 'oOokwk', '.OOooo', '..OOOO', '...O..']);
+const ESCUDERO = doble(['...HHH', '..HGGG', '..GGGG', '..Gkkk', '..Gkyk', '..Hkkk', '.pHHHH', '.ppppp', '.Ppppp', '..PPPP', '..kk..']);
+const POLILLA = [
+	espejo(['h.....', 'hhh..k', 'hhhh.k', 'hohhkk', 'hhhhzz', '.hhhzz', '..hhkk', '.hh.kk', '.h...k']),
+	espejo(['......', '....hk', '...hhk', '..hhkk', '..hozz', '..hhzz', '..hhkk', '...hkk', '.....k'])
+];
+const LLAMADOR = doble(['.....U', '....UU', '...UUU', '..UUUU', '..Ukkk', '..Ukyk', '.UUkkk', '.UuuUU', 'UUuuuU', 'Uuuuuu', 'Uuuuuu', '.uuuuu', 'UuUuUu']);
+const SOMBRA = doble(['...SSS', '..SSSS', '.SSSSS', '.SSwwS', '.SSwwS', 'SSSSSS', 'SSSSSS', 'SSSSSS', '.SSSSS', '..SS.S', '...S..']);
+const REY = doble([
+	'.......g.....g', '.......gg...gg', '..p....ggg.ggg', '..pp...ggggggg', '..pppp.gogggog', '..pppppppppppp', '.ppppppppppppp',
+	'.ppppyyyyppppp', 'ppppyyyyyypppp', 'ppppyykkyypppp', 'ppppyykkyypppp', 'pppppyyyyppppp', 'pppppppppppppp', 'ppPppppppppppp',
+	'ppPpmmmmmmmmmm', 'ppPpmwmmwmmwmm', 'ppPpmwmmwmmwmm', 'pPPppmmmmmmmmm', '.PPpppppmmmmmm', '.PPPpppppppppp', '..PPPPPppppppp',
+	'..PPPPPPPPPPPP', '...PPP..PPP...'
+]);
+const MADRE = doble([
+	'..t...........', '..tt..........', '..ttt.........', '..tttt......tt', '..tttttttttttt', '...ttttttttttt', '..tttttttttttt',
+	'..ttyyyttttttt', '..tttyyytttttt', '..ttttyytttttt', '..tttttttthhhh', '.Tttttttthhhhh', '.TTttttthhhkkk', 'TTTttttthhhkkk',
+	'TTTTttttwhhhhh', 'TTTTTtttwmmmmm', 'TTTTTTttwmwmmw', 'TTTTTTTttmmmmm', '.TTTTTTTtttttt', '.tttTTTTTTTTTT', '.tttt..TTTTTTT',
+	'.wwww...ttt...', '........www...'
+]);
+const FARERO = doble([
+	'..........HHHH', '.........HHHHH', '.........GGGGG', '........Gkkkkk', '........Gkkooo', '........Gkkooo', '........Gkkkkk',
+	'.......GGGGGGG', '......SSSSSSSS', '....SSSSSSSSSS', '...SSSSSSSSSSS', '..SSSScSSSSSSS', '..SSScccSSSSgg', '.SSSScccSSSSgg',
+	'.SSS.ccccSSSSS', '.ss..cccccSSSS', '.....cccccSSSS', '....ccccccSSSS', '....ccccccSSSS', '...cccccccSSSS', '...cc.ccc.SSS.'
+]);
 
 export interface Figura {
 	ancho: number;
@@ -88,12 +140,18 @@ function figura(cuadros: string[][]): Figura {
 	};
 }
 
-export const crearFiguras = (): Record<Especie | 'heroe', Figura> => ({
-	heroe: figura(HEROE),
-	murmullo: figura(MURMULLO),
-	zarpa: figura(ZARPA),
-	mole: figura(MOLE)
-});
+const PLANOS: Record<Especie | `h-${Personaje}`, string[][]> = {
+	'h-brasa': VERA, 'h-mole': vestir(OLMO), 'h-bruja': vestir(IRIA), 'h-zorro': vestir(TIZO),
+	murmullo: MURMULLO, zarpa: ZARPA, mole: MOLE, escupidor: ESCUPIDOR, saltarin: SALTARIN, hinchado: HINCHADO, escudero: ESCUDERO,
+	polilla: POLILLA, llamador: LLAMADOR, sombra: SOMBRA, rey: REY, madre: MADRE, farero: FARERO
+};
+const listas = new Map<string, Figura>();
+/** Cada figura se pinta la primera vez que hace falta. */
+export function figuraDe(k: keyof typeof PLANOS): Figura {
+	let f = listas.get(k);
+	if (!f) listas.set(k, (f = figura(PLANOS[k])));
+	return f;
+}
 
 // Letras de 3 × 5 para los números de daño.
 const GLIFOS: Record<string, string[]> = Object.fromEntries(

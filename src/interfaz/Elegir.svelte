@@ -1,0 +1,65 @@
+<script lang="ts">
+	import { ARMAS, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
+	import Clave from './Clave.svelte';
+	import Figura from './Figura.svelte';
+	import type { Juego } from './juego.svelte';
+	let { juego }: { juego: Juego } = $props();
+	let quien = $state<Personaje>('brasa');
+	const invitado = $derived(!!juego.invitacion);
+	const cerrado = (p: Personaje) => !juego.disponible(p);
+</script>
+
+<div class="fondo">
+	<div class="hoja">
+		<h2>{invitado ? 'Te invitaron a jugar' : '¿Quién sale esta noche?'}</h2>
+		<div class="fichas" role="radiogroup" aria-label="Personaje">
+			{#each NOMBRES_PERSONAJE as p (p)}
+				<button role="radio" aria-checked={quien === p} class={{ elegido: quien === p }} disabled={cerrado(p)} onclick={() => (quien = p)}>
+					<Figura personaje={p} oculto={cerrado(p)} />
+					<b>{PERSONAJES[p].nombre}</b>
+					{#if !juego.guardado.abiertos.includes(p)}<span>{PERSONAJES[p].comoSeAbre}</span>
+					{:else if cerrado(p)}<span>En el juego completo.</span>
+					{:else}<span><em>{ARMAS[PERSONAJES[p].arma].nombre}.</em> {PERSONAJES[p].mana}</span>{/if}
+				</button>
+			{/each}
+		</div>
+		<details>
+			<summary>Controles</summary>
+			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Espacio esquiva. Q, E, R y F lanzan hechizos. G recoge un arma y Tab abre el grimorio. También sirve un control de consola.</p>
+			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas, esquivas y lanzas hechizos. El libro de arriba abre el grimorio.</p>
+		</details>
+		<div class="fila">
+			{#if invitado}
+				<button class="principal" onclick={() => juego.entrarSala(quien)}>Entrar a la partida</button>
+			{:else}
+				<button class="principal" onclick={() => juego.jugar(quien)}>Jugar</button>
+				{#if juego.completa}<button onclick={() => juego.abrirSala(quien)}>Jugar con un amigo</button>{/if}
+			{/if}
+			<button class="simple" onclick={() => juego.volver()}>Volver</button>
+		</div>
+		{#if !juego.completa && !invitado}
+			<p class="nota">En la demo juegas a solas con Vera, hasta la ola 10.</p>
+			<Clave {juego} />
+		{/if}
+		{#if juego.guardado.mejorOla}<p class="nota">Tu mejor ola: {juego.guardado.mejorOla}</p>{/if}
+	</div>
+</div>
+
+<style>
+	.hoja { width: min(860px, 100%); }
+	.fichas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+	.fichas button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px 16px; text-align: center; }
+	.fichas button:disabled { cursor: default; background: #1a3136; color: #a9bdb8; }
+	.fichas .elegido { background: #3a6468; outline: 4px solid var(--oro); outline-offset: -1px; }
+	b { font-size: 24px; line-height: 1; }
+	span { font: 15px/1.35 Figtree, system-ui, sans-serif; }
+	em { font-style: normal; font-weight: 600; color: var(--oro); }
+	summary { cursor: pointer; min-height: 32px; }
+	details p { font-size: 16px; max-width: 62ch; }
+	@media (max-width: 720px) {
+		.fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+		.fichas button { padding: 8px 8px 10px; }
+		.fichas :global(canvas) { height: 57px; }
+		span { font-size: 14px; }
+	}
+</style>

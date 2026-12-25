@@ -4,11 +4,13 @@ La 1.0 es la versión que se vende: varios personajes para elegir, armas que cae
 
 **Regla de cada versión:** se puede jugar, se siente mejor que la anterior y se prueba antes de seguir. Lo marcado con (R) lo pidió Ricardo; lo demás es propuesta de Klarihel y se puede cambiar.
 
+**Estado (25 dic 2026):** las versiones 0.2 a 0.8 ya están programadas. Lo que falta para la 1.0 está en «Lo que falta de verdad», al final.
+
 ## 0.1 · Se puede jugar (hecho)
 
 Un héroe con espada, esquive, tres bichos, olas sin fin, oficios que suben con el uso y la landing jugable.
 
-## 0.2 · La horda tiene mañas (R)
+## 0.2 · La horda tiene mañas (R) · programada
 
 Los enemigos dejan de ser predecibles. Va primero porque los proyectiles y las zonas de peligro que necesita son los mismos que usarán la varita y los hechizos.
 
@@ -21,7 +23,7 @@ Los enemigos dejan de ser predecibles. Va primero porque los proyectiles y las z
 
 **Lista cuando:** en una misma ola tienes que moverte distinto según quién venga.
 
-## 0.3 · Botín y armas (R)
+## 0.3 · Botín y armas (R) · programada
 
 - Empiezas con la espadita regalada. Las demás caen de los bichos.
 - El arma cambia el ataque básico, no solo el número: espada (arco), varita de mago (proyectil), lanza (línea), martillo (lento y en área), dagas (rápidas y cortas).
@@ -31,7 +33,7 @@ Los enemigos dejan de ser predecibles. Va primero porque los proyectiles y las z
 
 **Lista cuando:** te da tristeza soltar un arma y emoción recoger la siguiente.
 
-## 0.4 · Hechizos por piezas (R)
+## 0.4 · Hechizos por piezas (R) · programada
 
 El corazón del juego. Un hechizo es **elemento + forma + efecto**.
 
@@ -43,7 +45,7 @@ El corazón del juego. Un hechizo es **elemento + forma + efecto**.
 
 **Lista cuando:** dos personas arman hechizos distintos y cada una cree que el suyo es el mejor.
 
-## 0.5 · Elige quién eres (R)
+## 0.5 · Elige quién eres (R) · programada
 
 - Cuatro personajes, cada uno con silueta, arma inicial y una maña propia.
 - Ninguno queda encerrado en una clase: cualquiera puede usar cualquier arma y seguir volviéndose lo que practica.
@@ -51,21 +53,21 @@ El corazón del juego. Un hechizo es **elemento + forma + efecto**.
 
 **Lista cuando:** cambiar de personaje cambia cómo juegas los primeros cinco minutos.
 
-## 0.6 · Con un amigo por enlace (R)
+## 0.6 · Con un amigo por enlace (R) · programada
 
 - Mandas un enlace y entra a tu partida, sin registro.
 - Botín para cada quien y revivir al compañero.
 
 **Lista cuando:** dos personas en casas distintas terminan una partida sin que se corte.
 
-## 0.7 · El mundo de Aevora (R)
+## 0.7 · El mundo de Aevora (R) · programada
 
 - Tres zonas con su suelo, sus bichos y su jefe.
 - Nombres y hechizos con el idioma de Aevora.
 - La «???»: lo que se conserva entre partidas.
 - Más piezas de hechizo, música y mejor sonido.
 
-## 0.8 · Demo y compra
+## 0.8 · Demo y compra · programada, apagada
 
 - Demo y juego completo en la misma web (R).
 - Compra con Polar y desbloqueo sin crear cuenta.
@@ -91,9 +93,16 @@ El corazón del juego. Un hechizo es **elemento + forma + efecto**.
 
 En este orden: la tercera zona, el cuarto personaje y el control de consola. Los hechizos y el botín no se recortan: son la razón para comprarlo.
 
+## Lo que falta de verdad
+
+- **Que lo jueguen personas (0.9).** El balance se midió con un jugador automático y nadie ha sentido todavía los hechizos, los jefes ni el juego en pareja en una red real.
+- **Teléfonos y un control de consola reales.** Solo se probó simulándolos.
+- **Encender la venta.** Falta crear el producto en Polar; los pasos están en [PUBLICAR.md](PUBLICAR.md).
+- **Redes difíciles.** La conexión entre amigos es directa: si las dos redes la bloquean, avisa y no entra. Un relevo lo resolvería, pero cuesta y contradice la idea de ir directo.
+
 ## Por decidir
 
-- Qué trae la demo y qué queda solo en el juego completo.
+- La demo propuesta: a solas, con Vera y hasta la ola 10.
 - El precio (propuesta: $3 a $5).
-- El amigo invitado por quien compró, ¿entra gratis?
-- Quiénes son los cuatro personajes.
+- Hoy el amigo invitado entra gratis si quien invita tiene el juego. ¿Se queda así?
+- Los nombres y mañas de Vera, Olmo, Iria y Tizo son propuesta. Igual los tres jefes.

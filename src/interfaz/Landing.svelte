@@ -1,0 +1,89 @@
+<script lang="ts">
+	import { corto } from '../nucleo/numeros';
+	import type { Juego } from './juego.svelte';
+	let { juego }: { juego: Juego } = $props();
+	const n = $derived(juego.landing);
+	const compra = $derived(juego.tienda && !juego.guardado.licencia ? juego.tienda : null);
+	let bajo = $state(false);
+</script>
+
+<svelte:window onscroll={() => (bajo = scrollY > 40)} />
+
+<main>
+	<dl class={{ ver: bajo }} aria-hidden="true">
+		<div><dt>Horda</dt><dd>{n.horda}</dd></div>
+		<div><dt>Nivel</dt><dd>{n.nivel}</dd></div>
+		<div><dt>Mayor golpe</dt><dd>{corto(n.golpe)}</dd></div>
+		<i style:transform="scaleX({n.avance})"></i>
+	</dl>
+	<section class="portada">
+		<div>
+			<h1>Noctara</h1>
+			<p class="grande">Un ARPG de hordas sin fin en el mundo de Aevora.</p>
+			<div class="fila">
+				<button class="principal gigante" onclick={() => juego.elegir()}>{compra ? 'Jugar la demo' : 'Jugar ahora'}</button>
+				{#if compra}<a class="boton gigante" href={compra.pago}>Comprar {compra.precio}</a>{/if}
+				{#if juego.guardado.pendiente}<button class="gigante" onclick={() => juego.continuar()}>Seguir en la ola <span class="num">{juego.guardado.pendiente.ola}</span></button>{/if}
+			</div>
+			<p class="baja">Baja y mira cómo crece <span aria-hidden="true">▼</span></p>
+		</div>
+	</section>
+	<section><div>
+		<h2>Mientras más bajas, más salen</h2>
+		<p>Brotan del suelo y cada uno pelea distinto: unos escupen, otros saltan, otros revientan. Diez clases de bichos y un jefe cada cinco olas.</p>
+	</div></section>
+	<section><div>
+		<h2>Arma tus propios hechizos</h2>
+		<p>Junta un elemento, una forma y un efecto. Fuego en lluvia que persiste, rayo que salta, hielo que empuja: ochenta combinaciones, y todas las lanzas tú.</p>
+	</div></section>
+	<section><div>
+		<h2>Empiezas con una espadita regalada</h2>
+		<p>Los bichos sueltan varitas, lanzas, martillos, dagas y arcos. Cada arma cambia cómo pegas, y las raras tienen números que dan risa.</p>
+	</div></section>
+	<section><div>
+		<h2>Te vuelves lo que practicas</h2>
+		<p>Elige entre cuatro personajes, pero ninguno te encierra en una clase. Usa la varita y serás mago; esquiva y serás sombra. Lo que aprendes en una vida vuelve más rápido en la siguiente.</p>
+	</div></section>
+	<section><div>
+		<h2>Mándale el enlace a un amigo</h2>
+		<p>Entra directo a tu partida, sin cuenta ni instalar nada. Si cae, lo levantas.</p>
+	</div></section>
+	<section class="portada"><div>
+		<h2>Ahora te toca a ti</h2>
+		<p>Empiezas de cero, con tu espadita y nada más.</p>
+		<div class="fila"><button class="principal gigante" onclick={() => juego.elegir()}>Tomar el control</button></div>
+		<p class="nota">Código abierto (AGPL) en <a href="https://github.com/ninidev20/noctara">GitHub</a>, un juego de <a href="https://ninidev20.dev">NiniDev20</a>.</p>
+	</div></section>
+</main>
+
+<style>
+	/* Velo para que el texto se lea con la horda encima. */
+	main::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, #12262bf0, #12262bc0 32%, #12262b00 56%); pointer-events: none; }
+	main { position: relative; }
+	section { min-height: 90vh; min-height: 90svh; padding: 0 clamp(18px, 6vw, 96px); display: flex; align-items: center; }
+	.portada { min-height: 100vh; min-height: 100svh; }
+	section > div { position: relative; max-width: 480px; display: grid; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche); }
+	.portada:first-of-type > div { max-width: 760px; }
+	h1 { font-size: clamp(64px, 13vw, 168px); line-height: .85; margin: 0; text-shadow: 0 .06em 0 var(--brasa), 0 .1em 0 var(--borde); }
+	h2 { font-size: clamp(32px, 5vw, 56px); }
+	.grande { font-size: clamp(19px, 2.4vw, 26px); line-height: 1.35; max-width: 22em; }
+	.nota { font-size: 15px; }
+	.baja { font-family: var(--pixel); font-size: 20px; color: var(--oro); }
+	.baja span { display: inline-block; margin-inline-start: 6px; animation: baja 1s steps(3) infinite alternate; }
+	@keyframes baja { to { translate: 0 8px; } }
+	/* Acumula durante toda la bajada: es la prueba de que el scroll está haciendo algo. */
+	dl { position: fixed; z-index: 2; inset: 0 0 auto; margin: 0; padding: 10px clamp(18px, 6vw, 96px) 14px; display: flex; gap: clamp(18px, 5vw, 56px); background: #10191fe8; opacity: 0; transition: opacity .25s; pointer-events: none; }
+	dl.ver { opacity: 1; }
+	dt { font-size: 14px; line-height: 1.2; }
+	dd { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; color: var(--oro); font-variant-numeric: tabular-nums; }
+	dl i { position: absolute; inset: auto 0 0; height: 5px; background: var(--brasa); transform-origin: 0 0; }
+	@media (max-width: 720px) {
+		/* En el teléfono la pelea va arriba y el texto abajo. */
+		main::before { background: linear-gradient(0deg, #12262bfa 38%, #12262b00 62%); }
+		section { align-items: flex-end; padding-bottom: 7vh; }
+		section > div { gap: 12px; }
+		section:not(.portada) > div { margin-inline: -8px; padding: 14px 16px; background: #12262bd9; }
+		dd { font-size: 23px; }
+	}
+	@media (prefers-reduced-motion: reduce) { dl { transition: none; } .baja span { animation: none; } }
+</style>

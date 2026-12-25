@@ -1,0 +1,428 @@
+// El puente entre el motor (canvas) y la interfaz (Svelte): modos, bucle y lo que se enseña.
+import { Controles } from '../juego/controles';
+import { Director } from '../juego/director';
+import { Escena } from '../juego/escena';
+import { cargar, guardar, porAbrir, recordar } from '../juego/guardado';
+import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
+import { despertar, musica, ponerSonido, sonar } from '../juego/sonido';
+import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
+import { nombrePieza, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Personaje } from '../nucleo/datos';
+import { corto } from '../nucleo/numeros';
+import {
+	armaCerca, DT, moverHeroe, nuevaPartida, nuevoHeroe, OFICIOS, paso, QUIETO, recargaHechizo, titulo, xpPara,
+	type Arma, type Entrada, type Evento, type Heroe, type Oficio, type Partida
+} from '../nucleo/simulacion';
+
+export type Modo = 'landing' | 'elegir' | 'sala' | 'jugando' | 'pausa' | 'grimorio' | 'fin' | 'demo';
+export interface Vista {
+	vida: number; vidaMax: number; ola: number; bichos: number; caido: boolean;
+	arma: Arma; cerca: Arma | null;
+	hechizos: (Hechizo | null)[]; recargas: number[]; esquive: number; piezas: Heroe['piezas'];
+	oficios: { oficio: Oficio; nivel: number; avance: number }[];
+	jefe: { nombre: string; vida: number } | null;
+	amigo: { nombre: string; vida: number; caido: boolean } | null;
+}
+const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export class Juego {
+	modo = $state<Modo>('landing');
+	vista = $state.raw<Vista | null>(null);
+	landing = $state.raw({ horda: 0, nivel: 1, golpe: 0, avance: 0 });
+	anuncio = $state.raw<{ texto: string; sub: string; n: number } | null>(null);
+	avisos = $state.raw<{ id: number; texto: string; color: string }[]>([]);
+	resumen = $state.raw<{ titulo: string; texto: string; abiertos: Personaje[]; record: boolean } | null>(null);
+	guardado = $state.raw(cargar());
+	palanca = $state.raw({ x: 0, y: 0, mx: 0, my: 0, viva: false });
+	tienda = $state.raw<Tienda | null>(null);
+	/** Código de la sala a la que invitaron a esta persona. */
+	invitacion = $state<string | null>(codigoDelEnlace());
+	enlace = $state('');
+	estadoSala = $state('');
+	fallaSala = $state('');
+	enLinea = $state(false);
+
+	readonly controles = new Controles();
+	private escena!: Escena;
+	private director = new Director();
+	private partida: Partida = this.director.partida;
+	private yo = 0;
+	private lazo: Lazo | null = null;
+	private intento = 0;
+	private entradaAmigo: Entrada = { ...QUIETO };
+	private llegada: Partida | null = null;
+	private porEnviar: Evento[] = [];
+	private tics = 0;
+	private scrollAntes = 0;
+	private golpeLanding = 0;
+	private reloj = 0;
+	private avisoId = 0;
+
+	get completa() { return !this.tienda || !!this.guardado.licencia; }
+	disponible(p: Personaje) { return this.guardado.abiertos.includes(p) && (this.completa || DEMO.personajes.includes(p)); }
+
+	arrancar(lienzo: HTMLCanvasElement) {
+		this.escena = new Escena(lienzo, calma);
+		this.controles.alPausar = () => (this.modo === 'pausa' ? this.seguir() : this.pausar());
+		this.controles.alGrimorio = () => (this.modo === 'grimorio' ? this.seguir() : this.abrirGrimorio());
+		ponerSonido(this.guardado.sonido);
+		if (this.invitacion) this.modo = 'elegir';
+		void buscarTienda().then((t) => (this.tienda = t));
+		addEventListener('scroll', () => this.leerScroll(), { passive: true });
+		addEventListener('resize', () => { this.escena.medir(); this.enfocar(); });
+		addEventListener('hashchange', () => { const c = codigoDelEnlace(); if (c && !this.lazo) { this.invitacion = c; this.modo = 'elegir'; } });
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) return;
+			this.pausar();
+			// Al esconder la pestaña el bucle se detiene: que el héroe no siga corriendo solo.
+			if (this.lazo && this.yo === 1) this.lazo.enviar({ t: 'e', e: QUIETO });
+		});
+		window.addEventListener('keydown', (e) => {
+			// El Tab que abrió el grimorio no debe cerrarlo en el mismo instante.
+			if (e.defaultPrevented) return;
+			if (e.code !== 'Escape' && e.code !== 'KeyP' && !(e.code === 'Tab' && this.modo === 'grimorio')) return;
+			if (this.modo === 'pausa' || this.modo === 'grimorio') { e.preventDefault(); this.seguir(); }
+			else if (this.modo === 'jugando') this.pausar();
+		});
+		this.enfocar();
+		let antes = performance.now(), sobra = 0, congelado = 0;
+		const cuadro = (ahora: number) => {
+			const dt = Math.min(0.1, (ahora - antes) / 1000);
+			antes = ahora;
+			// Con un amigo conectado la partida no se detiene en los menús.
+			const corre = ['landing', 'elegir', 'sala', 'jugando'].includes(this.modo) || (this.enLinea && this.modo !== 'fin');
+			if (corre) {
+				if (congelado > 0) congelado -= dt;
+				else sobra += dt;
+				while (sobra >= DT) {
+					sobra -= DT;
+					const pausa = this.tic();
+					if (pausa && !calma && !this.enLinea) { congelado = pausa; sobra = 0; }
+				}
+				this.escena.dibujar(this.partida, dt);
+				if (this.enPartida) musica(zonaDe(this.partida.ola), this.partida.bichos.some((b) => RASGOS[b.especie].jefe));
+				this.mostrar();
+			}
+			requestAnimationFrame(cuadro);
+		};
+		requestAnimationFrame(cuadro);
+	}
+
+	private get enPartida() { return ['jugando', 'pausa', 'grimorio', 'fin', 'demo'].includes(this.modo); }
+
+	private tic(): number {
+		if (!this.enPartida) {
+			this.director.tic();
+			for (const e of this.partida.eventos) if (e.tipo === 'golpe') this.golpeLanding = Math.max(this.golpeLanding, e.dano);
+			return this.escena.recibir(this.partida);
+		}
+		const p = this.partida;
+		const mia = this.modo === 'jugando' ? this.controles.leer(p, this.escena) : { ...QUIETO, orden: this.modo === 'grimorio' ? this.controles.leer(p, this.escena).orden : null };
+		if (this.lazo && this.yo === 1) return this.ticInvitado(mia);
+		paso(p, this.lazo ? [mia, this.entradaAmigo] : [mia]);
+		if (this.lazo) {
+			// Lo que se pide una vez se consume; el movimiento sigue hasta que llegue otro.
+			this.entradaAmigo = { ...this.entradaAmigo, esquivar: false, tomar: false, hechizo: -1, orden: null };
+			this.porEnviar.push(...p.eventos);
+			if (++this.tics % 3 === 0) this.lazo.enviar({ t: 'p', p: empacar(p, this.porEnviar.splice(0)) });
+		}
+		this.atender(p.eventos);
+		return this.escena.recibir(p);
+	}
+
+	/** El invitado manda sus entradas, mueve a su héroe sin esperar y va alcanzando lo que dice el anfitrión. */
+	private ticInvitado(mia: Entrada): number {
+		this.lazo!.enviar({ t: 'e', e: mia });
+		const p = this.partida;
+		p.eventos = [];
+		if (this.llegada) {
+			const q = this.llegada, antes = new Map(p.bichos.map((b) => [b.id, b]));
+			this.llegada = null;
+			for (const b of q.bichos) {
+				const a = antes.get(b.id);
+				if (a && Math.hypot(a.x - b.x, a.y - b.y) < 60) { b.ex = b.x; b.ey = b.y; b.x = a.x; b.y = a.y; } else { b.ex = b.x; b.ey = b.y; }
+			}
+			q.heroes.forEach((h, i) => {
+				const a = p.heroes[i];
+				if (!a) return;
+				const lejos = Math.hypot(a.x - h.x, a.y - h.y);
+				const k = lejos > 70 ? 1 : i === this.yo ? 0.12 : 0.4;
+				h.x = a.x + (h.x - a.x) * k;
+				h.y = a.y + (h.y - a.y) * k;
+				if (i === this.yo && !h.caido) { h.vx = a.vx; h.vy = a.vy; h.mira = a.mira; }
+			});
+			this.partida = q;
+			this.atender(q.eventos);
+		} else for (const v of p.balas) { v.x += v.vx * DT; v.y += v.vy * DT; }
+		const q = this.partida;
+		q.tiempo += DT;
+		for (const b of q.bichos) { b.x += (b.ex - b.x) * 0.3; b.y += (b.ey - b.y) * 0.3; }
+		const yo = q.heroes[this.yo];
+		if (mia.mira !== null) yo.mira = mia.mira;
+		if (!yo.caido) moverHeroe(yo, mia);
+		return this.escena.recibir(q);
+	}
+
+	private atender(eventos: Evento[]) {
+		sonar(eventos, this.yo);
+		for (const e of eventos) {
+			if (e.tipo === 'ola') {
+				const z = zonaDe(e.ola);
+				const entra = (e.ola - 1) % OLAS_POR_ZONA === 0;
+				this.anunciar(`Ola ${e.ola}`, entra ? `${ZONAS[z].nombre} · ${ZONAS[z].arcano}` : '');
+				this.guardarOla(e.ola);
+				if (!this.completa && this.yo === 0 && e.ola > DEMO.ola) this.acabarDemo();
+			} else if (e.tipo === 'jefe') this.anunciar(RASGOS[e.especie].nombre, 'Jefe');
+			else if (e.tipo === 'jefeCae') this.anunciar(`Cayó ${RASGOS[e.especie].nombre.replace(/^E/, 'e').replace(/^L/, 'l')}`, 'Recoge lo que dejó');
+			else if (e.tipo === 'pieza' && e.h === this.yo) this.avisar(`Pieza nueva: ${nombrePieza(e.pieza)}. Úsala en el grimorio.`, '#e08bff');
+			else if (e.tipo === 'caido' && this.partida.heroes.length > 1) this.avisar(e.h === this.yo ? 'Caíste. Tu amigo puede levantarte.' : 'Tu amigo cayó. Párate a su lado.', '#ff6a55');
+			else if (e.tipo === 'fin') setTimeout(() => this.terminar(), 1000);
+		}
+	}
+	private anunciar(texto: string, sub: string) {
+		this.anuncio = { texto, sub, n: (this.anuncio?.n ?? 0) + 1 };
+		clearTimeout(this.reloj);
+		this.reloj = window.setTimeout(() => (this.anuncio = null), 2000);
+	}
+	private avisar(texto: string, color: string) {
+		const id = ++this.avisoId;
+		this.avisos = [...this.avisos.slice(-2), { id, texto, color }];
+		setTimeout(() => (this.avisos = this.avisos.filter((a) => a.id !== id)), 4500);
+	}
+
+	private mostrar() {
+		const p = this.partida;
+		if (this.modo === 'landing') {
+			this.landing = { horda: p.bichos.length, nivel: this.director.nivel, golpe: this.golpeLanding, avance: this.director.avance };
+			return;
+		}
+		if (!this.enPartida) return;
+		const { palanca: t } = this.controles;
+		if (this.palanca.viva || t.id !== -1) this.palanca = { x: t.x, y: t.y, mx: t.mx, my: t.my, viva: t.id !== -1 };
+		const h = p.heroes[this.yo], o = p.heroes[1 - this.yo];
+		const j = p.bichos.find((b) => RASGOS[b.especie].jefe);
+		const usados: Oficio[] = [h.arma.tipo, ...new Set(h.hechizos.filter((s) => !!s).map((s) => s.e)), 'esquive', 'aguante'];
+		this.vista = {
+			vida: h.vida, vidaMax: h.vidaMax, ola: Math.max(1, p.ola), bichos: p.bichos.length, caido: h.caido,
+			arma: h.arma, cerca: armaCerca(p, this.yo)?.arma ?? null,
+			hechizos: h.hechizos, recargas: h.recargas.map((r, i) => (h.hechizos[i] ? Math.min(1, r / recargaHechizo(h, h.hechizos[i]!)) : 0)),
+			esquive: Math.min(1, h.recargaEsquive / 0.85), piezas: h.piezas,
+			oficios: usados.map((x) => ({ oficio: x, nivel: h.practica[x].nivel, avance: h.practica[x].xp / xpPara(x, h.practica[x].nivel) })),
+			jefe: j ? { nombre: RASGOS[j.especie].nombre, vida: j.vida / j.vidaMax } : null,
+			amigo: o ? { nombre: PERSONAJES[o.personaje].nombre, vida: o.vida / o.vidaMax, caido: o.caido } : null
+		};
+	}
+
+	// ── Landing ──
+	private leerScroll() {
+		if (this.modo !== 'landing') return;
+		const total = document.documentElement.scrollHeight - innerHeight;
+		const d = this.director;
+		if (total > 0) d.avance = Math.max(d.avance, Math.min(1, scrollY / total));
+		d.empuje = Math.max(-1, Math.min(1, d.empuje + (scrollY - this.scrollAntes) / 260));
+		this.scrollAntes = scrollY;
+	}
+	private enfocar() {
+		this.escena.focoDeseado = this.enPartida ? { x: 0.5, y: 0.5 } : innerWidth <= 720 ? { x: 0.5, y: 0.3 } : { x: 0.7, y: 0.5 };
+	}
+
+	// ── Navegación ──
+	elegir() { this.fallaSala = ''; this.modo = 'elegir'; }
+	private entrar(p: Partida, yo: number) {
+		despertar();
+		this.partida = p;
+		this.yo = this.escena.yo = yo;
+		this.escena.limpiar();
+		this.controles.soltar();
+		this.controles.activo = true;
+		this.resumen = null;
+		this.avisos = [];
+		this.anuncio = null;
+		this.modo = 'jugando';
+		this.enfocar();
+		this.mostrar();
+	}
+	private ultimo: Personaje = 'brasa';
+	jugar(personaje: Personaje) {
+		this.ultimo = personaje;
+		this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(personaje, { ...this.guardado.marcas[personaje] })]), 0);
+	}
+	continuar() {
+		const p = this.guardado.pendiente;
+		if (!p) return;
+		if (!this.completa && p.ola > DEMO.ola) return this.elegir();
+		this.ultimo = p.heroes[0].personaje;
+		this.entrar(structuredClone(p), 0);
+		this.anunciar(`Ola ${p.ola}`, 'Sigues donde quedaste');
+	}
+	otraVez() {
+		if (this.lazo && this.yo === 0) {
+			const [a, b] = this.partida.heroes;
+			this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(a.personaje, a.marcas), nuevoHeroe(b.personaje, b.marcas)]), 0);
+		} else this.jugar(this.ultimo);
+	}
+	pausar() {
+		if (this.modo !== 'jugando' || this.partida.terminada) return;
+		this.controles.activo = false;
+		this.controles.soltar();
+		this.modo = 'pausa';
+	}
+	abrirGrimorio() {
+		if ((this.modo !== 'jugando' && this.modo !== 'pausa') || this.partida.terminada) return;
+		this.controles.activo = false;
+		this.controles.soltar();
+		this.modo = 'grimorio';
+	}
+	seguir() {
+		this.modo = 'jugando';
+		this.controles.activo = true;
+		(document.activeElement as HTMLElement | null)?.blur();
+	}
+	armar(hueco: number, h: Hechizo) {
+		if (this.lazo) return this.controles.armar(hueco, h);
+		// En solitario la partida está detenida: se aplica de una vez.
+		const yo = this.partida.heroes[0];
+		yo.hechizos[hueco] = { ...h };
+		yo.recargas[hueco] = Math.max(yo.recargas[hueco], 1);
+		this.mostrar();
+	}
+	private terminar() {
+		if (!this.partida.terminada || !['jugando', 'grimorio', 'pausa'].includes(this.modo)) return;
+		this.cerrarVida();
+		this.modo = 'fin';
+	}
+	private cerrarVida(conservar = false) {
+		const p = this.partida, h = p.heroes[this.yo];
+		this.controles.activo = false;
+		this.controles.soltar();
+		const g = { ...this.guardado };
+		const abiertos = porAbrir(g, p, h);
+		const record = p.ola > g.mejorOla;
+		recordar(g, h);
+		g.abiertos = [...g.abiertos, ...abiertos];
+		g.mejorOla = Math.max(g.mejorOla, p.ola);
+		if (!this.lazo && !conservar) g.pendiente = null;
+		this.guardado = g;
+		guardar(g);
+		const m = Math.floor(p.tiempo / 60), s = Math.floor(p.tiempo % 60);
+		this.resumen = {
+			titulo: titulo(h), abiertos, record,
+			texto: `Eso fue lo que practicaste. Llegaste a la ola ${p.ola} en ${m ? `${m} min ` : ''}${s} s, con ${p.bajas} bajas y un golpe máximo de ${corto(p.mayorGolpe)}.`
+		};
+	}
+	private guardarOla(ola: number) {
+		if (this.lazo || ola < 2) return;
+		const g = { ...this.guardado, pendiente: { ...structuredClone(this.partida), eventos: [] } };
+		this.guardado = g;
+		guardar(g);
+	}
+	private acabarDemo() {
+		// La partida queda guardada: con la clave se sigue desde aquí.
+		this.cerrarVida(true);
+		this.modo = 'demo';
+	}
+	volver() {
+		this.intento++;
+		this.lazo?.cerrar();
+		this.lazo = null;
+		this.enLinea = false;
+		this.controles.activo = false;
+		this.partida = this.director.partida;
+		this.yo = this.escena.yo = 0;
+		this.escena.limpiar();
+		this.invitacion = null;
+		if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+		this.modo = 'landing';
+		this.enfocar();
+		queueMicrotask(() => { scrollTo(0, 0); this.scrollAntes = 0; });
+	}
+	alternarSonido() {
+		this.guardado = { ...this.guardado, sonido: !this.guardado.sonido };
+		ponerSonido(this.guardado.sonido);
+		guardar(this.guardado);
+	}
+	async usarClave(clave: string) {
+		const r = await revisarClave(clave);
+		if (r === 'si') { this.guardado = { ...this.guardado, licencia: clave.trim() }; guardar(this.guardado); }
+		return r;
+	}
+	borrarMemoria() {
+		this.guardado = { ...this.guardado, marcas: {}, mejorOla: 0, pendiente: null };
+		guardar(this.guardado);
+	}
+
+	// ── Con un amigo ──
+	async abrirSala(personaje: Personaje) {
+		despertar();
+		const codigo = codigoNuevo();
+		this.enlace = enlaceDe(codigo);
+		await this.unir(codigo, 'anfitrion', personaje);
+	}
+	async entrarSala(personaje: Personaje) {
+		despertar();
+		this.enlace = '';
+		if (this.invitacion) await this.unir(this.invitacion, 'invitado', personaje);
+	}
+	private async unir(codigo: string, rol: 'anfitrion' | 'invitado', personaje: Personaje) {
+		const intento = ++this.intento;
+		const vigente = () => intento === this.intento;
+		this.fallaSala = '';
+		this.ultimo = personaje;
+		this.estadoSala = 'Abriendo la sala…';
+		this.modo = 'sala';
+		try {
+			const lazo = await conectar(codigo, rol, (e) => vigente() && (this.estadoSala = e === 'esperando' ? 'Esperando a tu amigo…' : 'Conectando con tu amigo…'));
+			if (!vigente()) return lazo.cerrar();
+			this.lazo = lazo;
+			this.estadoSala = 'Conectado. Empezando…';
+			const alCerrar = (m: string) => this.seFue(m);
+			const marcas = { ...this.guardado.marcas[personaje] };
+			if (rol === 'invitado') {
+				lazo.escuchar((m) => {
+					if (m.t !== 'p') return;
+					const q = desempacar(m.p);
+					if (!this.enPartida || (this.modo === 'fin' && !q.terminada)) { this.enLinea = true; this.entrar(q, 1); }
+					// Si llegan dos antes de dibujar, no se pierde lo que pasó en la primera.
+					if (this.llegada) q.eventos.unshift(...this.llegada.eventos);
+					this.llegada = q;
+				}, alCerrar);
+				lazo.enviar({ t: 'hola', personaje, marcas });
+			} else {
+				lazo.escuchar((m) => {
+					if (m.t === 'hola') {
+						this.enLinea = true;
+						this.entradaAmigo = { ...QUIETO };
+						this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(personaje, marcas), nuevoHeroe(m.personaje in PERSONAJES ? m.personaje : 'brasa', m.marcas)]), 0);
+					} else if (m.t === 'e') {
+						const v = this.entradaAmigo, e = m.e;
+						this.entradaAmigo = {
+							...e, esquivar: e.esquivar || v.esquivar, tomar: e.tomar || v.tomar,
+							hechizo: e.hechizo >= 0 ? e.hechizo : v.hechizo, orden: e.orden ?? v.orden
+						};
+					}
+				}, alCerrar);
+			}
+		} catch (e) {
+			if (vigente()) this.fallaSala = (e as Error).message;
+		}
+	}
+	private seFue(motivo: string) {
+		this.lazo = null;
+		this.enLinea = false;
+		if (!this.enPartida || this.modo === 'fin') { if (this.modo === 'sala') this.fallaSala = motivo; return; }
+		if (this.yo === 0 && !this.partida.heroes[0].caido) {
+			// El anfitrión sigue solo con lo que tiene.
+			this.partida.heroes = [this.partida.heroes[0]];
+			this.partida.botin = this.partida.botin.filter((b) => b.de === 0);
+			this.partida.balas = this.partida.balas.filter((b) => b.de < 1);
+			this.partida.marcas = this.partida.marcas.filter((b) => b.de < 1);
+			this.avisar(`${motivo} Sigues por tu cuenta.`, '#ff6a55');
+			return;
+		}
+		this.yo = this.escena.yo;
+		this.cerrarVida();
+		this.resumen = { ...this.resumen!, texto: `${motivo} ${this.resumen!.texto}` };
+		this.modo = 'fin';
+	}
+	/** Solo el anfitrión puede empezar otra; el invitado espera. */
+	get esperaAnfitrion() { return this.enLinea && this.yo === 1; }
+}

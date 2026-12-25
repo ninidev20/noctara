@@ -1,6 +1,6 @@
 {
 	"name": "noctara",
-	"version": "0.1.0",
+	"version": "0.8.0",
 	"private": true,
 	"description": "Noctara: ARPG de hordas sin fin en el universo de Aevora.",
 	"license": "AGPL-3.0-or-later",
@@ -8,12 +8,21 @@
 	"packageManager": "bun@1.4.5",
 	"scripts": {
 		"dev": "vite",
+		"dev:cf": "vite --mode cloudflare",
 		"build": "vite build",
-		"check": "tsc --noEmit",
-		"test": "bun test"
+		"build:cf": "cf build --mode cloudflare",
+		"check": "svelte-check --tsconfig ./tsconfig.json --threshold warning",
+		"test": "bun test pruebas",
+		"deploy": "cf deploy"
 	},
 	"devDependencies": {
+		"@cloudflare/vite-plugin": "^2.2.0",
+		"@cloudflare/workers-types": "^5.20261223.1",
+		"@sveltejs/vite-plugin-svelte": "^6",
 		"@types/bun": "^1.4.5",
+		"cf": "^1.1.0",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
 		"typescript": "^5.9.3",
 		"vite": "^7.3.1"
 	}
