@@ -1,23 +1,50 @@
 // Todo queda en el dispositivo. Si el navegador no deja guardar, se juega igual.
 import { NOMBRES_PERSONAJE, type Personaje } from '../nucleo/datos';
-import { OFICIOS, type Heroe, type Partida } from '../nucleo/simulacion';
+import { nuevoHeroe, OFICIOS, type Heroe, type Partida } from '../nucleo/simulacion';
 
 const CLAVE = 'noctara.v1';
+
+/** Acciones que se pueden cambiar de tecla. Las flechas, los números y el ratón siempre sirven además. */
+export const ACCIONES = {
+	arriba: { nombre: 'Arriba', tecla: 'KeyW' }, abajo: { nombre: 'Abajo', tecla: 'KeyS' }, izquierda: { nombre: 'Izquierda', tecla: 'KeyA' }, derecha: { nombre: 'Derecha', tecla: 'KeyD' },
+	pegar: { nombre: 'Pegar', tecla: 'KeyJ' }, cargar: { nombre: 'Golpe cargado', tecla: 'KeyL' }, esquivar: { nombre: 'Esquivar', tecla: 'Space' },
+	h0: { nombre: 'Hechizo 1', tecla: 'KeyQ' }, h1: { nombre: 'Hechizo 2', tecla: 'KeyE' }, h2: { nombre: 'Hechizo 3', tecla: 'KeyR' }, h3: { nombre: 'Hechizo 4', tecla: 'KeyF' },
+	tomar: { nombre: 'Recoger arma', tecla: 'KeyG' }, grimorio: { nombre: 'Grimorio', tecla: 'Tab' }
+} as const;
+export type Accion = keyof typeof ACCIONES;
+export interface Ajustes {
+	efectos: number;
+	musica: number;
+	temblor: number;
+	/** 0 sin números, 1 normales, 2 grandes. */
+	numeros: number;
+	teclas: Partial<Record<Accion, string>>;
+}
+const AJUSTES: Ajustes = { efectos: 0.8, musica: 0.6, temblor: 1, numeros: 1, teclas: {} };
+export const teclaDe = (a: Ajustes, x: Accion) => a.teclas[x] ?? ACCIONES[x].tecla;
+export const nombreTecla = (c: string) =>
+	({ Space: 'Espacio', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift der.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter' })[c] ?? c.replace(/^Key|^Digit|^Numpad/, '').replace(/^Arrow/, 'Flecha ');
 export interface Guardado {
 	abiertos: Personaje[];
 	/** «???» de cada personaje: el nivel más alto que alcanzó en cada oficio. */
 	marcas: Partial<Record<Personaje, Heroe['marcas']>>;
 	mejorOla: number;
-	sonido: boolean;
+	ajustes: Ajustes;
+	/** Ya aprendió los golpes de la guía. */
+	guia: boolean;
 	/** Partida a medias, tomada al empezar una ola. */
 	pendiente: Partida | null;
 	licencia: string | null;
 }
-const VACIO: Guardado = { abiertos: ['brasa'], marcas: {}, mejorOla: 0, sonido: true, pendiente: null, licencia: null };
+const VACIO: Guardado = { abiertos: ['brasa'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, licencia: null };
 
 export function cargar(): Guardado {
 	try {
-		const g = { ...VACIO, ...JSON.parse(localStorage.getItem(CLAVE) ?? '{}') } as Guardado;
+		const viejo = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
+		const g = { ...VACIO, ...viejo } as Guardado;
+		// Hasta la 0.8 solo había sonido sí o no.
+		g.ajustes = { ...AJUSTES, ...(viejo.sonido === false ? { efectos: 0, musica: 0 } : {}), ...viejo.ajustes };
+		if (g.pendiente) g.pendiente = alDia(g.pendiente);
 		g.abiertos = NOMBRES_PERSONAJE.filter((p) => p === 'brasa' || g.abiertos.includes(p));
 		return g;
 	} catch {
@@ -30,6 +57,16 @@ export function guardar(g: Guardado) {
 	} catch {
 		// Sin espacio o en privado: se sigue en memoria.
 	}
+}
+
+/** Una partida guardada por una versión anterior recibe los campos que no tenía. */
+export function alDia(p: Partida): Partida {
+	return {
+		...p, freno: p.freno ?? 0,
+		heroes: p.heroes.map((h) => ({ ...nuevoHeroe(h.personaje), ...h })),
+		bichos: p.bichos.map((b) => ({ ...b, lanzado: b.lanzado ?? 0, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0 })),
+		balas: p.balas.map((b) => ({ ...b, golpe: b.golpe ?? null }))
+	};
 }
 
 /** Anota lo aprendido en esta vida. Solo sube. */

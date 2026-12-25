@@ -1,13 +1,12 @@
-# De la 0.8 a una 1.0 que valga la pena
+# Hacia una 1.0 que valga la pena
 
-Las versiones 0.1 a 0.8 están hechas: hay juego completo de punta a punta. Este plan es para lo que sigue: que dé razones para jugarlo cien horas y no veinte minutos.
+Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada, por jugar. Este plan es para lo que sigue: que dé razones para jugarlo cien horas y no veinte minutos.
 
 (R) es decisión o pedido de Ricardo. Lo demás es propuesta de Klarihel y se puede cambiar.
 
 ## Qué le falta hoy, sin adornos
 
 - **Las partidas se parecen.** Cambian el arma y las piezas que caen, pero el recorrido es siempre el mismo.
-- **Cada arma tiene un solo golpe.** Se domina en un minuto.
 - **Los hechizos no se hablan entre sí.** Ochenta combinaciones, y ninguna cambia por lo que lanzaste antes.
 - **La dificultad es casi pura matemática.** Más vida y más daño, no más ingenio.
 - **No hay a quién conocer ni qué descubrir.** Las zonas son un suelo distinto.
@@ -21,14 +20,15 @@ Las versiones 0.1 a 0.8 están hechas: hay juego completo de punta a punta. Este
 4. **Nada de mejorar al personaje en un menú entre partidas (R).** Lo que se conserva es la «???», lo que descubres y a quién conoces.
 5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 58 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
 
-## Etapa 1 · 0.9 — Que pegar dé gusto
+## Etapa 1 · 0.9 — Que pegar dé gusto · programada, falta jugarla
 
 Primero, porque todo lo demás se apoya en esto.
 
-- Tres golpes encadenados por arma, y un ataque cargado al soltar el botón.
-- Esquive perfecto: el tiempo se frena un instante y tu siguiente golpe cambia según el arma.
+- Tres golpes encadenados por arma al dejar presionado el botón (R), y un golpe cargado en un botón aparte.
+- Esquive perfecto: el tiempo se frena un instante y tu siguiente golpe es un remate, distinto en cada arma.
 - Los bichos reaccionan: se tambalean, vuelan, chocan entre ellos y se hacen daño.
-- Más cuadros de animación en héroes y jefes, y sonido propio por arma.
+- A los jefes se les rompe la postura.
+- Cuatro tiempos al caminar, parpadeo y cuerpo que acompaña el golpe; sonido propio por arma. Los jefes siguen con dos cuadros y movimiento por código: su arte nuevo va en la etapa 11.
 - Se aprende jugando: la primera ola enseña a moverse, pegar y esquivar sin textos largos.
 - Ajustes: volumen por separado, temblor de pantalla, tamaño de números y teclas a tu gusto.
 
@@ -79,14 +79,19 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** dos partidas seguidas no se cuentan igual.
 
-## Etapa 6 · 0.14 — Gente, no fichas
+## Etapa 6 · 0.14 — En qué renaces (R)
 
-- De 4 a 8 personajes, cada uno con un recurso propio que cambia los controles, no solo un porcentaje.
-- **Formas**: la «???» abre evoluciones, como en Aevora (R).
-- Una historia corta por personaje, contada en frases durante la pelea.
-- Un refugio pequeño con quienes rescataste. Hablan, pelean entre ellos y te dan retos. No vende mejoras.
+En vez de personajes, **razas**, como en el lore de Aevora: caer es renacer, y eliges en qué.
 
-**Lista cuando:** cada quien tiene un favorito y lo defiende.
+- Los cuatro de hoy pasan a ser las primeras razas; se llega a ocho. Cada una cambia los controles, no solo un porcentaje.
+- Ninguna raza limita armas ni magia: se aprende por uso (R, de Aevora).
+- Los humanos empiezan más débiles y a la larga llegan más lejos (R, de Aevora).
+- La «???» es de cada raza y vuelve si renaces en la misma (R, de Aevora). Así funciona ya por dentro. Aquí abre además formas y evoluciones.
+- **Ascender**: recuerdas todo y recuperas lo de todas tus vidas (R, de Aevora).
+- Nombre, color y rasgos a tu gusto. Las historias cortas son de quienes encuentras, no de quien eres.
+- Un refugio pequeño con quienes rescataste. No vende mejoras.
+
+**Lista cuando:** alguien elige raza por cómo se juega y no por cómo se ve.
 
 ## Etapa 7 · 0.15 — Razones para volver mañana
 
@@ -108,7 +113,27 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** cuatro personas en cuatro casas terminan una partida.
 
-## Etapa 9 · 0.17 — Que otros le metan mano
+## Etapa 9 · 0.17 — Una noche compartida (R)
+
+Al estilo de Duet Night Abyss: juegas a solas cuando quieras, pero el mundo está ahí.
+
+- **Chat global** siempre a mano, y canales de gremio y de grupo.
+- **Misiones cooperativas con gente al azar**: entras a la cola y sales con equipo.
+- **Amigos y gremios.**
+- **Perfil** para presumir: horas, mejor ola, raza y arma favoritas, títulos.
+- **A solas se juega igual que hoy**, sin conectarse a nada.
+
+Lo que hay que resolver antes de programarla:
+
+- **Identidad.** Un perfil necesita saber que eres tú. Propuesta: una llave que se crea sola en tu dispositivo, sin correo ni contraseña, y que puedes pasar a otro. Roza la regla «sin registro» de NiniDev20: decide Ricardo.
+- **Desconocidos y privacidad.** La conexión directa muestra la dirección de red de cada quien. Entre amigos está bien; con gente al azar la partida debe pasar por un relevo, y eso cuesta.
+- **Moderar.** Un chat abierto necesita silenciar, reportar, límites y alguien que atienda. Habrá menores jugando. No se abre sin esto.
+- **Trampas.** La partida corre en el dispositivo de cada quien, así que los números de un perfil se pueden falsear. Sirven para presumir, no para premios.
+- **Vacío.** Un chat sin nadie espanta. Se enciende cuando haya gente jugando.
+
+**Lista cuando:** dos personas que no se conocían terminan jugando juntas otro día.
+
+## Etapa 10 · 0.18 — Que otros le metan mano
 
 - Taller dentro del juego: haces un bicho, un arma o una pieza y la pruebas ahí mismo.
 - Lo compartes por enlace, sin subir nada.
@@ -116,7 +141,7 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** entra al juego algo que no hicimos nosotros.
 
-## Etapa 10 · 0.18 — Vestirlo de gala
+## Etapa 11 · 0.19 — Vestirlo de gala
 
 - Pase completo de arte: zonas, jefes y retratos. Arais hace la portada y el arte promocional.
 - Música por zona y por jefe, con más de una capa según la intensidad.
@@ -126,7 +151,7 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** una captura suelta da ganas de preguntar qué juego es.
 
-## Etapa 11 · 0.19 — Prueba abierta, y luego la 1.0
+## Etapa 12 · 0.20 — Prueba abierta, y luego la 1.0
 
 - Dos semanas abierto a la comunidad, sin meter contenido nuevo. Solo arreglar y balancear.
 - Teléfonos modestos, controles reales y redes difíciles.
@@ -136,26 +161,36 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 | | Hoy | 1.0 |
 |---|---|---|
-| Ataques por arma | 1 | 5 (tres encadenados, cargado y remate) |
+| Ataques por arma | 5 | 5 |
 | Tipos de arma | 6 | 9, más las únicas |
 | Hechizos | 80 | 576, o 2304 con modificadores |
 | Reacciones entre elementos | 0 | 15 |
 | Enemigos | 10 | 24, más élites |
 | Jefes | 3 | 8 |
 | Zonas | 3 | 6, con caminos a elegir |
-| Personajes | 4 | 8, con formas |
-| Jugadores | 1 o 2 | 1 a 4 |
+| Razas | 4 personajes | 8 razas, con formas |
+| Jugadores | 1 o 2 | 1 a 4, con amigos o gente al azar |
 
 ## Cuánto toma
 
-Cálculo, no promesa: tres o cuatro días por etapa para las diez primeras y dos semanas de prueba abierta. Son **siete u ocho semanas**, hacia la segunda mitad de febrero de 2027. Programar es la parte corta; jugar, sentir qué falla y rehacer es la larga.
+Cálculo, no promesa: tres o cuatro días por etapa, unas dos semanas para la 9 y otras dos de prueba abierta. Son **de ocho a diez semanas**, hacia finales de febrero o principios de marzo de 2027. Programar es la parte corta; jugar, sentir qué falla y rehacer es la larga.
 
-**Si hay que recortar**, en este orden: taller, inglés, dos zonas y dos personajes. No se recortan el golpe, la magia ni el botín.
+**Si hay que recortar**, en este orden: taller, inglés, dos zonas y dos razas. No se recortan el golpe, la magia ni el botín.
+
+## Si alguien lo copia
+
+- **La idea no se puede proteger.** Las reglas de un juego son libres para cualquiera, con código abierto o cerrado.
+- **El código sí tiene condiciones.** La AGPL deja copiar y hasta vender, pero obliga a publicar los cambios bajo la misma licencia y a conservar los créditos.
+- **Propuesta: arte, música, nombre e historia aparte.** Que lo nuevo de arte no vaya bajo la AGPL y que «Noctara» y «Aevora» no se puedan usar en copias. Lo ya publicado queda bajo AGPL para quien lo tenga.
+- **Lo que no se copia** es la gente, el ritmo de cambios y ser el original. La etapa 9 pesa más que cualquier licencia.
 
 ## Por decidir
+
+- La licencia del arte, antes de la etapa 11.
+- La identidad sin correo de la etapa 9, y si se paga un relevo.
 
 - Demo propuesta: a solas, con Vera y hasta la ola 10. Con más contenido quizá convenga otra.
 - El precio, cuando se vea lo que quedó.
 - El amigo invitado, ¿entra gratis si quien invita compró?
 - Si «entrar al arma» y el refugio van con lo que Ricardo imagina.
-- Los nombres de Vera, Olmo, Iria, Tizo y los jefes.
+- Los nombres de las razas y de los jefes.

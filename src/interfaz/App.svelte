@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import Ajustes from './Ajustes.svelte';
 	import Elegir from './Elegir.svelte';
 	import Grimorio from './Grimorio.svelte';
 	import Hud from './Hud.svelte';
@@ -11,14 +12,15 @@
 	const juego = new Juego();
 	// Sin untrack, cualquier cambio de estado volvería a arrancar el motor.
 	const lienzo = (el: HTMLCanvasElement) => untrack(() => juego.arrancar(el));
-	const enPartida = $derived(!['landing', 'elegir', 'sala'].includes(juego.modo));
+	const enPartida = $derived(!['landing', 'elegir', 'sala', 'ajustes'].includes(juego.modo));
 	$effect(() => { document.body.classList.toggle('fijo', juego.modo !== 'landing'); });
 </script>
 
 <canvas {@attach lienzo} aria-hidden="true"></canvas>
 {#if juego.modo === 'landing'}<Landing {juego} />
 {:else if juego.modo === 'elegir'}<Elegir {juego} />
-{:else if juego.modo === 'sala'}<Sala {juego} />{/if}
+{:else if juego.modo === 'sala'}<Sala {juego} />
+{:else if juego.modo === 'ajustes'}<Ajustes {juego} />{/if}
 {#if enPartida && juego.vista}
 	<Hud {juego} v={juego.vista} />
 	{#if juego.modo === 'grimorio'}<Grimorio {juego} v={juego.vista} />

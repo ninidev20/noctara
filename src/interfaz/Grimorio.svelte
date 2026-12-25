@@ -4,7 +4,7 @@
 	import Icono from './Icono.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
-	const TECLAS = ['Q', 'E', 'R', 'F'];
+	const TECLAS = $derived((['h0', 'h1', 'h2', 'h3'] as const).map((a) => juego.tecla(a)));
 	// Solo importa cómo estaba al abrir.
 	const alAbrir = untrack(() => v);
 	const libre = alAbrir.hechizos.indexOf(null);

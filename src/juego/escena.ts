@@ -1,12 +1,12 @@
 // Dibuja una partida en un lienzo de baja resolución que el CSS agranda con píxeles nítidos.
-import { ARMAS, ELEMENTOS, RAREZAS, RASGOS, zonaDe, type Elemento, type TipoArma } from '../nucleo/datos';
+import { ARMAS, ELEMENTOS, GOLPES, RAREZAS, RASGOS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
-import { alcanceDe, DURA_TAJO, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
+import { CARGA, DURA_TAJO, largoDe, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
 import { figuraDe, lienzo, numero } from './sprites';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string }
 interface Cifra { x: number; y: number; texto: string; vida: number; color: string; tam: number }
-interface Arco { h: number; dir: number; vida: number; mano: number; arma: TipoArma; alcance: number }
+interface Arco { h: number; dir: number; vida: number; dura: number; mano: number; g: Golpe; largo: number; grueso: number; color: string }
 interface Onda { x: number; y: number; r: number; vida: number; color: string; claro: string }
 interface Trazo { x: number; y: number; hx: number; hy: number; vida: number; color: string }
 interface Cono { x: number; y: number; dir: number; vida: number; color: string; claro: string }
@@ -46,6 +46,11 @@ export class Escena {
 	private zonaSombra = -1;
 	private temblor = 0;
 	private pasos = [0, 0];
+	/** Último golpe de cada héroe: decide cómo se mueve el arma. */
+	private golpes: ClaseGolpe[] = ['uno', 'uno'];
+	/** Ajustes de quien juega. */
+	sacudida = 1;
+	numeros = 1;
 	private camara = { x: 0, y: 0 };
 	private foco = { x: 0.5, y: 0.5 };
 	/** Punto de la pantalla (0 a 1) donde se coloca al héroe. */
@@ -67,6 +72,7 @@ export class Escena {
 		this.cv.style.width = `${this.ancho * this.escala}px`;
 		this.cv.style.height = `${this.alto * this.escala}px`;
 		this.sombra = null;
+		this.ctx.imageSmoothingEnabled = false;
 	}
 
 	limpiar() {
@@ -97,21 +103,32 @@ export class Escena {
 		const sacudir = (n: number) => (this.temblor = Math.max(this.temblor, n));
 		for (const e of p.eventos) {
 			switch (e.tipo) {
-				case 'tajo':
-					if (ARMAS[e.arma].forma !== 'bala') this.arcos.push({ h: e.h, dir: e.dir, vida: DURA_TAJO, mano: e.mano, arma: e.arma, alcance: alcanceDe(p.heroes[e.h].arma) });
-					if (e.arma === 'martillo') {
-						const a = alcanceDe(p.heroes[e.h].arma);
-						this.ondas.push({ x: e.x + Math.cos(e.dir) * a, y: e.y + Math.sin(e.dir) * a, r: ARMAS.martillo.medida, vida: 0.25, color: '#b7a98a', claro: '#fffbe8' });
-						sacudir(2);
+				case 'tajo': {
+					const g = GOLPES[e.arma][e.golpe], h = p.heroes[e.h];
+					const especial = e.golpe === 'carga' || e.golpe === 'remate', largo = largoDe(h.arma);
+					this.golpes[e.h] = e.golpe;
+					const dura = especial ? 0.26 : e.golpe === 'tres' ? 0.2 : DURA_TAJO;
+					if (g.forma !== 'bala' && g.forma !== 'area') this.arcos.push({
+						h: e.h, dir: e.dir, vida: dura, dura, mano: e.mano, g, largo, grueso: especial ? 16 : e.golpe === 'tres' ? 12 : e.arma === 'dagas' ? 5 : 9,
+						color: e.golpe === 'remate' ? '#a8e6e1' : e.golpe === 'carga' ? '#ffd34d' : '#ffb27a'
+					});
+					if (g.forma === 'area') {
+						const a = g.alcance * largo;
+						this.ondas.push({ x: e.x + Math.cos(e.dir) * a, y: e.y + Math.sin(e.dir) * a, r: g.medida * largo, vida: 0.28, color: '#b7a98a', claro: '#fffbe8' });
+						this.explotar(e.x + Math.cos(e.dir) * a, e.y + Math.sin(e.dir) * a, especial ? 30 : 8, '#b7a98a', g.medida * 3);
+						sacudir(especial ? 6 : 2);
 					}
+					if (especial) sacudir(3);
 					break;
+				}
 				case 'golpe': {
 					const color = e.critico ? '#ffd34d' : e.e ? ELEMENTOS[e.e].color : '#fff8e0';
-					if (this.cifras.length < 60) this.cifras.push({
-						x: e.x + (Math.random() - 0.5) * 14, y: e.y - 16, texto: corto(e.dano), vida: e.critico ? 0.9 : 0.6, color, tam: e.critico ? 2 : 1
-					});
+					const grande = e.critico || e.impacto === 2;
+					this.cifra({ x: e.x + (Math.random() - 0.5) * 14, y: e.y - 16, texto: corto(e.dano), vida: grande ? 0.9 : 0.6, color, tam: grande ? 2 : 1 });
 					this.explotar(e.x, e.y - 6, e.critico ? 8 : 3, e.e ? ELEMENTOS[e.e].claro : '#fff3c4', 80);
 					if (e.critico && !e.e) { sacudir(2.5); pausa = Math.max(pausa, 0.035); }
+					// El peso del golpe se siente en la pausa, no en la cantidad de chispas.
+					if (e.impacto) { sacudir(e.impacto === 2 ? 5 : 2); pausa = Math.max(pausa, e.impacto === 2 ? 0.075 : 0.03); }
 					break;
 				}
 				case 'bloqueo':
@@ -124,12 +141,23 @@ export class Escena {
 					break;
 				}
 				case 'herida':
-					this.cifras.push({ x: e.x, y: e.y - 26, texto: '-' + corto(e.dano), vida: 0.9, color: '#ff6a55', tam: 1 });
+					this.cifra({ x: e.x, y: e.y - 26, texto: '-' + corto(e.dano), vida: 0.9, color: '#ff6a55', tam: 1 });
 					this.explotar(e.x, e.y - 8, 10, '#e8573a');
 					if (e.h === this.yo) { sacudir(4); pausa = Math.max(pausa, 0.05); }
 					break;
 				case 'cura': this.explotar(e.x, e.y - 8, 5, '#8fd68a', 50); break;
-				case 'burla': this.explotar(e.x, e.y - 8, 12, '#a8e6e1', 130); break;
+				case 'burla':
+					this.explotar(e.x, e.y - 8, 26, '#a8e6e1', 170);
+					this.ondas.push({ x: e.x, y: e.y - 6, r: 34, vida: 0.3, color: '#a8e6e1', claro: '#ffffff' });
+					break;
+				case 'choque': this.explotar(e.x, e.y - 6, 14, '#ffe08a', 140); sacudir(3); pausa = Math.max(pausa, 0.03); break;
+				case 'cargado': this.explotar(p.heroes[e.h].x, p.heroes[e.h].y - 8, 16, '#fffbe8', 120); break;
+				case 'quiebre':
+					this.cifras.push({ x: e.x, y: e.y - 40, texto: 'ROTO', vida: 1.4, color: '#ffd34d', tam: 3 });
+					this.explotar(e.x, e.y - 12, 50, '#ffd34d', 200);
+					sacudir(8);
+					pausa = 0.14;
+					break;
 				case 'nivel': this.explotar(e.x, e.y - 10, 18, '#ffd34d', 120); break;
 				case 'levanta': this.explotar(p.heroes[e.h].x, p.heroes[e.h].y - 8, 40, '#fff2b0', 150); break;
 				case 'cae': if (e.de === this.yo && e.rareza >= 2) this.explotar(e.x, e.y, 14 * e.rareza, RAREZAS[e.rareza].color, 60 + e.rareza * 30); break;
@@ -152,6 +180,10 @@ export class Escena {
 		return pausa;
 	}
 
+	private cifra(c: Cifra) {
+		if (this.numeros > 0 && this.cifras.length < 60) this.cifras.push({ ...c, tam: Math.max(1, c.tam + this.numeros - 1) });
+	}
+
 	dibujar(p: Partida, dt: number) {
 		const { ctx, ancho, alto } = this;
 		const yo = p.heroes[this.yo];
@@ -159,8 +191,8 @@ export class Escena {
 		this.foco.x += (this.focoDeseado.x - this.foco.x) * f;
 		this.foco.y += (this.focoDeseado.y - this.foco.y) * f;
 		this.temblor = this.calma ? 0 : Math.max(0, this.temblor - dt * 14);
-		this.camara.x = Math.round(yo.x - ancho * this.foco.x + (Math.random() - 0.5) * this.temblor);
-		this.camara.y = Math.round(yo.y - 8 - alto * this.foco.y + (Math.random() - 0.5) * this.temblor);
+		this.camara.x = Math.round(yo.x - ancho * this.foco.x + (Math.random() - 0.5) * this.temblor * this.sacudida);
+		this.camara.y = Math.round(yo.y - 8 - alto * this.foco.y + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		const cx = this.camara.x, cy = this.camara.y;
 		this.zona = zonaDe(p.ola);
 		this.suelo(cx, cy);
@@ -239,6 +271,11 @@ export class Escena {
 
 		this.penumbra(Math.round(yo.x - cx), Math.round(yo.y - 8 - cy));
 
+		if (p.freno > 0) {
+			// Esquive perfecto: el mundo se enfría mientras dura.
+			ctx.fillStyle = `rgba(120,215,230,${Math.min(0.16, p.freno * 0.4)})`;
+			ctx.fillRect(0, 0, ancho, alto);
+		}
 		// Lo que amenaza se ve también en lo oscuro.
 		for (const v of p.balas) if (v.de < 0) this.bala(v, p.tiempo, cx, cy);
 		const otro = p.heroes[1 - this.yo];
@@ -279,7 +316,10 @@ export class Escena {
 		if (b.especie === 'sombra' && b.fase === 'camina') ctx.globalAlpha = 0.65;
 		const atras = b.especie === 'escudero' && Math.sin(b.dir) < 0;
 		if (atras) this.escudo(b, x, y, quieto);
-		this.poner(img, b.x, b.y - brinco - salto - vuelo, hincha || 2 - aplasta, aplasta, cx, cy);
+		// Volando por un golpe se estira; recién golpeado, tirita.
+		const vuela = Math.min(1, Math.hypot(b.ex, b.ey) / 260), tirita = quieto && b.aturdido < 0.6 ? Math.sin(p.tiempo * 70) * 1.5 : 0;
+		const respira = jefe && !quieto ? Math.sin(p.tiempo * 3.2) * 0.035 : 0;
+		this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, (hincha || 2 - aplasta) + vuela * 0.25 - respira, aplasta - vuela * 0.18 + respira, cx, cy);
 		ctx.globalAlpha = 1;
 		if (b.especie === 'escudero' && !atras) this.escudo(b, x, y, quieto);
 		const alto = fig.alto + salto + vuelo;
@@ -337,6 +377,7 @@ export class Escena {
 		const { ctx } = this;
 		const x = v.x - cx, y = v.y - 5 - cy, l = Math.hypot(v.vx, v.vy) || 1, ux = v.vx / l, uy = v.vy / l;
 		if (v.flecha) {
+			if (v.golpe === 'carga') for (let k = 0; k < 60; k += 2) { ctx.fillStyle = k < 24 ? '#fffbe8' : '#ffd34d'; const n = k < 30 ? 4 : 2; ctx.fillRect(Math.round(x - ux * k), Math.round(y - uy * k), n, n); }
 			for (let k = 0; k < 12; k++) {
 				ctx.fillStyle = k < 3 ? '#fffbe8' : k > 9 ? '#e8573a' : '#a3692d';
 				ctx.fillRect(Math.round(x - ux * k), Math.round(y - uy * k), 2, 2);
@@ -344,7 +385,7 @@ export class Escena {
 			return;
 		}
 		const [a, b] = v.hechizo ? [ELEMENTOS[v.hechizo.e].color, ELEMENTOS[v.hechizo.e].claro] : v.de < 0 ? ['#ff5a3c', '#ffe08a'] : ['#8068c4', '#ecd6ff'];
-		const r = v.hechizo ? 7 : v.de < 0 ? 4 : 3;
+		const r = v.hechizo ? 7 : v.golpe === 'carga' ? 11 : v.de < 0 ? 4 : 3;
 		for (let k = 4; k > 0; k--) this.disco(x - ux * k * r * 0.8, y - uy * k * r * 0.8, r * (1 - k * 0.18), a, 0.5 - k * 0.09);
 		this.disco(x, y, r + 1, '#10191f', 0.8);
 		this.disco(x, y, r, a, 1);
@@ -425,42 +466,63 @@ export class Escena {
 			return;
 		}
 		if (h.impulso > 0 && h.esquive <= 0) this.anillo(x, y - 6, 12, '#ffd34d', 0.7);
-		const cuadro = fig.cuadros[v > 12 ? 1 + (Math.floor(paso) % 2) : 0];
+		const guino = (p.tiempo + i * 1.3) % 3.4 < 0.12;
+		const cuadro = fig.cuadros[v > 12 ? [1, 2, 3, 2][Math.floor(paso * 1.6) % 4] : guino ? 4 : 0];
 		const parpadea = h.invulnerable > 0 && Math.floor(p.tiempo * 20) % 2 === 0;
 		const brinco = v > 12 ? Math.abs(Math.sin(paso * Math.PI)) * 2 : 0;
 		const respira = v > 12 ? 1 : 1 + Math.sin(p.tiempo * 3) * 0.03;
 		// El arma barre durante el golpe y descansa al costado el resto del tiempo.
-		const t = h.tajo / DURA_TAJO, { forma } = ARMAS[h.arma.tipo];
+		const t = h.tajo / DURA_TAJO, clase = this.golpes[i], g = GOLPES[h.arma.tipo][clase], basica = ARMAS[h.arma.tipo].forma;
+		const forma = basica === 'bala' ? 'bala' : g.forma;
 		const pegando = h.tajo > 0;
 		let ang = lado ? Math.PI * 0.8 : Math.PI * 0.2, lejos = 2;
 		if (forma === 'bala') { ang = h.mira; lejos = pegando ? 1 : 3; }
 		else if (pegando && forma === 'linea') { ang = h.mira; lejos = 4 + Math.sin(t * Math.PI) * 20; }
-		else if (pegando) ang = h.mira + h.mano * (0.5 - t) * 2.3;
+		else if (pegando) ang = h.mira + h.mano * (0.5 - t) * (g.medida > 3 ? 6.3 : 2.3 + (clase === 'tres' ? 1.1 : 0));
+		if (h.carga > 0) { ang = h.mira + (lado ? 1 : -1) * 2.3; lejos = 1 - (h.carga / CARGA.llena) * 3; }
 		const brillo = h.arma.rareza ? RAREZAS[h.arma.rareza].color : '#eaf6ef';
 		const armar = () => this.arma(h.arma.tipo, x + Math.cos(ang) * lejos, y - 7 - brinco + Math.sin(ang) * lejos, ang, brillo);
 		const atras = Math.sin(ang) < 0;
+		if (h.carga > 0) {
+			const lleno = h.carga / CARGA.llena;
+			const n = Math.round(lleno * 16);
+			ctx.fillStyle = lleno >= 1 ? (Math.floor(p.tiempo * 16) % 2 ? '#fffbe8' : '#ffd34d') : '#ffd34d';
+			for (let k = 0; k < n; k++) { const a = (k / 16) * 6.2832 - 1.57; ctx.fillRect(Math.round(x + Math.cos(a) * 14), Math.round(y - 7 + Math.sin(a) * 14), 2, 2); }
+		}
+		if (h.remate > 0) for (let k = 0; k < 4; k++) {
+			const a = p.tiempo * 9 + k * 1.57;
+			ctx.fillStyle = k % 2 ? '#a8e6e1' : '#ffffff';
+			ctx.fillRect(Math.round(x + Math.cos(a) * 12), Math.round(y - 8 + Math.sin(a) * 6), 2, 2);
+		}
 		if (atras) armar();
-		this.poner((parpadea ? cuadro.blanco : cuadro.normal)[lado], h.x, h.y - brinco, 1, respira, cx, cy);
+		// El cuerpo acompaña: se lanza al pegar, se agacha al cargar.
+		const empuje = pegando ? Math.sin(t * Math.PI) * (clase === 'uno' || clase === 'dos' ? 2 : 4) : 0;
+		const agacha = h.carga > 0 ? 0.1 * (h.carga / CARGA.llena) : 0;
+		this.poner((parpadea ? cuadro.blanco : cuadro.normal)[lado], h.x + Math.cos(h.mira) * empuje, h.y - brinco + Math.sin(h.mira) * empuje, 1 + agacha + empuje * 0.02, respira - agacha - empuje * 0.015, cx, cy);
 		if (!atras) armar();
 	}
 
 	private arco(a: Arco, x: number, y: number, cx: number, cy: number) {
 		const { ctx } = this;
-		const { forma, medida } = ARMAS[a.arma];
-		const t = 1 - a.vida / DURA_TAJO;
+		const { forma, medida } = a.g, alcance = a.g.alcance * a.largo;
+		const t = 1 - a.vida / a.dura;
 		if (forma === 'linea') {
-			ctx.fillStyle = '#fffbe8';
-			for (let k = 14; k < a.alcance; k += 2) if (Math.abs(k / a.alcance - t) < 0.45) ctx.fillRect(Math.round(x + Math.cos(a.dir) * k - cx), Math.round(y - 5 + Math.sin(a.dir) * k - cy), 3, 2);
+			const ancho = Math.max(1, Math.round(medida / 5));
+			for (let j = -ancho; j <= ancho; j++) {
+				ctx.fillStyle = j ? a.color : '#fffbe8';
+				const tope = alcance * (1 - Math.abs(j) / (ancho + 2));
+				for (let k = 10; k < tope; k += 2) if (Math.abs(k / alcance - t) < 0.5) ctx.fillRect(Math.round(x + Math.cos(a.dir) * k - Math.sin(a.dir) * j * 3 - cx), Math.round(y - 5 + Math.sin(a.dir) * k + Math.cos(a.dir) * j * 3 - cy), 3, 2);
+			}
 			return;
 		}
-		if (forma !== 'arco') return;
 		const hasta = Math.min(1, t * 1.8), desde = Math.max(0, t * 1.8 - 0.8);
-		for (let s = desde; s < hasta; s += 0.03) {
+		const cada = Math.min(0.03, 1.2 / (medida * alcance));
+		for (let s = desde; s < hasta; s += cada) {
 			const ang = a.dir + a.mano * (s - 0.5) * medida * 2;
-			const grosor = (a.arma === 'dagas' ? 5 : 9) * Math.sin(Math.PI * s) * (1 - t * 0.6);
+			const grosor = a.grueso * (medida > 3 ? 1 : Math.sin(Math.PI * s)) * (1 - t * 0.6);
 			for (let r = 0; r < grosor; r += 2) {
-				ctx.fillStyle = r < 3 ? '#fffbe8' : '#ffb27a';
-				ctx.fillRect(Math.round(x + Math.cos(ang) * (a.alcance - r) - cx), Math.round(y - 5 + Math.sin(ang) * (a.alcance - r) - cy), 2, 2);
+				ctx.fillStyle = r < grosor / 3 ? '#fffbe8' : a.color;
+				ctx.fillRect(Math.round(x + Math.cos(ang) * (alcance - r) - cx), Math.round(y - 5 + Math.sin(ang) * (alcance - r) - cy), 2, 2);
 			}
 		}
 	}

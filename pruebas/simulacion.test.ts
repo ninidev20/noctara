@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { alDia } from '../src/juego/guardado';
 import { bot } from '../src/nucleo/bot';
 import { NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
@@ -87,6 +88,75 @@ describe('armas', () => {
 			if (e.tipo === 'ola') { if (olas) expect(armas).toBeGreaterThan(0); olas++; armas = 0; }
 		}
 		expect(olas).toBeGreaterThan(2);
+	});
+});
+
+describe('golpes', () => {
+	const dano = (b: Bicho) => b.vidaMax - b.vida;
+	test('dejar el botón presionado encadena uno, dos y tres', () => {
+		const ev = correr(nuevaPartida(3), 2, () => ({ ...QUIETO, atacar: true }));
+		expect(ev.flatMap((e) => (e.tipo === 'tajo' ? [e.golpe] : [])).slice(0, 4)).toEqual(['uno', 'dos', 'tres', 'uno']);
+	});
+	for (const tipo of TIPOS_ARMA) test(`${tipo}: el cargado sale al soltar y pega más que el básico`, () => {
+		const probar = (cargado: boolean) => {
+			const { p, b, h } = duelo('mole', 26);
+			h.arma = armaInicial(tipo);
+			b.vida = b.vidaMax = 1e9;
+			const ev: Evento[] = [];
+			for (let i = 0; i < 75; i++) { paso(p, [{ ...QUIETO, mira: 0, cargar: cargado && i < 50, atacar: !cargado && i === 0 }]); ev.push(...p.eventos); if (cargado && i === 49) expect(dano(b)).toBe(0); }
+			return { b, ev };
+		};
+		const c = probar(true);
+		expect(c.ev.filter((e) => e.tipo === 'tajo').map((e) => e.golpe)).toEqual(['carga']);
+		expect(dano(c.b)).toBeGreaterThan(dano(probar(false).b) * 1.5);
+	});
+	test('soltar antes de tiempo no gasta nada', () => {
+		const p = duelo('mole', 26).p;
+		const ev: Evento[] = [];
+		for (let i = 0; i < 30; i++) { paso(p, [{ ...QUIETO, mira: 0, cargar: i < 8 }]); ev.push(...p.eventos); }
+		expect(ev.some((e) => e.tipo === 'tajo')).toBe(false);
+	});
+	test('el esquive perfecto frena a la horda y el siguiente golpe es un remate', () => {
+		const { p } = duelo('murmullo', 14, 0, { fase: 'embiste', reloj: 0.2, dir: Math.PI });
+		const lejos = Object.assign(nacer(p, 'murmullo', { x: -150, y: 0 }), { fase: 'camina' as const, reloj: 0 });
+		paso(p, [{ ...QUIETO, mx: 1, esquivar: true }]);
+		for (let i = 0; i < 4 && !p.freno; i++) paso(p, [{ ...QUIETO, mx: 1 }]);
+		expect(p.freno).toBeGreaterThan(0);
+		const x = lejos.x;
+		paso(p, [QUIETO]);
+		expect(Math.abs(lejos.x - x)).toBeLessThan(0.3);
+		const ev: Evento[] = [];
+		for (let i = 0; i < 20; i++) { paso(p, [{ ...QUIETO, atacar: true }]); ev.push(...p.eventos); }
+		expect(ev.find((e) => e.tipo === 'tajo')).toMatchObject({ golpe: 'remate' });
+	});
+	test('quien sale volando lastima al que tiene detrás', () => {
+		const { p, h } = duelo('murmullo', 24);
+		p.bichos[0].vida = p.bichos[0].vidaMax = 1e9;
+		const b = Object.assign(nacer(p, 'murmullo', { x: 52, y: 0 }), { fase: 'descansa' as const, reloj: 99 });
+		h.combo = 2;
+		h.comboReloj = 1;
+		const ev: Evento[] = [];
+		for (let i = 0; i < 15; i++) { paso(p, [{ ...QUIETO, mira: 0, atacar: i === 0 }]); ev.push(...p.eventos); }
+		expect(ev.some((e) => e.tipo === 'choque')).toBe(true);
+		expect(b.vida).toBeLessThan(b.vidaMax);
+	});
+	test('a un jefe se le rompe la postura con golpes fuertes', () => {
+		const { p, b } = duelo('rey', 30);
+		b.vida = b.vidaMax = 1e12;
+		const ev: Evento[] = [];
+		for (let i = 0; i < 600; i++) { paso(p, [{ ...QUIETO, mira: Math.atan2(b.y - p.heroes[0].y, b.x - p.heroes[0].x), cargar: i % 70 < 50 }]); ev.push(...p.eventos); }
+		expect(ev.some((e) => e.tipo === 'quiebre')).toBe(true);
+	});
+	test('una partida guardada en la 0.8 se puede seguir', () => {
+		const p = nuevaPartida(5);
+		correr(p, 20, bot);
+		const vieja = JSON.parse(JSON.stringify(p));
+		delete vieja.freno;
+		for (const h of vieja.heroes) for (const k of ['combo', 'comboReloj', 'carga', 'remate', 'arranque']) delete h[k];
+		for (const b of vieja.bichos) for (const k of ['lanzado', 'lanzadoPor', 'postura']) delete b[k];
+		const q = alDia(vieja);
+		correr(q, 20, bot);
+		expect(Number.isFinite(q.heroes[0].x) && Number.isFinite(q.heroes[0].vida) && Number.isFinite(q.freno)).toBe(true);
 	});
 });
 

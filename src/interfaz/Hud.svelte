@@ -2,10 +2,11 @@
 	import { ARMAS, ELEMENTOS, EXTRAS, FORMAS, RAREZAS, type Elemento, type TipoArma } from '../nucleo/datos';
 	import { corto } from '../nucleo/numeros';
 	import { danoDe, type Arma, type Oficio } from '../nucleo/simulacion';
+	import Guia from './Guia.svelte';
 	import Icono from './Icono.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
-	const TECLAS = ['Q', 'E', 'R', 'F'];
+	const TECLAS = $derived((['h0', 'h1', 'h2', 'h3'] as const).map((a) => juego.tecla(a)));
 	const nombre = (o: Oficio) => (o in ARMAS ? ARMAS[o as TipoArma].nombre : o in ELEMENTOS ? ELEMENTOS[o as Elemento].nombre : o === 'esquive' ? 'Esquive' : 'Aguante');
 	const ritmo = (a: Arma) => danoDe(a) / ARMAS[a.tipo].cadencia;
 	const mejora = $derived(v.cerca ? Math.round((ritmo(v.cerca) / ritmo(v.arma) - 1) * 100) : 0);
@@ -40,10 +41,11 @@
 			<b>{v.cerca.nombre}</b>
 			<span>{RAREZAS[v.cerca.rareza].nombre} · {corto(danoDe(v.cerca))} por golpe <strong class={{ peor: mejora < 0 }}>{mejora >= 0 ? '+' : ''}{mejora > 999 ? '999' : mejora} %</strong></span>
 			{#if v.cerca.extras.length && mejora > -25}<span>{v.cerca.extras.map((e) => `+${e.valor}${EXTRAS[e.clase].texto}`).join(', ')}</span>{/if}
-			<em><span class="solo-raton">G para cambiar</span><span class="solo-tacto">Toca para cambiar</span></em>
+			<em><span class="solo-raton">{juego.tecla('tomar')} para cambiar</span><span class="solo-tacto">Toca para cambiar</span></em>
 		</button>
 	{/if}
 
+	{#if juego.guia && juego.modo === 'jugando'}<Guia {juego} {v} paso={juego.guia} />{/if}
 	<footer>
 		<p class="arma" style:color={RAREZAS[v.arma.rareza].color}>{v.arma.nombre}</p>
 		<div class="hechizos">
@@ -58,7 +60,8 @@
 	</footer>
 	<div class={['base', { viva: juego.palanca.viva }]} style:translate="{juego.palanca.x}px {juego.palanca.y}px"><i style:translate="{juego.palanca.mx * 44}px {juego.palanca.my * 44}px"></i></div>
 	<button class="tactil esquivar" style:--g="{(1 - v.esquive) * 100}%" onpointerdown={(e) => { e.preventDefault(); juego.controles.pedirEsquive(); }}>Esquivar</button>
-	<button class="tactil atacar" {@attach juego.controles.boton}>Pegar</button>
+	<button class="tactil atacar" {@attach juego.controles.botonPegar}>Pegar</button>
+	<button class="tactil cargar" style:--g="{v.carga * 100}%" {@attach juego.controles.botonCargar}>Cargar</button>
 </div>
 
 <style>
@@ -108,6 +111,7 @@
 	.tactil { position: absolute; border-radius: 50%; padding: 0; touch-action: none; box-shadow: none; }
 	.atacar { right: 16px; bottom: 26px; width: 104px; height: 104px; font-size: 22px; background: #c43f27dd; }
 	.esquivar { right: 30px; bottom: 140px; width: 76px; height: 76px; font-size: 14px; background: linear-gradient(0deg, #3a6a6fdd var(--g), #1b2f35dd var(--g)); }
+	.cargar { right: 122px; bottom: 156px; width: 72px; height: 72px; font-size: 14px; background: linear-gradient(0deg, #c08a1edd var(--g), #1b2f35dd var(--g)); }
 	@media (hover: hover) and (pointer: fine) { .tactil { display: none; } }
 	@media (hover: none) and (pointer: coarse) {
 		kbd { display: none; }
@@ -115,13 +119,13 @@
 		.hechizos { display: grid; grid-template-columns: 56px 56px; gap: 6px; }
 		.hueco { width: 56px; height: 56px; }
 		.arma { position: fixed; left: 12px; bottom: 6px; font-size: 14px; opacity: .85; }
-		.cerca { bottom: 232px; }
+		.cerca { bottom: 240px; }
 	}
 	@media (max-width: 720px) {
 		header { grid-template-columns: minmax(0, 1fr) auto; }
 		.menu { grid-column: 2; grid-row: 1; }
 		.oficios .magia { display: none; }
-		.anuncio { top: 26%; }
+		.anuncio { top: 34%; }
 		.ola { position: absolute; right: 12px; top: 66px; font-size: 22px; }
 		.jefe { inset: 100px 12px auto auto; margin: 0; width: 190px; }
 		.jefe p { font-size: 16px; }

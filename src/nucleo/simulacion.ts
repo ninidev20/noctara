@@ -1,9 +1,9 @@
 // Reglas de Noctara, sin pantalla ni reloj propio: mismo estado + mismas entradas = mismo resultado.
 // Sirve igual para uno o dos héroes; en línea, el anfitrión la corre y el amigo manda sus entradas.
 import {
-	APODOS, ARMAS, ELEMENTOS, ESPECIES, EXTRAS, FORMAS, PERSONAJES, PIEZAS, RAREZAS, RASGOS, TIPOS_ARMA, ZONAS,
+	APODOS, ARMAS, CADENA, ELEMENTOS, GOLPES, ESPECIES, EXTRAS, FORMAS, PERSONAJES, PIEZAS, RAREZAS, RASGOS, TIPOS_ARMA, ZONAS,
 	esOlaDeJefe, zonaDe,
-	type Elemento, type Especie, type Extra, type Hechizo, type Personaje, type Pieza, type TipoArma
+	type ClaseGolpe, type Elemento, type Especie, type Extra, type Golpe, type Hechizo, type Personaje, type Pieza, type TipoArma
 } from './datos';
 
 export const DT = 1 / 60;
@@ -17,6 +17,8 @@ export interface Entrada {
 	mira: number | null;
 	atacar: boolean;
 	esquivar: boolean;
+	/** Botón fuerte: carga mientras está presionado y pega al soltarlo. */
+	cargar: boolean;
 	/** Hueco del hechizo que se lanza, o -1. */
 	hechizo: number;
 	/** Recoger el arma que está a los pies. */
@@ -24,7 +26,7 @@ export interface Entrada {
 	/** Cambio hecho en el grimorio. */
 	orden: Orden | null;
 }
-export const QUIETO: Entrada = { mx: 0, my: 0, mira: null, atacar: false, esquivar: false, hechizo: -1, tomar: false, orden: null };
+export const QUIETO: Entrada = { mx: 0, my: 0, mira: null, atacar: false, esquivar: false, cargar: false, hechizo: -1, tomar: false, orden: null };
 
 export type Oficio = TipoArma | Elemento | 'esquive' | 'aguante';
 export const OFICIOS: Oficio[] = [...TIPOS_ARMA, ...(Object.keys(ELEMENTOS) as Elemento[]), 'esquive', 'aguante'];
@@ -62,6 +64,11 @@ export interface Bicho {
 	ardorDano: number;
 	/** Jefes: qué ataque del repertorio toca. Escuderos: golpes que ha parado. */
 	turno: number;
+	/** Va volando por un golpe: a quien choque le hace este daño, en nombre de este héroe. */
+	lanzado: number;
+	lanzadoPor: number;
+	/** Jefes: de 0 a 1; al llenarse quedan aturdidos. */
+	postura: number;
 }
 
 export interface Bala {
@@ -75,6 +82,7 @@ export interface Bala {
 	tocados: number[];
 	hechizo: Hechizo | null;
 	flecha: boolean;
+	golpe: ClaseGolpe | null;
 }
 /** Zona que avisa en el suelo y luego estalla. */
 export interface Marca {
@@ -120,6 +128,15 @@ export interface Heroe {
 	burlas: number;
 	/** Ventana de golpe doble de Vera. */
 	impulso: number;
+	/** Golpe de la cadena que toca, y cuánto queda para no perderla. */
+	combo: number;
+	comboReloj: number;
+	/** Segundos cargando el golpe fuerte. */
+	carga: number;
+	/** Ventana para el remate, tras un esquive perfecto. */
+	remate: number;
+	/** Se lanza hacia adelante como parte de un golpe. */
+	arranque: number;
 	caido: boolean;
 	socorro: number;
 	practica: Record<Oficio, Practica>;
@@ -128,14 +145,17 @@ export interface Heroe {
 }
 
 export type Evento =
-	| { tipo: 'tajo'; h: number; dir: number; arma: TipoArma; mano: 1 | -1; x: number; y: number }
-	| { tipo: 'golpe'; x: number; y: number; dano: number; critico: boolean; e: Elemento | null }
+	| { tipo: 'tajo'; h: number; dir: number; arma: TipoArma; golpe: ClaseGolpe; mano: 1 | -1; x: number; y: number }
+	| { tipo: 'golpe'; x: number; y: number; dano: number; critico: boolean; e: Elemento | null; impacto: number; arma: TipoArma | null }
+	| { tipo: 'choque'; x: number; y: number }
+	| { tipo: 'quiebre'; x: number; y: number }
+	| { tipo: 'cargado'; h: number }
 	| { tipo: 'bloqueo'; x: number; y: number }
 	| { tipo: 'muerte'; x: number; y: number; especie: Especie }
 	| { tipo: 'herida'; h: number; x: number; y: number; dano: number }
 	| { tipo: 'cura'; x: number; y: number; cuanto: number }
 	| { tipo: 'esquive'; x: number; y: number }
-	| { tipo: 'burla'; x: number; y: number }
+	| { tipo: 'burla'; h: number; x: number; y: number }
 	| { tipo: 'nivel'; h: number; oficio: Oficio; nivel: number; x: number; y: number }
 	| { tipo: 'hechizo'; h: number; x: number; y: number; dir: number; hechizo: Hechizo }
 	| { tipo: 'cadena'; x: number; y: number; hx: number; hy: number; e: Elemento }
@@ -164,6 +184,8 @@ export interface Partida {
 	relojNacer: number;
 	descanso: number;
 	cayoArma: boolean;
+	/** Tras un esquive perfecto la horda va en cámara lenta este rato. */
+	freno: number;
 	bajas: number;
 	jefes: number;
 	mayorGolpe: number;
@@ -172,9 +194,13 @@ export interface Partida {
 }
 
 export const DURA_TAJO = 0.16;
+/** Carga mínima para que salga el golpe fuerte, y carga completa. */
+export const CARGA = { minima: 0.3, llena: 0.75 };
+const FRENO = { dura: 0.55, ritmo: 0.22 };
 export const ALCANCE_TOMAR = 24;
 const ESQUIVE = { dura: 0.2, velocidad: 330, recarga: 0.85 };
 const VELOCIDAD = 98;
+const VEL_ARRANQUE = 330;
 const RADIO_HEROE = 5;
 const MAX_VIVOS = 80;
 const LEJOS = 240;
@@ -235,7 +261,8 @@ export const armaInicial = (tipo: TipoArma): Arma => ({
 });
 const extra = (a: Arma, clase: Extra) => a.extras.find((e) => e.clase === clase)?.valor ?? 0;
 export const cadenciaDe = (a: Arma) => ARMAS[a.tipo].cadencia / (1 + extra(a, 'prisa') / 100);
-export const alcanceDe = (a: Arma) => ARMAS[a.tipo].alcance * (1 + extra(a, 'largo') / 100);
+export const largoDe = (a: Arma) => 1 + extra(a, 'largo') / 100;
+export const alcanceDe = (a: Arma) => ARMAS[a.tipo].alcance * largoDe(a);
 /** Daño medio por golpe, el número que se enseña al comparar. */
 export const danoDe = (a: Arma) => DANO_BASE * a.poder * ARMAS[a.tipo].dano * (1 + extra(a, 'filo') / 100);
 
@@ -280,7 +307,7 @@ export function nuevoHeroe(personaje: Personaje, marcas: Heroe['marcas'] = {}): 
 		hechizos: [{ ...f.hechizo }, null, null, null], recargas: [0, 0, 0, 0],
 		piezas: [f.hechizo.e, f.hechizo.f, f.hechizo.x],
 		cadencia: 0, tajo: 0, mano: 1, esquive: 0, esquiveDir: 0, recargaEsquive: 0, invulnerable: 0,
-		burlados: [], burlas: 0, impulso: 0, caido: false, socorro: 0,
+		burlados: [], burlas: 0, impulso: 0, combo: 0, comboReloj: 0, carga: 0, remate: 0, arranque: 0, caido: false, socorro: 0,
 		practica: Object.fromEntries(OFICIOS.map((o) => [o, { nivel: 1, xp: 0 }])) as Heroe['practica'],
 		marcas
 	};
@@ -293,7 +320,7 @@ export function nuevaPartida(semilla = 1, heroes: Heroe[] = [nuevoHeroe('brasa')
 	return {
 		tiempo: 0, azar: semilla >>> 0 || 1, heroes,
 		bichos: [], balas: [], marcas: [], botin: [], siguienteId: 1,
-		ola: 0, porNacer: [], relojNacer: 0, descanso: 0.6, cayoArma: false,
+		ola: 0, porNacer: [], relojNacer: 0, descanso: 0.6, cayoArma: false, freno: 0,
 		bajas: 0, jefes: 0, mayorGolpe: 0, terminada: false, eventos: []
 	};
 }
@@ -348,7 +375,7 @@ export function nacer(p: Partida, especie: Especie, donde = lugar(p)): Bicho {
 	const b: Bicho = {
 		id: p.siguienteId++, especie, x: donde.x, y: donde.y, ex: 0, ey: 0, vida, vidaMax: vida,
 		fase: 'nace', reloj: r.jefe ? 1.4 : 0.7, dir: 0, destello: 0, yaPego: false,
-		espera: 1 + azar(p) * 1.5, lento: 0, aturdido: 0, ardor: 0, ardorDano: 0, turno: 0
+		espera: 1 + azar(p) * 1.5, lento: 0, aturdido: 0, ardor: 0, ardorDano: 0, turno: 0, lanzado: 0, lanzadoPor: -1, postura: 0
 	};
 	p.bichos.push(b);
 	if (r.jefe) p.eventos.push({ tipo: 'jefe', especie });
@@ -359,12 +386,13 @@ export function nacer(p: Partida, especie: Especie, donde = lugar(p)): Bicho {
 
 const tocable = (b: Bicho) => b.vida > 0 && b.fase !== 'nace' && b.fase !== 'salta';
 
-interface Golpe { dano: number; dir: number; empuje: number; critico?: number; e?: Elemento; esArma?: boolean }
-function golpear(p: Partida, i: number, b: Bicho, g: Golpe): boolean {
+interface Impacto { dano: number; dir: number; empuje: number; critico?: number; e?: Elemento; esArma?: boolean; impacto?: number }
+function golpear(p: Partida, i: number, b: Bicho, g: Impacto): boolean {
 	const h = p.heroes[i];
 	const r = RASGOS[b.especie];
 	// El escudo tapa el frente: hay que rodearlo, aturdirlo o usar magia.
-	if (g.esArma && b.especie === 'escudero' && b.aturdido <= 0 && Math.abs(difAngulo(g.dir + Math.PI, b.dir)) < 1.1) {
+	const fuerte = g.impacto ?? 0;
+	if (g.esArma && fuerte < 2 && b.especie === 'escudero' && b.aturdido <= 0 && Math.abs(difAngulo(g.dir + Math.PI, b.dir)) < 1.1) {
 		p.eventos.push({ tipo: 'bloqueo', x: b.x, y: b.y });
 		// Al cuarto golpe se le vence el brazo.
 		if (++b.turno >= 4) { b.turno = 0; b.aturdido = 1.6; }
@@ -380,7 +408,20 @@ function golpear(p: Partida, i: number, b: Bicho, g: Golpe): boolean {
 	b.ex += Math.cos(g.dir) * f;
 	b.ey += Math.sin(g.dir) * f;
 	p.mayorGolpe = Math.max(p.mayorGolpe, dano);
-	p.eventos.push({ tipo: 'golpe', x: b.x, y: b.y, dano, critico, e: g.e ?? null });
+	p.eventos.push({ tipo: 'golpe', x: b.x, y: b.y, dano, critico, e: g.e ?? null, impacto: fuerte, arma: g.esArma ? h.arma.tipo : null });
+	if (r.jefe) {
+		b.postura += fuerte === 2 ? 0.26 : fuerte === 1 ? 0.07 : 0;
+		if (b.postura >= 1) {
+			b.postura = 0;
+			b.aturdido = 2.6;
+			p.eventos.push({ tipo: 'quiebre', x: b.x, y: b.y });
+		}
+	} else if (fuerte) {
+		// Un golpe fuerte corta el ataque que venía y lo manda contra los demás.
+		b.aturdido = Math.max(b.aturdido, fuerte === 2 ? 0.55 : 0.22);
+		b.lanzado = dano * 0.35;
+		b.lanzadoPor = i;
+	}
 	if (b.vida <= 0) morir(p, b, h);
 	return true;
 }
@@ -406,48 +447,75 @@ function reventar(p: Partida, b: Bicho, en: number) {
 
 const criticoDe = (h: Heroe) => (0.1 + extra(h.arma, 'critico') / 100) * (h.personaje === 'zorro' ? 2 : 1);
 
+/** Encadena uno, dos y tres. Tras un esquive perfecto, el siguiente golpe es el remate. */
 function atacar(p: Partida, i: number) {
 	const h = p.heroes[i];
-	const a = h.arma, c = ARMAS[a.tipo];
-	h.cadencia = cadenciaDe(a);
+	if (h.remate > 0) {
+		h.remate = 0;
+		h.combo = 0;
+		return dar(p, i, 'remate');
+	}
+	if (h.comboReloj <= 0) h.combo = 0;
+	const clase = CADENA[h.combo];
+	h.combo = (h.combo + 1) % CADENA.length;
+	dar(p, i, clase);
+	h.comboReloj = h.cadencia + 0.35;
+}
+function dar(p: Partida, i: number, clase: ClaseGolpe, fuerza = 1) {
+	const h = p.heroes[i];
+	const a = h.arma, g = GOLPES[a.tipo][clase];
+	h.cadencia = cadenciaDe(a) * g.demora;
 	h.tajo = DURA_TAJO;
 	h.mano = h.mano === 1 ? -1 : 1;
-	p.eventos.push({ tipo: 'tajo', h: i, dir: h.mira, arma: a.tipo, mano: h.mano, x: h.x, y: h.y });
-	const veces = azar(p) < extra(a, 'eco') / 100 ? 2 : 1;
-	const dano = danoDe(a) * porPractica(h.practica[a.tipo].nivel) * (h.impulso > 0 ? 2 : 1) * veces;
-	const alcance = alcanceDe(a);
-	if (c.forma === 'bala') {
-		p.balas.push({
-			x: h.x + Math.cos(h.mira) * 8, y: h.y + Math.sin(h.mira) * 8,
-			vx: Math.cos(h.mira) * c.medida, vy: Math.sin(h.mira) * c.medida, vida: alcance / c.medida,
-			radio: 4, dano, de: i, perfora: c.perfora ?? 1, tocados: [], hechizo: null, flecha: a.tipo === 'arco'
-		});
+	if (g.arranque) h.arranque = g.arranque;
+	p.eventos.push({ tipo: 'tajo', h: i, dir: h.mira, arma: a.tipo, golpe: clase, mano: h.mano, x: h.x, y: h.y });
+	const eco = azar(p) < extra(a, 'eco') / 100 ? 2 : 1;
+	const dano = DANO_BASE * a.poder * (1 + extra(a, 'filo') / 100) * g.dano * fuerza * porPractica(h.practica[a.tipo].nivel) * (h.impulso > 0 ? 2 : 1) * eco;
+	const largo = largoDe(a);
+	if (g.forma === 'bala') {
+		const n = g.balas ?? 1;
+		for (let k = 0; k < n; k++) {
+			// Pocas balas salen en abanico; muchas, en todas direcciones.
+			const dir = h.mira + (n > 5 ? (k / n) * Math.PI * 2 : (k - (n - 1) / 2) * 0.2);
+			p.balas.push({
+				x: h.x + Math.cos(dir) * 8, y: h.y + Math.sin(dir) * 8, vx: Math.cos(dir) * g.medida, vy: Math.sin(dir) * g.medida,
+				vida: (g.alcance * largo) / g.medida, radio: g.radio ?? 4, dano, de: i, perfora: g.perfora ?? 1, tocados: [], hechizo: null, flecha: a.tipo === 'arco', golpe: clase
+			});
+		}
 		return;
 	}
+	let tocados = 0;
+	for (let k = 0; k < (g.veces ?? 1); k++) tocados += barrer(p, i, g, dano, largo);
+	// Pegarle al aire no enseña nada; barrer un grupo enseña más, con tope.
+	if (tocados) practicar(p, i, a.tipo, Math.min(tocados, a.tipo === 'martillo' ? 6 : 4) * (a.tipo === 'dagas' ? 0.6 : 1));
+}
+function barrer(p: Partida, i: number, g: Golpe, dano: number, largo: number): number {
+	const h = p.heroes[i];
+	const alcance = g.alcance * largo;
 	const cx = h.x + Math.cos(h.mira) * alcance, cy = h.y + Math.sin(h.mira) * alcance;
+	// Una embestida pega a lo largo de todo lo que va a recorrer.
+	const recorre = g.forma === 'linea' ? (g.arranque ?? 0) * VEL_ARRANQUE : 0;
 	let tocados = 0;
 	for (const b of [...p.bichos]) {
 		if (!tocable(b)) continue;
 		const radio = RASGOS[b.especie].radio;
 		const dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy);
 		let dir = Math.atan2(dy, dx);
-		if (c.forma === 'arco') {
+		if (g.forma === 'arco') {
 			if (d > alcance + radio) continue;
 			// Pegado al héroe siempre toca: a esa distancia el ángulo ya no dice nada.
-			if (d > 6 + radio && Math.abs(difAngulo(dir, h.mira)) > c.medida) continue;
-		} else if (c.forma === 'linea') {
-			const largo = dx * Math.cos(h.mira) + dy * Math.sin(h.mira);
+			if (d > 6 + radio && Math.abs(difAngulo(dir, h.mira)) > g.medida) continue;
+		} else if (g.forma === 'linea') {
+			const lejos = dx * Math.cos(h.mira) + dy * Math.sin(h.mira);
 			const ancho = Math.abs(dy * Math.cos(h.mira) - dx * Math.sin(h.mira));
-			if (largo < -4 || largo > alcance + radio || ancho > c.medida + radio) continue;
+			if (lejos < -4 || lejos > alcance + recorre + radio || ancho > g.medida + radio) continue;
 		} else {
-			if (Math.hypot(b.x - cx, b.y - cy) > c.medida * (alcance / c.alcance) + radio) continue;
+			if (Math.hypot(b.x - cx, b.y - cy) > g.medida * largo + radio) continue;
 			if (d < 2) dir = h.mira;
-			if (!RASGOS[b.especie].jefe) b.aturdido = Math.max(b.aturdido, 0.45);
 		}
-		if (golpear(p, i, b, { dano, dir, empuje: c.empuje, critico: criticoDe(h), esArma: true })) tocados++;
+		if (golpear(p, i, b, { dano, dir, empuje: g.empuje, critico: criticoDe(h), esArma: true, impacto: g.impacto })) tocados++;
 	}
-	// Pegarle al aire no enseña nada; barrer un grupo enseña más, con tope.
-	if (tocados) practicar(p, i, a.tipo, Math.min(tocados, a.tipo === 'martillo' ? 6 : 4) * (a.tipo === 'dagas' ? 0.6 : 1));
+	return tocados;
 }
 
 // ── Hechizos ───────────────────────────────────────────────────────────────────
@@ -487,7 +555,7 @@ function lanzar(p: Partida, i: number, hueco: number) {
 	if (s.f === 'proyectil') {
 		p.balas.push({
 			x: h.x, y: h.y, vx: Math.cos(h.mira) * 210, vy: Math.sin(h.mira) * 210, vida: 1.1, radio: 8,
-			dano, de: i, perfora: 5, tocados: [], hechizo: s, flecha: false
+			dano, de: i, perfora: 5, tocados: [], hechizo: s, flecha: false, golpe: null
 		});
 	} else if (s.f === 'cono') {
 		let n = 0;
@@ -526,7 +594,11 @@ function alcanzar(p: Partida, i: number, dano: number, origen: number): boolean 
 		if (!h.burlados.includes(origen)) {
 			h.burlados.push(origen);
 			h.burlas++;
-			p.eventos.push({ tipo: 'burla', x: h.x, y: h.y });
+			// Esquive perfecto: la horda se frena y el siguiente golpe es un remate.
+			p.freno = FRENO.dura;
+			h.remate = 1.6;
+			h.cadencia = 0;
+			p.eventos.push({ tipo: 'burla', h: i, x: h.x, y: h.y });
 			practicar(p, i, 'esquive', 3);
 		}
 		return false;
@@ -570,7 +642,7 @@ function levantar(p: Partida, i: number, parte: number) {
 function disparar(p: Partida, b: Bicho, dir: number, v = 120, dano = 1) {
 	p.balas.push({
 		x: b.x + Math.cos(dir) * 8, y: b.y - 4 + Math.sin(dir) * 8, vx: Math.cos(dir) * v, vy: Math.sin(dir) * v,
-		vida: 2.4, radio: 4, dano: danoBicho(p.ola) * RASGOS[b.especie].dano * dano, de: -1, perfora: 1, tocados: [], hechizo: null, flecha: false
+		vida: 2.4, radio: 4, dano: danoBicho(p.ola) * RASGOS[b.especie].dano * dano, de: -1, perfora: 1, tocados: [], hechizo: null, flecha: false, golpe: null
 	});
 }
 function marcar(p: Partida, b: Bicho, x: number, y: number, r: number, en: number, dano = 1) {
@@ -601,7 +673,7 @@ function ataqueDeJefe(p: Partida, b: Bicho, h: Heroe) {
 	else for (let k = 0; k < (furia ? 7 : 5); k++) marcar(p, b, h.x + h.vx * 0.12 * k, h.y + h.vy * 0.12 * k, 24, 0.55 + k * 0.28);
 }
 
-function moverBicho(p: Partida, b: Bicho) {
+function moverBicho(p: Partida, b: Bicho, dt: number) {
 	const r = RASGOS[b.especie];
 	let i = 0, d = Infinity;
 	p.heroes.forEach((x, k) => {
@@ -612,38 +684,39 @@ function moverBicho(p: Partida, b: Bicho) {
 	const dx = h.x - b.x, dy = h.y - b.y;
 	d = Math.hypot(dx, dy) || 1;
 	const hacia = Math.atan2(dy, dx);
-	b.destello = Math.max(0, b.destello - DT);
+	b.destello = Math.max(0, b.destello - dt);
 	if (b.ardor > 0) {
 		const antes = Math.ceil(b.ardor * 2);
-		b.ardor -= DT;
+		b.ardor -= dt;
 		if (Math.ceil(b.ardor * 2) !== antes && b.fase !== 'nace') {
 			const dano = Math.round(b.ardorDano);
 			b.vida -= dano;
-			p.eventos.push({ tipo: 'golpe', x: b.x, y: b.y, dano, critico: false, e: 'fuego' });
+			p.eventos.push({ tipo: 'golpe', x: b.x, y: b.y, dano, critico: false, e: 'fuego', impacto: 0, arma: null });
 			if (b.vida <= 0) { morir(p, b, null); return; }
 		}
 		if (b.ardor <= 0) b.ardorDano = 0;
 	}
-	b.x += b.ex * DT;
-	b.y += b.ey * DT;
+	b.x += b.ex * dt;
+	b.y += b.ey * dt;
 	if (b.fase === 'salta') {
-		b.reloj -= DT;
+		b.reloj -= dt;
 		if (b.reloj <= 0) { b.fase = 'descansa'; b.reloj = 0.7; b.ex = b.ey = 0; b.espera = 2; }
 		return;
 	}
 	b.ex *= 0.86;
 	b.ey *= 0.86;
+	b.postura = Math.max(0, b.postura - dt * 0.03);
 	if (b.aturdido > 0) {
-		b.aturdido -= DT;
+		b.aturdido -= dt;
 		if (b.fase === 'avisa' || b.fase === 'embiste') b.fase = 'camina';
 		return;
 	}
-	b.lento = Math.max(0, b.lento - DT);
+	b.lento = Math.max(0, b.lento - dt);
 	const ritmo = b.lento > 0 ? 0.5 : 1;
-	b.reloj -= DT * ritmo;
-	b.espera -= DT * ritmo;
+	b.reloj -= dt * ritmo;
+	b.espera -= dt * ritmo;
 
-	const andar = (a: number, v = 1) => { b.x += Math.cos(a) * r.velocidad * v * ritmo * DT; b.y += Math.sin(a) * r.velocidad * v * ritmo * DT; };
+	const andar = (a: number, v = 1) => { b.x += Math.cos(a) * r.velocidad * v * ritmo * dt; b.y += Math.sin(a) * r.velocidad * v * ritmo * dt; };
 	// Apunta un poco por delante de quien corre: huir en línea recta no basta.
 	const avisar = () => { b.fase = 'avisa'; b.reloj = r.aviso; b.dir = Math.atan2(dy + h.vy * 0.4, dx + h.vx * 0.4); };
 
@@ -689,7 +762,7 @@ function moverBicho(p: Partida, b: Bicho) {
 					break;
 				case 'escudero':
 					// Gira despacio: por eso se le puede rodear.
-					b.dir += Math.max(-1.7 * DT, Math.min(1.7 * DT, difAngulo(hacia, b.dir)));
+					b.dir += Math.max(-1.7 * dt, Math.min(1.7 * dt, difAngulo(hacia, b.dir)));
 					andar(hacia);
 					if (d < 26 && Math.abs(difAngulo(hacia, b.dir)) < 0.6) { b.fase = 'avisa'; b.reloj = r.aviso; }
 					return;
@@ -728,8 +801,8 @@ function moverBicho(p: Partida, b: Bicho) {
 			return;
 		case 'embiste': {
 			const v = r.jefe ? 230 : 210;
-			b.x += Math.cos(b.dir) * v * DT;
-			b.y += Math.sin(b.dir) * v * DT;
+			b.x += Math.cos(b.dir) * v * dt;
+			b.y += Math.sin(b.dir) * v * dt;
 			if (!b.yaPego) p.heroes.forEach((o, k) => {
 				if (!b.yaPego && Math.hypot(o.x - b.x, o.y - b.y) < r.radio + RADIO_HEROE + 2 && alcanzar(p, k, danoBicho(p.ola) * r.dano, b.id)) b.yaPego = true;
 			});
@@ -765,11 +838,33 @@ function separar(bichos: Bicho[]) {
 	}
 }
 
-function moverBalas(p: Partida) {
+/** Quien sale volando por un golpe fuerte lastima y arrastra a los que encuentra. */
+function chocar(p: Partida) {
+	for (const a of p.bichos) {
+		if (!a.lanzado) continue;
+		const v = Math.hypot(a.ex, a.ey);
+		if (v < 90 || a.vida <= 0) { a.lanzado = 0; continue; }
+		for (const b of p.bichos) {
+			if (b === a || !tocable(b) || b.lanzado) continue;
+			if (Math.hypot(b.x - a.x, b.y - a.y) > RASGOS[a.especie].radio + RASGOS[b.especie].radio + 3) continue;
+			const dir = Math.atan2(a.ey, a.ex), dano = a.lanzado;
+			a.lanzado = 0;
+			a.ex *= 0.3;
+			a.ey *= 0.3;
+			p.eventos.push({ tipo: 'choque', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+			if (!RASGOS[b.especie].jefe) b.aturdido = Math.max(b.aturdido, 0.3);
+			golpear(p, a.lanzadoPor, b, { dano, dir, empuje: v * 0.8 });
+			break;
+		}
+	}
+}
+
+function moverBalas(p: Partida, dtHorda: number) {
 	for (const v of p.balas) {
-		v.vida -= DT;
-		v.x += v.vx * DT;
-		v.y += v.vy * DT;
+		const dt = v.de < 0 ? dtHorda : DT;
+		v.vida -= dt;
+		v.x += v.vx * dt;
+		v.y += v.vy * dt;
 		if (v.de < 0) {
 			for (let i = 0; i < p.heroes.length && v.vida > 0; i++) {
 				const h = p.heroes[i];
@@ -787,7 +882,7 @@ function moverBalas(p: Partida) {
 			if (v.hechizo) {
 				tocarConHechizo(p, v.de, b, v.hechizo, v.dano, dir);
 				practicar(p, v.de, v.hechizo.e, 1.5);
-			} else if (golpear(p, v.de, b, { dano: v.dano, dir, empuje: ARMAS[h.arma.tipo].empuje, critico: criticoDe(h), esArma: true })) {
+			} else if (golpear(p, v.de, b, { dano: v.dano, dir, empuje: GOLPES[v.flecha ? 'arco' : 'varita'][v.golpe ?? 'uno'].empuje, critico: criticoDe(h), esArma: true, impacto: GOLPES[v.flecha ? 'arco' : 'varita'][v.golpe ?? 'uno'].impacto })) {
 				practicar(p, v.de, v.flecha ? 'arco' : 'varita', 1.3);
 			} else v.vida = 0;
 			if (v.tocados.length >= v.perfora) v.vida = 0;
@@ -795,9 +890,9 @@ function moverBalas(p: Partida) {
 	}
 	p.balas = p.balas.filter((v) => v.vida > 0);
 }
-function moverMarcas(p: Partida) {
+function moverMarcas(p: Partida, dtHorda: number) {
 	const listas: Marca[] = [];
-	p.marcas = p.marcas.filter((m) => ((m.reloj -= DT) > 0 ? true : (listas.push(m), false)));
+	p.marcas = p.marcas.filter((m) => ((m.reloj -= m.de < 0 ? dtHorda : DT) > 0 ? true : (listas.push(m), false)));
 	for (const m of listas) {
 		p.eventos.push({ tipo: 'estallido', x: m.x, y: m.y, r: m.r, e: m.hechizo?.e ?? null });
 		if (m.de < 0) p.heroes.forEach((h, i) => { if (Math.hypot(h.x - m.x, h.y - m.y) < m.r + 3) alcanzar(p, i, m.dano, Math.round(m.x * 100)); });
@@ -862,11 +957,14 @@ export const puedeArmar = (h: Heroe, s: Hechizo) => h.piezas.includes(s.e) && h.
 export function moverHeroe(h: Heroe, e: Entrada) {
 	const largo = Math.hypot(e.mx, e.my);
 	const mx = largo > 1 ? e.mx / largo : e.mx, my = largo > 1 ? e.my / largo : e.my;
-	if (h.esquive > 0) {
+	if (h.arranque > 0) {
+		h.vx = Math.cos(h.mira) * VEL_ARRANQUE;
+		h.vy = Math.sin(h.mira) * VEL_ARRANQUE;
+	} else if (h.esquive > 0) {
 		h.vx = Math.cos(h.esquiveDir) * ESQUIVE.velocidad;
 		h.vy = Math.sin(h.esquiveDir) * ESQUIVE.velocidad;
 	} else {
-		const v = VELOCIDAD * PERSONAJES[h.personaje].velocidad * (h.tajo > 0 && h.arma.tipo !== 'dagas' ? 0.6 : 1);
+		const v = VELOCIDAD * PERSONAJES[h.personaje].velocidad * (h.carga > 0 ? 0.45 : h.tajo > 0 && h.arma.tipo !== 'dagas' ? 0.6 : 1);
 		h.vx += (mx * v - h.vx) * 0.35;
 		h.vy += (my * v - h.vy) * 0.35;
 	}
@@ -876,7 +974,7 @@ export function moverHeroe(h: Heroe, e: Entrada) {
 
 function actuar(p: Partida, i: number, e: Entrada) {
 	const h = p.heroes[i];
-	for (const k of ['cadencia', 'tajo', 'recargaEsquive', 'invulnerable', 'esquive', 'impulso'] as const) h[k] = Math.max(0, h[k] - DT);
+	for (const k of ['cadencia', 'tajo', 'recargaEsquive', 'invulnerable', 'esquive', 'impulso', 'comboReloj', 'remate', 'arranque'] as const) h[k] = Math.max(0, h[k] - DT);
 	h.recargas = h.recargas.map((x) => Math.max(0, x - DT));
 
 	if (e.orden && e.orden.hueco >= 0 && e.orden.hueco < 4 && puedeArmar(h, e.orden.hechizo)) {
@@ -894,7 +992,7 @@ function actuar(p: Partida, i: number, e: Entrada) {
 	if (e.mira !== null) h.mira = e.mira;
 	else {
 		let c: Bicho | null = null, min = e.hechizo >= 0 || ARMAS[h.arma.tipo].forma === 'bala' ? 190 : 85;
-		if (e.atacar || e.hechizo >= 0) for (const b of p.bichos) {
+		if (e.atacar || e.cargar || h.carga > 0 || e.hechizo >= 0) for (const b of p.bichos) {
 			if (!tocable(b)) continue;
 			const d = Math.hypot(b.x - h.x, b.y - h.y);
 			if (d < min) { min = d; c = b; }
@@ -902,7 +1000,7 @@ function actuar(p: Partida, i: number, e: Entrada) {
 		if (c) h.mira = Math.atan2(c.y - h.y, c.x - h.x);
 		else if (largo > 0.2) h.mira = Math.atan2(e.my, e.mx);
 	}
-	if (e.esquivar && h.recargaEsquive <= 0) {
+	if (e.esquivar && h.recargaEsquive <= 0 && h.arranque <= 0) {
 		h.esquive = ESQUIVE.dura;
 		h.esquiveDir = largo > 0.2 ? Math.atan2(e.my, e.mx) : h.mira;
 		h.recargaEsquive = recargaEsquive(h.practica.esquive.nivel);
@@ -913,7 +1011,17 @@ function actuar(p: Partida, i: number, e: Entrada) {
 	moverHeroe(h, e);
 	if (e.tomar) tomar(p, i);
 	if (e.hechizo >= 0 && e.hechizo < 4) lanzar(p, i, e.hechizo);
-	if (e.atacar && h.cadencia <= 0 && h.esquive <= 0) atacar(p, i);
+	if (h.esquive > 0) h.carga = 0;
+	else if (e.cargar && h.cadencia <= 0) {
+		const antes = h.carga;
+		h.carga = Math.min(CARGA.llena, h.carga + DT);
+		if (antes < CARGA.llena && h.carga >= CARGA.llena) p.eventos.push({ tipo: 'cargado', h: i });
+	} else if (h.carga > 0 && !e.cargar) {
+		const lleno = h.carga / CARGA.llena;
+		// A media carga pega la mitad: conviene esperar, pero soltar antes salva.
+		if (h.carga >= CARGA.minima) { h.combo = 0; dar(p, i, 'carga', lleno >= 1 ? 1 : lleno * 0.6); }
+		h.carga = 0;
+	} else if (e.atacar && h.cadencia <= 0) atacar(p, i);
 }
 
 function dirigirOlas(p: Partida) {
@@ -945,9 +1053,12 @@ export function paso(p: Partida, entradas: Entrada[]) {
 	if (p.terminada) return;
 	p.tiempo += DT;
 	p.heroes.forEach((_, i) => actuar(p, i, entradas[i] ?? QUIETO));
-	moverBalas(p);
-	for (const b of [...p.bichos]) if (b.vida > 0 && !p.terminada) moverBicho(p, b);
-	moverMarcas(p);
+	p.freno = Math.max(0, p.freno - DT);
+	const dtHorda = p.freno > 0 ? DT * FRENO.ritmo : DT;
+	moverBalas(p, dtHorda);
+	for (const b of [...p.bichos]) if (b.vida > 0 && !p.terminada) moverBicho(p, b, dtHorda);
+	chocar(p);
+	moverMarcas(p, dtHorda);
 	p.bichos = p.bichos.filter((b) => b.vida > 0);
 	separar(p.bichos);
 	moverBotin(p);

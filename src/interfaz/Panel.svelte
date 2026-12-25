@@ -15,7 +15,7 @@
 			<div class="fila">
 				<button class="principal" onclick={() => juego.seguir()}>Seguir</button>
 				<button onclick={() => juego.abrirGrimorio()}>Grimorio</button>
-				<button aria-pressed={juego.guardado.sonido} onclick={() => juego.alternarSonido()}>Sonido: {juego.guardado.sonido ? 'sí' : 'no'}</button>
+				<button onclick={() => juego.abrirAjustes()}>Ajustes</button>
 				<button onclick={() => juego.volver()}>Salir</button>
 			</div>
 		{:else if r}
