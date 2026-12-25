@@ -1,0 +1,86 @@
+:root {
+	color-scheme: dark;
+	--noche: #12262b; --hueso: #f4efdc; --brasa: #e8573a; --borde: #10191f; --oro: #ffd34d;
+	--pixel: 'Pixelify Sans', ui-monospace, monospace;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { background: var(--noche); }
+body { margin: 0; font-variant-ligatures: none; color: var(--hueso); font: 17px/1.55 Figtree, system-ui, sans-serif; overflow-x: clip; }
+body.jugando { overflow: hidden; overscroll-behavior: none; }
+#lienzo { position: fixed; inset: 0 auto auto 0; image-rendering: pixelated; }
+h1, h2, button, header, #oficios, #anuncio { font-family: var(--pixel); }
+h1 { font-size: clamp(64px, 13vw, 168px); line-height: .85; margin: 0; font-weight: 700; color: var(--hueso); text-shadow: 0 .06em 0 var(--brasa), 0 .1em 0 var(--borde); }
+h2 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; margin: 0; font-weight: 700; text-wrap: balance; text-shadow: 0 3px 0 var(--borde); }
+p { margin: 0; }
+a { color: var(--oro); }
+button { font-size: 18px; font-weight: 500; min-height: 44px; padding: 8px 16px; color: var(--hueso); background: #29494d; border: 3px solid var(--borde); box-shadow: inset 0 -4px 0 #1b3539; cursor: pointer; touch-action: manipulation; }
+button:hover { background: #335b5f; }
+button:active { box-shadow: inset 0 4px 0 #1b3539; }
+:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+.jugar, .principal { color: #fff; background: #c43f27; box-shadow: inset 0 -5px 0 #8f2a1d; }
+.jugar { font-size: 24px; padding: 12px 28px 16px; }
+.jugar:hover, .principal:hover { background: #d54a30; }
+.fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+#landing { position: relative; }
+/* Velo para que el texto se lea con la horda encima. */
+#landing::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, #12262bf0, #12262bc0 32%, #12262b00 56%); pointer-events: none; }
+section { min-height: 90vh; min-height: 90svh; display: flex; align-items: center; padding: 0 clamp(18px, 6vw, 96px); }
+.portada, section:last-child { min-height: 100vh; min-height: 100svh; }
+.texto { position: relative; max-width: 480px; display: flex; flex-direction: column; justify-content: center; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche), 0 0 5px var(--noche); }
+.portada .texto { max-width: 760px; }
+.grande { font-size: clamp(19px, 2.4vw, 26px); line-height: 1.35; max-width: 22em; }
+.nota { font-size: 15px; }
+.baja { font-family: var(--pixel); font-size: 20px; color: var(--oro); }
+.baja span { display: inline-block; margin-inline-start: 6px; animation: baja 1s steps(3) infinite alternate; }
+@keyframes baja { to { translate: 0 8px; } }
+/* Acumula durante toda la bajada: es la prueba de que el scroll está haciendo algo. */
+#marcador { position: fixed; z-index: 2; inset: 0 0 auto; margin: 0; padding: 10px clamp(18px, 6vw, 96px) 14px; display: flex; gap: clamp(18px, 5vw, 56px); background: #10191fe8; opacity: 0; transition: opacity .25s; pointer-events: none; }
+#marcador.ver { opacity: 1; }
+#marcador dt { font-size: 14px; line-height: 1.2; }
+#marcador dd { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; color: var(--oro); font-variant-numeric: tabular-nums; }
+#marcador i { position: absolute; inset: auto 0 0; height: 5px; background: var(--brasa); transform: scaleX(0); transform-origin: 0 0; }
+ul { margin: 0; padding-inline-start: 1.1em; }
+li::marker { color: var(--brasa); }
+
+#juego { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#zona { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+header { position: absolute; inset: 0 0 auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; pointer-events: none; }
+header .fila { justify-content: flex-end; gap: 8px; }
+header button { pointer-events: auto; font-size: 16px; padding: 4px 10px; }
+#sonido[aria-pressed=false] { text-decoration: line-through; opacity: .75; }
+#vida { position: relative; height: 28px; max-width: 320px; background: #2a1a2c; border: 3px solid var(--borde); }
+#vida i { position: absolute; inset: 0; background: var(--brasa); box-shadow: inset 0 -6px 0 #a93535; transform-origin: 0 0; }
+#vida span { font-family: Figtree, system-ui, sans-serif; font-weight: 600; position: absolute; inset: 0; text-align: center; font-size: 15px; line-height: 21px; text-shadow: 0 1px 0 var(--borde), 0 0 3px var(--borde); }
+#ola { font-size: 26px; font-weight: 700; text-shadow: 0 2px 0 var(--borde); white-space: nowrap; }
+#oficios { position: absolute; left: 12px; top: 62px; display: grid; gap: 6px; width: 132px; pointer-events: none; font-size: 15px; line-height: 1.2; text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
+#oficios div { display: flex; justify-content: space-between; flex-wrap: wrap; }
+#oficios i { flex: 0 0 100%; height: 5px; background: linear-gradient(var(--oro) 0 0) 0 / calc(var(--x, 0) * 100%) no-repeat var(--borde); }
+#oficios .sube { color: var(--oro); }
+#anuncio { position: absolute; inset: 21% 16px auto; text-align: center; font-size: clamp(34px, 7vw, 64px); font-weight: 700; line-height: 1; opacity: 0; pointer-events: none; text-shadow: 0 4px 0 var(--borde); transition: opacity .35s; }
+#anuncio.ver { opacity: 1; }
+#base { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; border: 4px solid #f4efdc88; border-radius: 50%; opacity: 0; pointer-events: none; }
+#base.viva { opacity: 1; }
+#perilla { position: absolute; inset: 26px; border-radius: 50%; background: #f4efdccc; }
+.tactil { position: absolute; border-radius: 50%; padding: 0; touch-action: none; }
+#b-atacar { right: 18px; bottom: 34px; width: 108px; height: 108px; font-size: 22px; background: #c43f27dd; box-shadow: none; }
+#b-esquivar { right: 118px; bottom: 116px; width: 80px; height: 80px; font-size: 15px; background: #29494ddd; box-shadow: none; }
+#panel { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: #0c1a1fb8; }
+#panel > div { width: min(460px, 100%); padding: 26px; display: grid; gap: 16px; background: #1d383d; border: 4px solid var(--borde); box-shadow: inset 0 0 0 3px #3b6d5c; }
+#panel h2 { font-size: 36px; }
+.solo-tacto { display: none; }
+@media (hover: none) and (pointer: coarse) { .solo-tacto { display: block; } .solo-raton { display: none; } }
+@media (hover: hover) and (pointer: fine) { .tactil { display: none; } }
+@media (max-width: 720px) {
+	/* En el teléfono la pelea va arriba y el texto abajo. */
+	#landing::before { background: linear-gradient(0deg, #12262bfa 38%, #12262b00 62%); }
+	section { align-items: flex-end; padding-bottom: 7vh; }
+	.texto { gap: 12px; }
+	section:not(.portada) .texto { margin-inline: -8px; padding: 14px 16px; background: #12262bd9; }
+	#marcador dd { font-size: 23px; }
+	header { grid-template-columns: minmax(0, 1fr) auto; }
+	header .fila { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+	#ola { grid-column: 1 / -1; font-size: 22px; text-align: end; }
+}
+@media (prefers-reduced-motion: reduce) { #anuncio, #marcador { transition: none; } .baja span { animation: none; } }

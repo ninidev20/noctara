@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noctara</title>
+<meta name="claude:search" content="Noctara, un ARPG de hordas sin fin en pixel art que se juega en el navegador. La página muestra el juego corriendo de fondo mientras se hace scroll, con un marcador que crece, y al final se toma el control del héroe. Juego de acción nocturno con espada y esquive, parecido a un survivors con botón de ataque.">
+<meta name="description" content="ARPG de hordas sin fin en el universo de Aevora. Te vuelves lo que practicas. Se juega en el navegador.">
+<meta name="theme-color" content="#12262b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23e8573a' d='M4 0h1v1h1v2h1v3H1V3h1V2h1V1h1z'/%3E%3Cpath fill='%23fff3c4' d='M3 4h1v1H3zM5 4h1v1H5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/src/estilo.css">
+</head>
+<body>
+<canvas id="lienzo" aria-hidden="true"></canvas>
+
+<main id="landing">
+	<dl id="marcador" aria-hidden="true">
+		<div><dt>Horda</dt><dd id="d-vivos">0</dd></div>
+		<div><dt>Espada nivel</dt><dd id="d-nivel">1</dd></div>
+		<div><dt>Mayor golpe</dt><dd id="d-golpe">0</dd></div>
+		<i id="d-barra"></i>
+	</dl>
+	<section class="portada">
+		<div class="texto">
+			<h1>Noctara</h1>
+			<p class="grande">Un ARPG de hordas sin fin en el mundo de Aevora.</p>
+			<div class="fila"><button class="jugar" type="button">Jugar ahora</button></div>
+			<p class="baja">Baja y mira cómo crece <span aria-hidden="true">▼</span></p>
+		</div>
+	</section>
+	<section>
+		<div class="texto">
+			<h2>Mientras más bajas, más salen</h2>
+			<p>Brotan del suelo, te rodean y avisan antes de embestir. Si no pegas lo suficiente, se te acaba el espacio.</p>
+		</div>
+	</section>
+	<section>
+		<div class="texto">
+			<h2>Te vuelves lo que practicas</h2>
+			<p>No hay clases ni menús de mejoras. Pegar te enseña a pegar, esquivar te hace más ágil y aguantar golpes te endurece.</p>
+		</div>
+	</section>
+	<section>
+		<div class="texto">
+			<h2>Y los números pierden la cabeza</h2>
+			<p>Empezaste pegando de a mil. Mira arriba por dónde va tu mayor golpe.</p>
+		</div>
+	</section>
+	<section>
+		<div class="texto">
+			<h2>Lo que falta por construir</h2>
+			<p>Esto es un primer prototipo. Todavía no están:</p>
+			<ul>
+				<li>Botín y equipo que cae en plena pelea.</li>
+				<li>Hechizos que armas tú, pieza por pieza.</li>
+				<li>Jugar con un amigo mandándole un enlace.</li>
+			</ul>
+		</div>
+	</section>
+	<section>
+		<div class="texto">
+			<h2>Ahora te toca a ti</h2>
+			<p>Empiezas de cero, con tu espadita y nada más.</p>
+			<p class="solo-raton">Muévete con WASD, apunta con el ratón, deja presionado el clic para pegar y esquiva con espacio.</p>
+			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas y esquivas.</p>
+			<div class="fila"><button class="jugar" type="button">Tomar el control</button></div>
+			<p class="nota">Código abierto (AGPL) en <a href="https://github.com/ninidev20/noctara">GitHub</a>, un juego de <a href="https://ninidev20.dev">NiniDev20</a>.</p>
+		</div>
+	</section>
+</main>
+
+<div id="juego" hidden>
+	<div id="zona"></div>
+	<header>
+		<div id="vida" role="img" aria-label="Vida"><i></i><span></span></div>
+		<p id="ola"></p>
+		<div class="fila">
+			<button id="sonido" type="button" aria-pressed="true">Sonido</button>
+			<button id="pausa" type="button">Pausa</button>
+		</div>
+	</header>
+	<div id="oficios"></div>
+	<p id="anuncio" aria-live="polite"></p>
+	<div id="base"><i id="perilla"></i></div>
+	<button id="b-esquivar" class="tactil" type="button">Esquivar</button>
+	<button id="b-atacar" class="tactil" type="button">Pegar</button>
+	<div id="panel" role="dialog" aria-modal="true" aria-labelledby="p-titulo" hidden>
+		<div>
+			<h2 id="p-titulo"></h2>
+			<p id="p-texto"></p>
+			<div class="fila">
+				<button id="p-seguir" class="principal" type="button"></button>
+				<button id="p-salir" type="button">Volver al inicio</button>
+			</div>
+		</div>
+	</div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
