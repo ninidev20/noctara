@@ -19,7 +19,8 @@ El plan está en [docs/ROADMAP.md](docs/ROADMAP.md) y los pasos para desplegar e
 ## Cómo está hecho
 
 - `src/nucleo/`: las reglas, sin pantalla y con azar repetible. **Para agregar un arma, una pieza de hechizo o un bicho se empieza por `datos.ts`.**
-- `src/juego/`: motor en canvas 2D, controles, sonido, red y guardado. Los sprites son texto en `sprites.ts`.
+- `src/juego/`: motor en canvas 2D, controles, sonido, red y guardado.
+- **El arte también es código.** `pincel.ts` modela volúmenes con luz y paleta y los convierte en píxeles; `figuras.ts` tiene una receta por personaje, donde cambiar la pose da otro cuadro, y `objetos.ts` las armas, el botín y el suelo. No se descarga ninguna imagen.
 - `src/interfaz/`: todo lo demás que se ve, en Svelte 5.
 - `servidor/`: un Worker que presenta a los dos amigos y revisa claves de compra. La partida nunca pasa por él.
 

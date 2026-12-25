@@ -18,7 +18,7 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada, por j
 2. **El reloj lo marca jugar, no programar.** Ninguna etapa se cierra sin que la jueguen Ricardo y dos personas más. Lo que no divierta se rehace o se borra.
 3. **Se publica en cada etapa**, gratis, desde ya. La venta se enciende en la 1.0.
 4. **Nada de mejorar al personaje en un menú entre partidas (R).** Lo que se conserva es la «???», lo que descubres y a quién conoces.
-5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 58 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
+5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 75 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
 
 ## Etapa 1 · 0.9 — Que pegar dé gusto · programada, falta jugarla
 
@@ -28,7 +28,8 @@ Primero, porque todo lo demás se apoya en esto.
 - Esquive perfecto: el tiempo se frena un instante y tu siguiente golpe es un remate, distinto en cada arma.
 - Los bichos reaccionan: se tambalean, vuelan, chocan entre ellos y se hacen daño.
 - A los jefes se les rompe la postura.
-- Cuatro tiempos al caminar, parpadeo y cuerpo que acompaña el golpe; sonido propio por arma. Los jefes siguen con dos cuadros y movimiento por código: su arte nuevo va en la etapa 11.
+- Cuatro tiempos al caminar, parpadeo y cuerpo que acompaña el golpe; sonido propio por arma. 
+- **Arte al doble de detalle (R):** héroes y bichos de unos 32 píxeles, jefes de hasta 128 de ancho, ocho tiempos de animación, armas, suelo y efectos nuevos.
 - Se aprende jugando: la primera ola enseña a moverse, pegar y esquivar sin textos largos.
 - Ajustes: volumen por separado, temblor de pantalla, tamaño de números y teclas a tu gusto.
 
@@ -143,7 +144,7 @@ Lo que hay que resolver antes de programarla:
 
 ## Etapa 11 · 0.19 — Vestirlo de gala
 
-- Pase completo de arte: zonas, jefes y retratos. Arais hace la portada y el arte promocional.
+- Retratos, variantes de zona y último pase de arte. Arais hace la portada y el arte promocional.
 - Música por zona y por jefe, con más de una capa según la intensidad.
 - Accesibilidad: daltonismo, una sola mano, contraste.
 - Inglés además de español.

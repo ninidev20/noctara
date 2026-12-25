@@ -184,9 +184,9 @@ export const RASGOS: Record<Especie, Rasgos> = {
 	polilla: { nombre: 'Polilla', vida: 0.5, dano: 0.8, velocidad: 92, radio: 5, peso: 0.6, aviso: 0.3, ola: 8, comun: 3 },
 	llamador: { nombre: 'Llamador', vida: 2, dano: 0, velocidad: 44, radio: 7, peso: 1.2, aviso: 1, ola: 11, comun: 0.9 },
 	sombra: { nombre: 'Sombra', vida: 1.1, dano: 1.5, velocidad: 52, radio: 6, peso: 1, aviso: 0.45, ola: 12, comun: 2.5 },
-	rey: { nombre: 'El Rey Murmullo', vida: 46, dano: 1.8, velocidad: 34, radio: 17, peso: 30, aviso: 0.7, ola: 99, comun: 0, jefe: true },
-	madre: { nombre: 'La Madre Zarpa', vida: 52, dano: 1.8, velocidad: 56, radio: 16, peso: 30, aviso: 0.55, ola: 99, comun: 0, jefe: true },
-	farero: { nombre: 'El Farero Apagado', vida: 60, dano: 1.8, velocidad: 28, radio: 16, peso: 40, aviso: 0.65, ola: 99, comun: 0, jefe: true }
+	rey: { nombre: 'El Rey Murmullo', vida: 46, dano: 1.8, velocidad: 34, radio: 21, peso: 30, aviso: 0.7, ola: 99, comun: 0, jefe: true },
+	madre: { nombre: 'La Madre Zarpa', vida: 52, dano: 1.8, velocidad: 56, radio: 20, peso: 30, aviso: 0.55, ola: 99, comun: 0, jefe: true },
+	farero: { nombre: 'El Farero Apagado', vida: 60, dano: 1.8, velocidad: 28, radio: 20, peso: 40, aviso: 0.65, ola: 99, comun: 0, jefe: true }
 };
 export const ESPECIES = Object.keys(RASGOS) as Especie[];
 
