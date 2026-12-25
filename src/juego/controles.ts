@@ -1,16 +1,18 @@
+import { ACCIONES, teclaDe, type Accion, type Ajustes } from './guardado';
 import type { Hechizo } from '../nucleo/datos';
 import type { Entrada, Partida } from '../nucleo/simulacion';
 import type { Escena } from './escena';
 
-const TECLAS: Record<string, [number, number]> = {
-	KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
-	KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]
+const FIJAS: Record<string, Accion> = {
+	ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izquierda', ArrowRight: 'derecha',
+	Digit1: 'h0', Digit2: 'h1', Digit3: 'h2', Digit4: 'h3'
 };
-const HECHIZOS: Record<string, number> = { KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 };
 
 /** Teclado y ratón, pantalla táctil o control de consola. Todo termina en la misma Entrada. */
 export class Controles {
-	private teclas = new Set<string>();
+	private mapa: Record<string, Accion> = {};
+	private teclas = new Set<Accion>();
+	private derecho = false;
 	private raton: { x: number; y: number } | null = null;
 	private ratonAbajo = false;
 	private botonesAntes: boolean[] = [];
@@ -18,8 +20,9 @@ export class Controles {
 	private hechizo = -1;
 	private tomar = false;
 	private orden: Entrada['orden'] = null;
-	/** Botón táctil de pegar. */
+	/** Botones táctiles que se dejan presionados. */
 	pegando = false;
+	cargando = false;
 	palanca = { id: -1, x: 0, y: 0, mx: 0, my: 0 };
 	activo = false;
 	alPausar = () => {};
@@ -27,18 +30,24 @@ export class Controles {
 
 	constructor() {
 		window.addEventListener('keydown', (e) => {
-			if (!this.activo) return;
-			if (e.code in TECLAS || ['Space', 'KeyJ', 'Tab'].includes(e.code)) e.preventDefault();
-			this.teclas.add(e.code);
+			const a = this.mapa[e.code] ?? FIJAS[e.code];
+			if (!this.activo || !a || e.ctrlKey || e.metaKey) return;
+			e.preventDefault();
+			this.teclas.add(a);
 			if (e.repeat) return;
-			if (e.code === 'Space' || e.code === 'KeyK') this.esquivar = true;
-			else if (e.code in HECHIZOS && !e.ctrlKey && !e.metaKey) this.hechizo = HECHIZOS[e.code];
-			else if (e.code === 'KeyG') this.tomar = true;
-			else if (e.code === 'Tab') this.alGrimorio();
+			if (a === 'esquivar') this.esquivar = true;
+			else if (a[0] === 'h') this.hechizo = Number(a[1]);
+			else if (a === 'tomar') this.tomar = true;
+			else if (a === 'grimorio') this.alGrimorio();
 		});
-		window.addEventListener('keyup', (e) => this.teclas.delete(e.code));
+		window.addEventListener('keyup', (e) => { const a = this.mapa[e.code] ?? FIJAS[e.code]; if (a) this.teclas.delete(a); });
 		window.addEventListener('blur', () => this.soltar());
-		window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') this.ratonAbajo = false; });
+		window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') return; if (e.button === 0) this.ratonAbajo = false; if (e.button === 2) this.derecho = false; });
+	}
+
+	usar(ajustes: Ajustes) {
+		this.mapa = Object.fromEntries((Object.keys(ACCIONES) as Accion[]).map((a) => [teclaDe(ajustes, a), a]));
+		this.soltar();
 	}
 
 	pedirEsquive() { this.esquivar = true; }
@@ -49,7 +58,7 @@ export class Controles {
 	/** Acción de Svelte para la zona de juego. */
 	zona = (el: HTMLElement) => {
 		el.addEventListener('pointermove', (e) => {
-			if (e.pointerType === 'mouse') this.raton = { x: e.clientX, y: e.clientY };
+			if (e.pointerType === 'mouse') { this.raton = { x: e.clientX, y: e.clientY }; this.ratonAbajo = !!(e.buttons & 1); this.derecho = !!(e.buttons & 2); }
 			else if (e.pointerId === this.palanca.id) {
 				const dx = e.clientX - this.palanca.x, dy = e.clientY - this.palanca.y;
 				const d = Math.hypot(dx, dy) || 1, r = Math.min(d, 44) / 44;
@@ -61,7 +70,7 @@ export class Controles {
 			if (e.pointerType === 'mouse') {
 				this.raton = { x: e.clientX, y: e.clientY };
 				if (e.button === 0) this.ratonAbajo = true;
-				if (e.button === 2) this.esquivar = true;
+				if (e.button === 2) this.derecho = true;
 				return;
 			}
 			this.raton = null;
@@ -75,21 +84,23 @@ export class Controles {
 		el.addEventListener('pointercancel', fin);
 		el.addEventListener('contextmenu', (e) => e.preventDefault());
 	};
-	/** Acción de Svelte para el botón táctil de pegar. */
-	boton = (el: HTMLElement) => {
+	/** Acciones de Svelte para los botones táctiles que se sostienen. */
+	botonPegar = (el: HTMLElement) => this.sostener(el, (v) => (this.pegando = v));
+	botonCargar = (el: HTMLElement) => this.sostener(el, (v) => (this.cargando = v));
+	private sostener(el: HTMLElement, pon: (v: boolean) => void) {
 		el.addEventListener('pointerdown', (e) => {
 			e.preventDefault();
 			el.setPointerCapture(e.pointerId);
 			if (e.pointerType !== 'mouse') this.raton = null;
-			this.pegando = true;
+			pon(true);
 		});
-		for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, () => (this.pegando = false));
+		for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, () => pon(false));
 		el.addEventListener('contextmenu', (e) => e.preventDefault());
-	};
+	}
 
 	soltar() {
 		this.teclas.clear();
-		this.ratonAbajo = this.pegando = this.esquivar = this.tomar = false;
+		this.ratonAbajo = this.derecho = this.pegando = this.cargando = this.esquivar = this.tomar = false;
 		this.hechizo = -1;
 		this.palanca = { id: -1, x: 0, y: 0, mx: 0, my: 0 };
 	}
@@ -102,7 +113,8 @@ export class Controles {
 		const [lx, ly, rx, ry] = g.axes;
 		if (Math.hypot(lx, ly) > 0.2) { e.mx += lx; e.my += ly; this.raton = null; }
 		if (Math.hypot(rx ?? 0, ry ?? 0) > 0.35) e.mira = Math.atan2(ry, rx);
-		e.atacar ||= b[7] || b[2];
+		e.atacar ||= b[7];
+		e.cargar ||= b[2];
 		if (nuevo(0)) e.esquivar = true;
 		if (nuevo(1)) e.tomar = true;
 		[4, 5, 6, 3].forEach((k, i) => { if (nuevo(k)) e.hechizo = i; });
@@ -115,13 +127,12 @@ export class Controles {
 		const e: Entrada = {
 			mx: this.palanca.mx, my: this.palanca.my,
 			mira: this.raton ? escena.apuntar(p, this.raton.x, this.raton.y) : null,
-			atacar: this.ratonAbajo || this.pegando || this.teclas.has('KeyJ'),
+			atacar: this.ratonAbajo || this.pegando || this.teclas.has('pegar'),
+			cargar: this.derecho || this.cargando || this.teclas.has('cargar'),
 			esquivar: this.esquivar, hechizo: this.hechizo, tomar: this.tomar, orden: this.orden
 		};
-		for (const t of this.teclas) {
-			const d = TECLAS[t];
-			if (d) { e.mx += d[0]; e.my += d[1]; }
-		}
+		e.mx += +this.teclas.has('derecha') - +this.teclas.has('izquierda');
+		e.my += +this.teclas.has('abajo') - +this.teclas.has('arriba');
 		this.esquivar = this.tomar = false;
 		this.hechizo = -1;
 		this.orden = null;

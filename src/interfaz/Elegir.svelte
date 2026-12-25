@@ -25,8 +25,8 @@
 		</div>
 		<details>
 			<summary>Controles</summary>
-			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Espacio esquiva. Q, E, R y F lanzan hechizos. G recoge un arma y Tab abre el grimorio. También sirve un control de consola.</p>
-			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas, esquivas y lanzas hechizos. El libro de arriba abre el grimorio.</p>
+			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Clic derecho carga un golpe fuerte y sale al soltarlo. Espacio esquiva: si lo haces justo a tiempo, el siguiente golpe es un remate. Q, E, R y F lanzan hechizos. G recoge un arma y Tab abre el grimorio. Las teclas se cambian en Ajustes. También sirve un control de consola.</p>
+			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas, cargas, esquivas y lanzas hechizos. El libro de arriba abre el grimorio.</p>
 		</details>
 		<div class="fila">
 			{#if invitado}
@@ -35,6 +35,7 @@
 				<button class="principal" onclick={() => juego.jugar(quien)}>Jugar</button>
 				{#if juego.completa}<button onclick={() => juego.abrirSala(quien)}>Jugar con un amigo</button>{/if}
 			{/if}
+			{#if !invitado}<button onclick={() => juego.abrirAjustes()}>Ajustes</button>{/if}
 			<button class="simple" onclick={() => juego.volver()}>Volver</button>
 		</div>
 		{#if !juego.completa && !invitado}

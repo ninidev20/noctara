@@ -2,26 +2,29 @@
 import { Controles } from '../juego/controles';
 import { Director } from '../juego/director';
 import { Escena } from '../juego/escena';
-import { cargar, guardar, porAbrir, recordar } from '../juego/guardado';
+import { ACCIONES, cargar, guardar, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes } from '../juego/guardado';
 import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
-import { despertar, musica, ponerSonido, sonar } from '../juego/sonido';
+import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
 import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
 import { nombrePieza, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Personaje } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import {
-	armaCerca, DT, moverHeroe, nuevaPartida, nuevoHeroe, OFICIOS, paso, QUIETO, recargaHechizo, titulo, xpPara,
+	armaCerca, CARGA, DT, moverHeroe, nuevaPartida, nuevoHeroe, OFICIOS, paso, QUIETO, recargaHechizo, titulo, xpPara,
 	type Arma, type Entrada, type Evento, type Heroe, type Oficio, type Partida
 } from '../nucleo/simulacion';
 
-export type Modo = 'landing' | 'elegir' | 'sala' | 'jugando' | 'pausa' | 'grimorio' | 'fin' | 'demo';
+export type Modo = 'ajustes' | 'landing' | 'elegir' | 'sala' | 'jugando' | 'pausa' | 'grimorio' | 'fin' | 'demo';
 export interface Vista {
 	vida: number; vidaMax: number; ola: number; bichos: number; caido: boolean;
 	arma: Arma; cerca: Arma | null;
-	hechizos: (Hechizo | null)[]; recargas: number[]; esquive: number; piezas: Heroe['piezas'];
+	hechizos: (Hechizo | null)[]; recargas: number[]; esquive: number; carga: number; piezas: Heroe['piezas'];
 	oficios: { oficio: Oficio; nivel: number; avance: number }[];
 	jefe: { nombre: string; vida: number } | null;
 	amigo: { nombre: string; vida: number; caido: boolean } | null;
 }
+/** Lo que se enseña en la primera partida; cada paso se cierra haciéndolo. */
+const GUIA = ['mover', 'pegar', 'tres', 'esquivar', 'hechizo', 'cargar', 'remate'] as const;
+export type PasoGuia = (typeof GUIA)[number];
 const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Juego {
@@ -40,6 +43,8 @@ export class Juego {
 	estadoSala = $state('');
 	fallaSala = $state('');
 	enLinea = $state(false);
+	guia = $state<PasoGuia | null>(null);
+	private antesDeAjustes: Modo = 'pausa';
 
 	readonly controles = new Controles();
 	private escena!: Escena;
@@ -64,7 +69,7 @@ export class Juego {
 		this.escena = new Escena(lienzo, calma);
 		this.controles.alPausar = () => (this.modo === 'pausa' ? this.seguir() : this.pausar());
 		this.controles.alGrimorio = () => (this.modo === 'grimorio' ? this.seguir() : this.abrirGrimorio());
-		ponerSonido(this.guardado.sonido);
+		this.aplicar();
 		if (this.invitacion) this.modo = 'elegir';
 		void buscarTienda().then((t) => (this.tienda = t));
 		addEventListener('scroll', () => this.leerScroll(), { passive: true });
@@ -80,7 +85,8 @@ export class Juego {
 			// El Tab que abrió el grimorio no debe cerrarlo en el mismo instante.
 			if (e.defaultPrevented) return;
 			if (e.code !== 'Escape' && e.code !== 'KeyP' && !(e.code === 'Tab' && this.modo === 'grimorio')) return;
-			if (this.modo === 'pausa' || this.modo === 'grimorio') { e.preventDefault(); this.seguir(); }
+			if (this.modo === 'ajustes') { if (e.code === 'Escape') this.cerrarAjustes(); }
+			else if (this.modo === 'pausa' || this.modo === 'grimorio') { e.preventDefault(); this.seguir(); }
 			else if (this.modo === 'jugando') this.pausar();
 		});
 		this.enfocar();
@@ -89,7 +95,7 @@ export class Juego {
 			const dt = Math.min(0.1, (ahora - antes) / 1000);
 			antes = ahora;
 			// Con un amigo conectado la partida no se detiene en los menús.
-			const corre = ['landing', 'elegir', 'sala', 'jugando'].includes(this.modo) || (this.enLinea && this.modo !== 'fin');
+			const corre = ['landing', 'elegir', 'sala', 'jugando'].includes(this.modo) || (this.modo === 'ajustes' && !this.enPartida) || (this.enLinea && this.modo !== 'fin');
 			if (corre) {
 				if (congelado > 0) congelado -= dt;
 				else sobra += dt;
@@ -107,7 +113,7 @@ export class Juego {
 		requestAnimationFrame(cuadro);
 	}
 
-	private get enPartida() { return ['jugando', 'pausa', 'grimorio', 'fin', 'demo'].includes(this.modo); }
+	private get enPartida() { return ['jugando', 'pausa', 'grimorio', 'fin', 'demo'].includes(this.modo) || (this.modo === 'ajustes' && this.antesDeAjustes === 'pausa'); }
 
 	private tic(): number {
 		if (!this.enPartida) {
@@ -164,6 +170,7 @@ export class Juego {
 
 	private atender(eventos: Evento[]) {
 		sonar(eventos, this.yo);
+		this.ensenar(eventos);
 		for (const e of eventos) {
 			if (e.tipo === 'ola') {
 				const z = zonaDe(e.ola);
@@ -205,7 +212,7 @@ export class Juego {
 			vida: h.vida, vidaMax: h.vidaMax, ola: Math.max(1, p.ola), bichos: p.bichos.length, caido: h.caido,
 			arma: h.arma, cerca: armaCerca(p, this.yo)?.arma ?? null,
 			hechizos: h.hechizos, recargas: h.recargas.map((r, i) => (h.hechizos[i] ? Math.min(1, r / recargaHechizo(h, h.hechizos[i]!)) : 0)),
-			esquive: Math.min(1, h.recargaEsquive / 0.85), piezas: h.piezas,
+			esquive: Math.min(1, h.recargaEsquive / 0.85), carga: Math.min(1, h.carga / CARGA.llena), piezas: h.piezas,
 			oficios: usados.map((x) => ({ oficio: x, nivel: h.practica[x].nivel, avance: h.practica[x].xp / xpPara(x, h.practica[x].nivel) })),
 			jefe: j ? { nombre: RASGOS[j.especie].nombre, vida: j.vida / j.vidaMax } : null,
 			amigo: o ? { nombre: PERSONAJES[o.personaje].nombre, vida: o.vida / o.vidaMax, caido: o.caido } : null
@@ -237,6 +244,7 @@ export class Juego {
 		this.resumen = null;
 		this.avisos = [];
 		this.anuncio = null;
+		this.guia = null;
 		this.modo = 'jugando';
 		this.enfocar();
 		this.mostrar();
@@ -245,6 +253,8 @@ export class Juego {
 	jugar(personaje: Personaje) {
 		this.ultimo = personaje;
 		this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(personaje, { ...this.guardado.marcas[personaje] })]), 0);
+		// Quien ya jugaba solo ve lo nuevo.
+		if (!this.guardado.guia) this.guia = this.guardado.mejorOla ? 'cargar' : 'mover';
 	}
 	continuar() {
 		const p = this.guardado.pendiente;
@@ -286,7 +296,7 @@ export class Juego {
 		this.mostrar();
 	}
 	private terminar() {
-		if (!this.partida.terminada || !['jugando', 'grimorio', 'pausa'].includes(this.modo)) return;
+		if (!this.partida.terminada || !['jugando', 'grimorio', 'pausa', 'ajustes'].includes(this.modo)) return;
 		this.cerrarVida();
 		this.modo = 'fin';
 	}
@@ -335,9 +345,53 @@ export class Juego {
 		this.enfocar();
 		queueMicrotask(() => { scrollTo(0, 0); this.scrollAntes = 0; });
 	}
-	alternarSonido() {
-		this.guardado = { ...this.guardado, sonido: !this.guardado.sonido };
-		ponerSonido(this.guardado.sonido);
+	// ── Ajustes ──
+	abrirAjustes() { this.antesDeAjustes = this.modo === 'pausa' ? 'pausa' : 'elegir'; this.modo = 'ajustes'; }
+	cerrarAjustes() { this.modo = this.antesDeAjustes; }
+	ajustar(cambio: Partial<Ajustes>) {
+		this.guardado = { ...this.guardado, ajustes: { ...this.guardado.ajustes, ...cambio } };
+		guardar(this.guardado);
+		this.aplicar();
+	}
+	/** Asigna una tecla. Si otra acción la usaba, se la cambian entre sí: ninguna queda sin tecla. */
+	ponerTecla(accion: Accion, codigo: string) {
+		const a = this.guardado.ajustes, teclas = { ...a.teclas };
+		const otra = (Object.keys(ACCIONES) as Accion[]).find((x) => x !== accion && teclaDe(a, x) === codigo);
+		if (otra) teclas[otra] = teclaDe(a, accion);
+		teclas[accion] = codigo;
+		this.ajustar({ teclas });
+	}
+	tecla(a: Accion) { return nombreTecla(teclaDe(this.guardado.ajustes, a)); }
+	private aplicar() {
+		const a = this.guardado.ajustes;
+		ponerVolumen(a.efectos, a.musica);
+		this.escena.sacudida = a.temblor;
+		this.escena.numeros = a.numeros;
+		this.controles.usar(a);
+	}
+
+	// ── Guía ──
+	private ensenar(eventos: Evento[]) {
+		if (!this.guia || this.lazo) return;
+		const h = this.partida.heroes[0];
+		// La horda no sale hasta que la persona se haya movido.
+		if (this.guia === 'mover') this.partida.descanso = Math.max(this.partida.descanso, 0.6);
+		const hecho: Record<PasoGuia, boolean> = {
+			mover: Math.hypot(h.x, h.y) > 45,
+			pegar: eventos.some((e) => e.tipo === 'golpe' && !!e.arma),
+			tres: eventos.some((e) => e.tipo === 'golpe' && e.impacto > 0),
+			esquivar: eventos.some((e) => e.tipo === 'esquive'),
+			hechizo: eventos.some((e) => e.tipo === 'hechizo'),
+			cargar: eventos.some((e) => e.tipo === 'tajo' && e.golpe === 'carga'),
+			remate: eventos.some((e) => e.tipo === 'tajo' && e.golpe === 'remate')
+		};
+		if (!hecho[this.guia]) return;
+		this.guia = GUIA[GUIA.indexOf(this.guia) + 1] ?? null;
+		if (!this.guia) this.saltarGuia();
+	}
+	saltarGuia() {
+		this.guia = null;
+		this.guardado = { ...this.guardado, guia: true };
 		guardar(this.guardado);
 	}
 	async usarClave(clave: string) {

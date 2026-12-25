@@ -6,6 +6,7 @@ ARPG de hordas sin fin en el universo de Aevora, hecho en abierto por [NiniDev20
 
 - **Landing jugable**: el fondo es una partida de verdad que crece mientras bajas.
 - **Diez clases de bichos y tres jefes**, cada uno con su manera de atacar, en tres zonas.
+- **Golpes con peso**: cadena de tres, golpe cargado, esquive perfecto con cámara lenta y remate, distintos en cada arma.
 - **Seis tipos de arma** que caen de los bichos, con rarezas y números absurdos. Se empieza con una espadita regalada.
 - **Ochenta hechizos** que arma cada quien: elemento + forma + efecto. Sus nombres salen del diccionario arcano de Aevora.
 - **Cuatro personajes**, sin clases cerradas: el arma y la magia que usas son las que mejoran.

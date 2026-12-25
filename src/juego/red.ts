@@ -129,7 +129,7 @@ export function desempacar(q: ReturnType<typeof empacar>): Partida {
 		...q,
 		bichos: q.bichos.map(([id, e, x, y, vida, f, reloj, dir, x4]): Bicho => ({
 			id, especie: ESPECIES[e], x, y, ex: 0, ey: 0, vida, vidaMax: 1, fase: FASES[f], reloj, dir,
-			destello: x4 & 1, lento: x4 & 2, aturdido: x4 & 4, ardor: x4 & 8, ardorDano: 0, yaPego: false, espera: 0, turno: 0
+			destello: x4 & 1, lento: x4 & 2, aturdido: x4 & 4, ardor: x4 & 8, ardorDano: 0, yaPego: false, espera: 0, turno: 0, lanzado: 0, lanzadoPor: -1, postura: 0
 		}))
 	};
 }

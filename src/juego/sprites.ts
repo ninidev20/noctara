@@ -33,7 +33,13 @@ const TIZO = [
 	'...a....a.....', '...aa..aa.....', '...aaaaaaa....', '..aaaaaaaa....', '..aaakaaaka...', '..aaakaazkz...', '..Aaaazzzz....',
 	'...rrrrrrr....', 'rrrrrrrrr.....', '.r.kkccccs....', 'a..kkcccccs...', 'aa.kkggggg....', 'aaakkcccc.....', '.za.kcccc.....'
 ];
-const vestir = (torso: string[]) => PIERNAS.map((p) => [...torso, ...p]);
+// Cuadros del héroe: 0 quieto, 1 paso, 2 junto, 3 el otro paso, 4 ojos cerrados.
+const animar = ([quieto, paso, junto]: string[][], cerrar: (f: string) => string) => [
+	quieto, paso, junto,
+	[...paso.slice(0, -3), '...cc..cc.....', '..bb....bb....', '..bbb...bbb...'],
+	quieto.map((f, i) => (i > 3 && i < 9 ? cerrar(f) : f))
+];
+const vestir = (torso: string[], cerrar: (f: string) => string) => animar(PIERNAS.map((p) => [...torso, ...p]), cerrar);
 const VERA = [
 	[...TORSO, 'RR...cc.cc....', '.....bb.bb....', '.....bbbbbb...'],
 	[...TORSO, 'RR..cc...cc...', '...bb.....bb..', '...bb.....bbb.'],
@@ -141,7 +147,8 @@ function figura(cuadros: string[][]): Figura {
 }
 
 const PLANOS: Record<Especie | `h-${Personaje}`, string[][]> = {
-	'h-brasa': VERA, 'h-mole': vestir(OLMO), 'h-bruja': vestir(IRIA), 'h-zorro': vestir(TIZO),
+	'h-brasa': animar(VERA, (f) => f.replaceAll('e', 'k')), 'h-mole': vestir(OLMO, (f) => f.replaceAll('e', 'k')),
+	'h-bruja': vestir(IRIA, (f) => f.replaceAll('k', 's')), 'h-zorro': vestir(TIZO, (f) => f.replace(/k(?=a)|k$/g, 'a')),
 	murmullo: MURMULLO, zarpa: ZARPA, mole: MOLE, escupidor: ESCUPIDOR, saltarin: SALTARIN, hinchado: HINCHADO, escudero: ESCUDERO,
 	polilla: POLILLA, llamador: LLAMADOR, sombra: SOMBRA, rey: REY, madre: MADRE, farero: FARERO
 };
@@ -161,7 +168,7 @@ const GLIFOS: Record<string, string[]> = Object.fromEntries(
 		8: '###|#.#|###|#.#|###', 9: '###|#.#|###|..#|###', '.': '...|...|...|...|.#.', '-': '...|...|###|...|...',
 		K: '#.#|#.#|##.|#.#|#.#', M: '#.#|###|###|#.#|#.#', B: '##.|#.#|##.|#.#|##.', T: '###|.#.|.#.|.#.|.#.',
 		Q: '###|#.#|#.#|###|..#', A: '.#.|#.#|###|#.#|#.#', I: '###|.#.|.#.|.#.|###', S: '###|#..|###|..#|###',
-		X: '#.#|#.#|.#.|#.#|#.#', P: '###|#.#|###|#..|#..', O: '###|#.#|#.#|#.#|###', C: '###|#..|#..|#..|###',
+		R: '##.|#.#|##.|#.#|#.#', X: '#.#|#.#|.#.|#.#|#.#', P: '###|#.#|###|#..|#..', O: '###|#.#|#.#|#.#|###', C: '###|#..|#..|#..|###',
 		N: '##.|#.#|#.#|#.#|#.#', D: '##.|#.#|#.#|#.#|##.', E: '###|#..|##.|#..|###'
 	}).map(([k, v]) => [k, v.split('|')])
 );

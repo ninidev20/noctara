@@ -8,26 +8,77 @@ export interface ClaseArma {
 	plural?: boolean;
 	dano: number;
 	cadencia: number;
-	/** Cómo pega: barrido en arco, línea recta, golpe en área o proyectil. */
+	/** Cómo pega su golpe básico. */
 	forma: 'arco' | 'linea' | 'area' | 'bala';
 	alcance: number;
-	/** Medio arco (rad), medio ancho (px), radio (px) o velocidad (px/s), según la forma. */
-	medida: number;
-	empuje: number;
-	perfora?: number;
 	/** Cuánto potencia los hechizos. */
 	magia: number;
 	nota: string;
 }
 export const ARMAS: Record<TipoArma, ClaseArma> = {
-	espada: { nombre: 'Espada', femenino: true, dano: 1, cadencia: 0.3, forma: 'arco', alcance: 34, medida: 1.15, empuje: 170, magia: 1, nota: 'Barre lo que tienes enfrente.' },
-	varita: { nombre: 'Varita', femenino: true, dano: 0.85, cadencia: 0.34, forma: 'bala', alcance: 190, medida: 230, empuje: 60, perfora: 1, magia: 1.7, nota: 'Dispara de lejos y potencia tus hechizos.' },
-	lanza: { nombre: 'Lanza', femenino: true, dano: 1.25, cadencia: 0.4, forma: 'linea', alcance: 58, medida: 9, empuje: 130, magia: 1, nota: 'Atraviesa a todos los que estén en fila.' },
-	martillo: { nombre: 'Martillo', femenino: false, dano: 2.7, cadencia: 0.78, forma: 'area', alcance: 24, medida: 33, empuje: 280, magia: 0.9, nota: 'Lento, pero aturde a todo el montón.' },
-	dagas: { nombre: 'Dagas', femenino: true, plural: true, dano: 0.55, cadencia: 0.15, forma: 'arco', alcance: 27, medida: 0.95, empuje: 50, magia: 1, nota: 'Rapidísimas y muy de cerca.' },
-	arco: { nombre: 'Arco', femenino: false, dano: 1.5, cadencia: 0.55, forma: 'bala', alcance: 260, medida: 360, empuje: 110, perfora: 4, magia: 1.1, nota: 'Una flecha cruza media horda.' }
+	espada: { nombre: 'Espada', femenino: true, dano: 1, cadencia: 0.3, forma: 'arco', alcance: 34, magia: 1, nota: 'Barre lo que tienes enfrente.' },
+	varita: { nombre: 'Varita', femenino: true, dano: 0.85, cadencia: 0.34, forma: 'bala', alcance: 190, magia: 1.7, nota: 'Dispara de lejos y potencia tus hechizos.' },
+	lanza: { nombre: 'Lanza', femenino: true, dano: 1.25, cadencia: 0.4, forma: 'linea', alcance: 58, magia: 1, nota: 'Atraviesa a todos los que estén en fila.' },
+	martillo: { nombre: 'Martillo', femenino: false, dano: 2.7, cadencia: 0.78, forma: 'area', alcance: 24, magia: 0.9, nota: 'Lento, pero aturde a todo el montón.' },
+	dagas: { nombre: 'Dagas', femenino: true, plural: true, dano: 0.55, cadencia: 0.15, forma: 'arco', alcance: 27, magia: 1, nota: 'Rapidísimas y muy de cerca.' },
+	arco: { nombre: 'Arco', femenino: false, dano: 1.5, cadencia: 0.55, forma: 'bala', alcance: 260, magia: 1.1, nota: 'Una flecha cruza media horda.' }
 };
 export const TIPOS_ARMA = Object.keys(ARMAS) as TipoArma[];
+
+/** Los tres primeros se encadenan; `carga` sale al soltar el botón fuerte y `remate` tras un esquive perfecto. */
+export type ClaseGolpe = 'uno' | 'dos' | 'tres' | 'carga' | 'remate';
+export const CADENA: ClaseGolpe[] = ['uno', 'dos', 'tres'];
+export interface Golpe {
+	/** Barrido en arco, línea recta, golpe en área o proyectiles. */
+	forma: 'arco' | 'linea' | 'area' | 'bala';
+	dano: number;
+	alcance: number;
+	/** Medio arco (rad), medio ancho (px), radio (px) o velocidad (px/s), según la forma. */
+	medida: number;
+	empuje: number;
+	/** Cuánto se demora el siguiente golpe, sobre la cadencia del arma. */
+	demora: number;
+	/** Fuerza que rompe la postura: 0 nada, 1 tambalea, 2 tumba. */
+	impacto: 0 | 1 | 2;
+	balas?: number;
+	perfora?: number;
+	radio?: number;
+	/** Segundos que el héroe se lanza hacia donde apunta. */
+	arranque?: number;
+	veces?: number;
+}
+const g = (forma: Golpe['forma'], dano: number, alcance: number, medida: number, empuje: number, demora: number, impacto: Golpe['impacto'], mas: Partial<Golpe> = {}): Golpe =>
+	({ forma, dano, alcance, medida, empuje, demora, impacto, ...mas });
+const VUELTA = Math.PI;
+export const GOLPES: Record<TipoArma, Record<ClaseGolpe, Golpe>> = {
+	espada: {
+		uno: g('arco', 0.95, 34, 1.15, 150, 1, 0), dos: g('arco', 0.95, 34, 1.15, 150, 1, 0), tres: g('arco', 1.6, 40, 1.6, 300, 1.4, 1, { arranque: 0.05 }),
+		carga: g('arco', 4.2, 52, VUELTA, 380, 1.4, 2), remate: g('arco', 3.4, 48, VUELTA, 320, 1, 2)
+	},
+	varita: {
+		uno: g('bala', 0.8, 190, 230, 60, 1, 0), dos: g('bala', 0.8, 190, 230, 60, 1, 0), tres: g('bala', 0.62, 190, 250, 110, 1.3, 1, { balas: 3 }),
+		carga: g('bala', 4.6, 230, 170, 260, 1.5, 2, { radio: 11, perfora: 9 }), remate: g('bala', 1.2, 200, 260, 160, 1, 1, { balas: 9 })
+	},
+	lanza: {
+		uno: g('linea', 1.15, 58, 9, 110, 1, 0), dos: g('linea', 1.15, 58, 9, 110, 1, 0), tres: g('arco', 1.7, 58, 1.35, 280, 1.4, 1),
+		carga: g('linea', 4.8, 74, 15, 320, 1.4, 2, { arranque: 0.24 }), remate: g('linea', 4, 120, 13, 260, 1, 2)
+	},
+	martillo: {
+		uno: g('area', 2.5, 24, 33, 260, 1, 1), dos: g('area', 2.5, 24, 33, 260, 1, 1), tres: g('area', 4, 28, 47, 420, 1.3, 2),
+		carga: g('area', 7.5, 10, 74, 520, 1.3, 2, { arranque: 0.12 }), remate: g('area', 5.5, 0, 66, 480, 1, 2)
+	},
+	dagas: {
+		uno: g('arco', 0.52, 27, 0.95, 40, 1, 0), dos: g('arco', 0.52, 27, 0.95, 40, 1, 0), tres: g('linea', 0.95, 40, 12, 130, 1.7, 1, { arranque: 0.08 }),
+		carga: g('linea', 0.95, 70, 16, 90, 2.4, 1, { arranque: 0.2, veces: 5 }), remate: g('arco', 0.8, 40, VUELTA, 80, 1.4, 1, { veces: 4 })
+	},
+	arco: {
+		uno: g('bala', 1.4, 260, 360, 100, 1, 0, { perfora: 4 }), dos: g('bala', 1.4, 260, 360, 100, 1, 0, { perfora: 4 }), tres: g('bala', 1, 260, 380, 150, 1.25, 1, { balas: 3, perfora: 3 }),
+		carga: g('bala', 6, 420, 620, 360, 1.3, 2, { perfora: 99, radio: 7 }), remate: g('bala', 1.5, 260, 400, 180, 1, 1, { balas: 7, perfora: 3 })
+	}
+};
+export const NOTA_CARGA: Record<TipoArma, string> = {
+	espada: 'Giro completo', varita: 'Orbe enorme', lanza: 'Embestida', martillo: 'Terremoto', dagas: 'Cinco cortes al pasar', arco: 'Flecha que atraviesa todo'
+};
 
 export const RAREZAS = [
 	{ nombre: 'Común', factor: 1, extras: 0, peso: 52, color: '#d9dfc8' },

@@ -2,8 +2,9 @@
 import type { Evento } from '../nucleo/simulacion';
 
 let ctx: AudioContext | null = null;
-let salida: GainNode | null = null;
-let activo = true;
+let efectos: GainNode | null = null;
+let fondo: GainNode | null = null;
+const volumen = { efectos: 0.8, musica: 0.6 };
 let paso = 0, siguiente = 0;
 
 /** Los navegadores solo dejan sonar después de un clic o toque. */
@@ -11,9 +12,11 @@ export function despertar() {
 	try {
 		if (!ctx) {
 			ctx = new AudioContext();
-			salida = ctx.createGain();
-			salida.gain.value = activo ? 1 : 0;
-			salida.connect(ctx.destination);
+			efectos = ctx.createGain();
+			fondo = ctx.createGain();
+			efectos.connect(ctx.destination);
+			fondo.connect(ctx.destination);
+			ponerVolumen(volumen.efectos, volumen.musica);
 			siguiente = ctx.currentTime + 0.1;
 		}
 		void ctx.resume().catch(() => {});
@@ -21,20 +24,22 @@ export function despertar() {
 		ctx = null;
 	}
 }
-export function ponerSonido(si: boolean) {
-	activo = si;
-	if (salida) salida.gain.value = si ? 1 : 0;
+export function ponerVolumen(e: number, m: number) {
+	volumen.efectos = e;
+	volumen.musica = m;
+	if (efectos) efectos.gain.value = e * 1.25;
+	if (fondo) fondo.gain.value = m * 1.6;
 }
 
-function nota(de: number, a: number, dura: number, vol: number, tipo: OscillatorType = 'square', cuando = 0) {
-	if (!ctx || !salida) return;
+function nota(de: number, a: number, dura: number, vol: number, tipo: OscillatorType = 'square', cuando = 0, destino = efectos) {
+	if (!ctx || !destino) return;
 	const o = ctx.createOscillator(), g = ctx.createGain(), t = cuando || ctx.currentTime;
 	o.type = tipo;
 	o.frequency.setValueAtTime(de, t);
 	o.frequency.exponentialRampToValueAtTime(a, t + dura);
 	g.gain.setValueAtTime(vol, t);
 	g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
-	o.connect(g).connect(salida);
+	o.connect(g).connect(destino);
 	o.start(t);
 	o.stop(t + dura);
 }
@@ -45,44 +50,55 @@ const BAJOS = [[0, 0, 8, 7], [0, 3, -2, -4], [0, 5, 3, -2]];
 const ARPEGIOS = [[24, 27, 31, 36, 31, 27], [24, 31, 34, 27, 36, 34], [24, 29, 31, 34, 31, 29]];
 /** Se llama en cada cuadro y agenda lo que toca en el próximo instante. */
 export function musica(zona: number, jefe: boolean) {
-	if (!ctx || !activo || ctx.state !== 'running') return;
+	if (!ctx || !volumen.musica || ctx.state !== 'running') return;
 	if (siguiente < ctx.currentTime - 0.5) siguiente = ctx.currentTime + 0.05;
 	const dura = jefe ? 0.13 : 0.19;
 	while (siguiente < ctx.currentTime + 0.15) {
 		const bajo = BAJOS[zona][Math.floor(paso / 16) % 4];
-		if (paso % 4 === 0) nota(tono(bajo), tono(bajo), dura * 3, 0.05, 'triangle', siguiente);
-		if (jefe ? paso % 2 === 0 : paso % 8 === 4) nota(95, 40, 0.09, 0.05, 'square', siguiente);
+		if (paso % 4 === 0) nota(tono(bajo), tono(bajo), dura * 3, 0.05, 'triangle', siguiente, fondo);
+		if (jefe ? paso % 2 === 0 : paso % 8 === 4) nota(95, 40, 0.09, 0.05, 'square', siguiente, fondo);
 		const a = ARPEGIOS[zona][paso % 6];
-		if (paso % 16 < 11) nota(tono(a + bajo), tono(a + bajo), dura * 1.6, 0.012, 'square', siguiente);
+		if (paso % 16 < 11) nota(tono(a + bajo), tono(a + bajo), dura * 1.6, 0.012, 'square', siguiente, fondo);
 		siguiente += dura;
 		paso++;
 	}
 }
 
 export function sonar(eventos: Evento[], yo: number) {
-	if (!ctx || !activo) return;
+	if (!ctx || !volumen.efectos) return;
 	const ahora = ctx.currentTime;
 	const acorde = (l: number[], cada = 0.07, vol = 0.05) => l.forEach((n, i) => nota(tono(n), tono(n), 0.16, vol, 'square', ahora + i * cada));
 	// Cada clase suena una vez por tic aunque el golpe toque a veinte.
 	const ya = new Set<string>();
 	for (const e of eventos) {
 		if ('de' in e && e.de !== yo) continue;
-		if ((e.tipo === 'pieza' || e.tipo === 'arma' || e.tipo === 'nivel') && e.h !== yo) continue;
+		if ((e.tipo === 'pieza' || e.tipo === 'arma' || e.tipo === 'nivel' || e.tipo === 'cargado') && e.h !== yo) continue;
 		const k = e.tipo === 'golpe' && e.critico ? 'critico' : e.tipo;
 		if (ya.has(k)) continue;
 		ya.add(k);
 		if (e.tipo === 'tajo') {
-			if (e.arma === 'martillo') nota(130, 38, 0.2, 0.1);
-			else if (e.arma === 'varita') nota(620, 980, 0.08, 0.03, 'sine');
-			else if (e.arma === 'arco') nota(900, 200, 0.09, 0.04, 'triangle');
-			else nota(e.arma === 'dagas' ? 760 : 520, 160, 0.07, 0.025, 'triangle');
-		} else if (k === 'golpe') nota(210, 70, 0.08, 0.045);
+			// La cadena sube de tono: se oye que viene el tercero.
+			const sube = { uno: 1, dos: 1.12, tres: 1.3, carga: 0.7, remate: 1.5 }[e.golpe];
+			const largo = e.golpe === 'carga' || e.golpe === 'remate' ? 2.2 : e.golpe === 'tres' ? 1.5 : 1;
+			if (e.arma === 'martillo') { nota(150 * sube, 38, 0.2 * largo, 0.1); nota(70, 30, 0.25 * largo, 0.08, 'sawtooth'); }
+			else if (e.arma === 'varita') nota(620 * sube, 980 * sube, 0.08 * largo, 0.035, 'sine');
+			else if (e.arma === 'arco') nota(900 * sube, 180, 0.09 * largo, 0.045, 'triangle');
+			else if (e.arma === 'lanza') nota(380 * sube, 900 * sube, 0.07 * largo, 0.03, 'triangle');
+			else nota((e.arma === 'dagas' ? 820 : 520) * sube, 160, 0.07 * largo, 0.03, 'triangle');
+			if (largo > 2) nota(90, 34, 0.32, 0.1, 'sawtooth');
+		} else if (e.tipo === 'golpe' && !e.critico) {
+			const base = { espada: 230, varita: 420, lanza: 300, martillo: 110, dagas: 340, arco: 270 }[e.arma ?? 'espada'];
+			nota(base, base / 3, e.impacto ? 0.14 : 0.07, e.impacto === 2 ? 0.1 : 0.045);
+		}
 		else if (k === 'critico') nota(420, 60, 0.16, 0.07, 'sawtooth');
 		else if (k === 'bloqueo') nota(1400, 1100, 0.06, 0.04);
 		else if (k === 'muerte') nota(150, 45, 0.14, 0.045);
 		else if (k === 'herida') nota(120, 40, 0.25, 0.11, 'sawtooth');
 		else if (k === 'esquive') nota(260, 760, 0.12, 0.04, 'sine');
-		else if (k === 'burla') nota(700, 1300, 0.12, 0.05, 'sine');
+		else if (k === 'burla') { nota(1400, 240, 0.5, 0.06, 'sine'); acorde([43, 50], 0.05, 0.04); }
+		else if (k === 'choque') nota(170, 50, 0.12, 0.09);
+		else if (k === 'cargado') acorde([48, 55], 0.05, 0.04);
+		else if (k === 'quiebre') { nota(300, 30, 0.6, 0.14, 'sawtooth'); acorde([36, 43, 48], 0.06, 0.06); }
 		else if (k === 'estallido') nota(180, 35, 0.3, 0.08, 'sawtooth');
 		else if (e.tipo === 'hechizo') nota({ fuego: 220, hielo: 1200, rayo: 800, sombra: 150, luz: 660 }[e.hechizo.e], { fuego: 90, hielo: 500, rayo: 120, sombra: 60, luz: 1320 }[e.hechizo.e], 0.3, 0.06, e.hechizo.e === 'rayo' ? 'sawtooth' : 'triangle');
 		else if (k === 'nivel') acorde([36, 40, 43], 0.06, 0.035);
