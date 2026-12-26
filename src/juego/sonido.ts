@@ -72,7 +72,7 @@ export function sonar(eventos: Evento[], yo: number) {
 	const ya = new Set<string>();
 	for (const e of eventos) {
 		if ('de' in e && e.de !== yo) continue;
-		if ((e.tipo === 'pieza' || e.tipo === 'arma' || e.tipo === 'nivel' || e.tipo === 'cargado') && e.h !== yo) continue;
+		if ((e.tipo === 'pieza' || e.tipo === 'arma' || e.tipo === 'nivel' || e.tipo === 'sube' || e.tipo === 'cargado') && e.h !== yo) continue;
 		const k = e.tipo === 'golpe' && e.critico ? 'critico' : e.tipo;
 		if (ya.has(k)) continue;
 		ya.add(k);
@@ -101,6 +101,7 @@ export function sonar(eventos: Evento[], yo: number) {
 		else if (k === 'quiebre') { nota(300, 30, 0.6, 0.14, 'sawtooth'); acorde([36, 43, 48], 0.06, 0.06); }
 		else if (k === 'estallido') nota(180, 35, 0.3, 0.08, 'sawtooth');
 		else if (e.tipo === 'hechizo') nota({ fuego: 220, hielo: 1200, rayo: 800, sombra: 150, luz: 660 }[e.hechizo.e], { fuego: 90, hielo: 500, rayo: 120, sombra: 60, luz: 1320 }[e.hechizo.e], 0.3, 0.06, e.hechizo.e === 'rayo' ? 'sawtooth' : 'triangle');
+		else if (k === 'sube') acorde([36, 40, 43, 48], 0.08, 0.06);
 		else if (k === 'nivel') acorde([36, 40, 43], 0.06, 0.035);
 		else if (e.tipo === 'cae') { if (e.rareza >= 2) acorde([36, 43, 48, 52, 55].slice(0, e.rareza + 1), 0.08, 0.06); }
 		else if (k === 'pieza') acorde([31, 38, 43, 50], 0.09);

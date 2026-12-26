@@ -6,6 +6,7 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada y juga
 
 ## Qué le falta hoy, sin adornos
 
+- **No hay razón para volver (R).** Si ya lo disfrutaste una vez, nada te llama de vuelta: es lo más importante por resolver.
 - **Las partidas se parecen.** Cambian el arma y las piezas que caen, pero el recorrido es siempre el mismo.
 - **Los hechizos no se hablan entre sí.** Ochenta combinaciones, y ninguna cambia por lo que lanzaste antes.
 - **La dificultad es casi pura matemática.** Más vida y más daño, no más ingenio.
@@ -30,6 +31,7 @@ Primero, porque todo lo demás se apoya en esto.
 - A los jefes se les rompe la postura.
 - Cuatro tiempos al caminar, parpadeo y cuerpo que acompaña el golpe; sonido propio por arma. 
 - **Arte al doble de detalle (R):** héroes y bichos de unos 32 píxeles, jefes de hasta 128 de ancho, ocho tiempos de animación, armas, suelo y efectos nuevos.
+- **Números que empiezan pequeños y nivel con experiencia (R):** el primer golpe pega 12 y cada bicho te acerca al siguiente nivel.
 - **Arte definitivo (R):** láminas de Arais en estilo plano, convertidas a píxeles y animadas; escenarios con claros y espesuras.
 - Se aprende jugando: la primera ola enseña a moverse, pegar y esquivar sin textos largos.
 - Ajustes: volumen por separado, temblor de pantalla, tamaño de números y teclas a tu gusto.

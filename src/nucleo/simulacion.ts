@@ -30,6 +30,7 @@ export const QUIETO: Entrada = { mx: 0, my: 0, mira: null, atacar: false, esquiv
 
 export type Oficio = TipoArma | Elemento | 'esquive' | 'aguante';
 export const OFICIOS: Oficio[] = [...TIPOS_ARMA, ...(Object.keys(ELEMENTOS) as Elemento[]), 'esquive', 'aguante'];
+export const nombreOficio = (o: Oficio) => (o in ARMAS ? ARMAS[o as TipoArma].nombre : o in ELEMENTOS ? ELEMENTOS[o as Elemento].nombre : o === 'esquive' ? 'Esquive' : 'Aguante');
 export interface Practica { nivel: number; xp: number }
 
 export interface Arma {
@@ -139,6 +140,8 @@ export interface Heroe {
 	arranque: number;
 	caido: boolean;
 	socorro: number;
+	nivel: number;
+	xp: number;
 	practica: Record<Oficio, Practica>;
 	/** «???»: nivel más alto que este personaje alcanzó en otras vidas. Hasta ahí se aprende más rápido. */
 	marcas: Partial<Record<Oficio, number>>;
@@ -157,6 +160,7 @@ export type Evento =
 	| { tipo: 'esquive'; x: number; y: number }
 	| { tipo: 'burla'; h: number; x: number; y: number }
 	| { tipo: 'nivel'; h: number; oficio: Oficio; nivel: number; x: number; y: number }
+	| { tipo: 'sube'; h: number; nivel: number; x: number; y: number }
 	| { tipo: 'hechizo'; h: number; x: number; y: number; dir: number; hechizo: Hechizo }
 	| { tipo: 'cadena'; x: number; y: number; hx: number; hy: number; e: Elemento }
 	| { tipo: 'estallido'; x: number; y: number; r: number; e: Elemento | null }
@@ -205,19 +209,22 @@ const RADIO_HEROE = 5;
 const MAX_VIVOS = 80;
 const LEJOS = 240;
 
-// Números grandes desde el primer golpe, y creciendo por multiplicación. El poder sale del arma que
-// cayó; la práctica lo empuja por encima de la vida de la horda.
-const DANO_BASE = 1200;
+// Se empieza pegando 12 para que el primer millón se sienta. Todo crece por multiplicación: el poder
+// sale del arma que cayó; la práctica y el nivel lo empujan por encima de la vida de la horda.
+const DANO_BASE = 12;
 export const poderDeOla = (ola: number) => 1.56 ** (ola - 1);
 export const porPractica = (nivel: number) => 1.14 ** (nivel - 1);
-export const vidaBicho = (ola: number) => 2000 * 1.77 ** (ola - 1);
-export const danoBicho = (ola: number) => 680 * 1.345 ** (ola - 1);
+/** Lo que suma cada nivel a la vida y a todo el daño. Se sube derrotando bichos. */
+export const porNivel = (nivel: number) => 1.04 ** (nivel - 1);
+export const xpNivel = (nivel: number) => 2 + nivel * 3;
+export const vidaBicho = (ola: number) => 20 * 1.88 ** (ola - 1);
+export const danoBicho = (ola: number) => 6.8 * 1.43 ** (ola - 1);
 export const recargaEsquive = (nivel: number) => ESQUIVE.recarga * Math.max(0.4, 0.95 ** (nivel - 1));
 export const xpPara = (oficio: Oficio, nivel: number) =>
 	oficio === 'esquive' ? 5 + nivel * 2 : oficio === 'aguante' ? Math.round(4 * 1.45 ** (nivel - 1)) : 14 + nivel * 7;
 /** La vida sube con el aguante y, para que lo profundo sea jugable, también con la ola. */
-export const vidaMaxima = (h: Pick<Heroe, 'personaje' | 'practica'>, ola: number) =>
-	Math.round(10000 * PERSONAJES[h.personaje].vida * 1.16 ** (Math.max(1, ola) - 1) * 1.14 ** (h.practica.aguante.nivel - 1));
+export const vidaMaxima = (h: Pick<Heroe, 'personaje' | 'practica' | 'nivel'>, ola: number) =>
+	Math.round(100 * PERSONAJES[h.personaje].vida * porNivel(h.nivel) * 1.16 ** (Math.max(1, ola) - 1) * 1.14 ** (h.practica.aguante.nivel - 1));
 
 /** mulberry32: azar repetible guardado en la propia partida. */
 function azar(p: { azar: number }): number {
@@ -307,7 +314,7 @@ export function nuevoHeroe(personaje: Personaje, marcas: Heroe['marcas'] = {}): 
 		hechizos: [{ ...f.hechizo }, null, null, null], recargas: [0, 0, 0, 0],
 		piezas: [f.hechizo.e, f.hechizo.f, f.hechizo.x],
 		cadencia: 0, tajo: 0, mano: 1, esquive: 0, esquiveDir: 0, recargaEsquive: 0, invulnerable: 0,
-		burlados: [], burlas: 0, impulso: 0, combo: 0, comboReloj: 0, carga: 0, remate: 0, arranque: 0, caido: false, socorro: 0,
+		burlados: [], burlas: 0, impulso: 0, combo: 0, comboReloj: 0, carga: 0, remate: 0, arranque: 0, caido: false, socorro: 0, nivel: 1, xp: 0,
 		practica: Object.fromEntries(OFICIOS.map((o) => [o, { nivel: 1, xp: 0 }])) as Heroe['practica'],
 		marcas
 	};
@@ -347,6 +354,20 @@ function practicar(p: Partida, i: number, oficio: Oficio, xp: number) {
 		if (oficio === 'aguante') crecerVida(p, h);
 		p.eventos.push({ tipo: 'nivel', h: i, oficio, nivel: pr.nivel, x: h.x, y: h.y });
 	}
+}
+/** Derrotar bichos sube el nivel de todos los que siguen en pie. */
+function experiencia(p: Partida, cuanta: number) {
+	p.heroes.forEach((h, i) => {
+		if (h.caido) return;
+		h.xp += cuanta;
+		while (h.xp >= xpNivel(h.nivel)) {
+			h.xp -= xpNivel(h.nivel);
+			h.nivel++;
+			crecerVida(p, h);
+			curar(p, h, h.vidaMax * 0.1);
+			p.eventos.push({ tipo: 'sube', h: i, nivel: h.nivel, x: h.x, y: h.y });
+		}
+	});
 }
 function crecerVida(p: Partida, h: Heroe) {
 	const antes = h.vidaMax;
@@ -401,7 +422,7 @@ function golpear(p: Partida, i: number, b: Bicho, g: Impacto): boolean {
 		return false;
 	}
 	const critico = azar(p) < (g.critico ?? 0);
-	const dano = Math.round(g.dano * (0.88 + azar(p) * 0.24) * (critico ? 3 : 1));
+	const dano = Math.max(1, Math.round(g.dano * (0.88 + azar(p) * 0.24) * (critico ? 3 : 1)));
 	b.vida -= dano;
 	b.destello = 0.1;
 	const f = (g.empuje * (critico ? 1.5 : 1)) / r.peso;
@@ -428,6 +449,7 @@ function golpear(p: Partida, i: number, b: Bicho, g: Impacto): boolean {
 function morir(p: Partida, b: Bicho, h: Heroe | null) {
 	p.bajas++;
 	p.eventos.push({ tipo: 'muerte', x: b.x, y: b.y, especie: b.especie });
+	experiencia(p, RASGOS[b.especie].jefe ? 30 : Math.max(1, Math.round(RASGOS[b.especie].vida)));
 	if (b.especie === 'hinchado') reventar(p, b, 0.45);
 	if (RASGOS[b.especie].jefe) {
 		p.jefes++;
@@ -470,7 +492,7 @@ function dar(p: Partida, i: number, clase: ClaseGolpe, fuerza = 1) {
 	if (g.arranque) h.arranque = g.arranque;
 	p.eventos.push({ tipo: 'tajo', h: i, dir: h.mira, arma: a.tipo, golpe: clase, mano: h.mano, x: h.x, y: h.y });
 	const eco = azar(p) < extra(a, 'eco') / 100 ? 2 : 1;
-	const dano = DANO_BASE * a.poder * (1 + extra(a, 'filo') / 100) * g.dano * fuerza * porPractica(h.practica[a.tipo].nivel) * (h.impulso > 0 ? 2 : 1) * eco;
+	const dano = DANO_BASE * a.poder * (1 + extra(a, 'filo') / 100) * g.dano * fuerza * porPractica(h.practica[a.tipo].nivel) * porNivel(h.nivel) * (h.impulso > 0 ? 2 : 1) * eco;
 	const largo = largoDe(a);
 	if (g.forma === 'bala') {
 		const n = g.balas ?? 1;
@@ -543,7 +565,7 @@ function tocarConHechizo(p: Partida, i: number, b: Bicho, s: Hechizo, dano: numb
 	}
 }
 export function danoHechizo(h: Heroe, s: Hechizo) {
-	return DANO_BASE * h.arma.poder * ARMAS[h.arma.tipo].magia * FORMAS[s.f].dano * porPractica(h.practica[s.e].nivel);
+	return DANO_BASE * h.arma.poder * ARMAS[h.arma.tipo].magia * FORMAS[s.f].dano * porPractica(h.practica[s.e].nivel) * porNivel(h.nivel);
 }
 function lanzar(p: Partida, i: number, hueco: number) {
 	const h = p.heroes[i];
@@ -689,7 +711,7 @@ function moverBicho(p: Partida, b: Bicho, dt: number) {
 		const antes = Math.ceil(b.ardor * 2);
 		b.ardor -= dt;
 		if (Math.ceil(b.ardor * 2) !== antes && b.fase !== 'nace') {
-			const dano = Math.round(b.ardorDano);
+			const dano = Math.max(1, Math.round(b.ardorDano));
 			b.vida -= dano;
 			p.eventos.push({ tipo: 'golpe', x: b.x, y: b.y, dano, critico: false, e: 'fuego', impacto: 0, arma: null });
 			if (b.vida <= 0) { morir(p, b, null); return; }
