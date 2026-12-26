@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { PERSONAJES } from '../nucleo/datos';
+	import { LOGROS } from '../juego/guardado';
 	import Clave from './Clave.svelte';
 	import Figura from './Figura.svelte';
 	import type { Juego } from './juego.svelte';
@@ -22,8 +23,10 @@
 		{:else if r}
 			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Hasta aquí llega la demo' : r.titulo}</h2>
 			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo, con todas las razas y sin final.' : r.texto}</p>
-			{#if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
+			{#if r.reto}<p>Fue el reto de hoy: no gasta ni alimenta tu «???». <button class="simple" onclick={() => juego.compartirReto()}>{juego.copiado ? 'Copiado' : 'Compartir'}</button></p>
+			{:else if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
 			{#if r.record && juego.modo === 'fin'}<p class="oro">Es tu mejor ola.</p>{/if}
+			{#each r.logros as k (k)}<p class="oro">Logro: {LOGROS[k].nombre}. <span class="nota">{LOGROS[k].nota}</span></p>{/each}
 			{#each r.abiertos as p (p)}
 				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>
 			{/each}

@@ -1,5 +1,5 @@
 // Todo queda en el dispositivo. Si el navegador no deja guardar, se juega igual.
-import { NOMBRES_PERSONAJE, type NombreReaccion, type Personaje } from '../nucleo/datos';
+import { NOMBRES_PERSONAJE, TIPOS_ARMA, type NombreReaccion, type Personaje } from '../nucleo/datos';
 import { nuevaPartida, nuevoHeroe, OFICIOS, puntosDe, vidaMaxima, type Heroe, type Marcas, type Oficio, type Partida } from '../nucleo/simulacion';
 
 const CLAVE = 'noctara.v1';
@@ -36,9 +36,12 @@ export interface Guardado {
 	pendiente: Partida | null;
 	/** Reacciones descubiertas: el grimorio no se olvida al morir. */
 	reacciones: NombreReaccion[];
+	/** Mejor ola del reto de cada día; solo se guarda el último. */
+	reto: { fecha: string; ola: number } | null;
+	logros: string[];
 	licencia: string | null;
 }
-const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], licencia: null };
+const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], licencia: null };
 
 /** Hasta la 0.9 eran personajes con nombre propio; cada uno pasó a ser la raza con su misma arma. */
 const RAZA_DE: Record<string, Personaje> = { brasa: 'humano', mole: 'brotal', bruja: 'elfo', zorro: 'nacaro' };
@@ -88,7 +91,7 @@ export function alDia(p: Partida): Partida {
 		...nuevaPartida(), ...p, freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e, olaMax: p.olaMax ?? p.ola,
 		botin: p.botin.map((b) => ({ ...b, prenda: b.prenda ?? null })),
 		marcas: p.marcas.map((m) => ({ ...m, dano: m.dano * e })),
-		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0, aura: b.aura ?? null, auraReloj: b.auraReloj ?? 0 })),
+		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0, aura: b.aura ?? null, auraReloj: b.auraReloj ?? 0, elite: b.elite ?? [] })),
 		balas: p.balas.map((b) => ({ ...b, dano: b.dano * e, golpe: b.golpe ?? null }))
 	};
 }
@@ -107,3 +110,27 @@ export function porAbrir(g: Guardado, p: Partida, h: Heroe): Personaje[] {
 	const cumple: Record<Personaje, boolean> = { humano: true, brotal: p.jefes > 0, elfo: h.piezas.length >= 8, nacaro: h.burlas >= 15 };
 	return NOMBRES_PERSONAJE.filter((x) => cumple[x] && !g.abiertos.includes(x));
 }
+
+/** El reto de un día: misma semilla, raza y arma para todo el mundo, y sin «???». */
+export function retoDe(fecha: string) {
+	let n = 2166136261;
+	for (const c of fecha) n = Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0;
+	return { semilla: n || 1, raza: NOMBRES_PERSONAJE[n % NOMBRES_PERSONAJE.length], arma: TIPOS_ARMA[(n >>> 8) % TIPOS_ARMA.length] };
+}
+export const hoy = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Locuras, no paciencia. Se revisan al terminar cada vida. */
+export const LOGROS: Record<string, { nombre: string; nota: string; cumple: (p: Partida, h: Heroe, g: Guardado) => boolean }> = {
+	regalada: { nombre: 'A caballo regalado', nota: 'Llegar a la ola 10 con el arma del principio.', cumple: (p, h) => p.olaMax >= 10 && /Regalad/.test(h.arma.nombre) },
+	intocable: { nombre: 'Ni me despeinaste', nota: 'Atravesar 60 ataques en una vida.', cumple: (_, h) => h.burlas >= 60 },
+	millon: { nombre: 'Se me fue la mano', nota: 'Pegar un millón de un solo golpe.', cumple: (p) => p.mayorGolpe >= 1e6 },
+	pacifico: { nombre: 'Objetor de conciencia', nota: 'Pasar la ola 5 sin lanzar un hechizo.', cumple: (p, h) => p.olaMax > 5 && !['fuego', 'hielo', 'rayo', 'sombra', 'luz', 'agua', 'viento', 'piedra', 'niebla'].some((e) => h.practica[e as 'fuego']) },
+	sabio: { nombre: 'Químico de garaje', nota: 'Descubrir las quince reacciones.', cumple: (_p, _h, g) => g.reacciones.length >= 15 },
+	saco: { nombre: 'Saco de papas', nota: 'Aguantar 120 golpes en una vida.', cumple: (_, h) => h.practica.aguante >= 120 },
+	joyero: { nombre: 'De punta en blanco', nota: 'Llevar armadura, anillo y collar épicos o mejores.', cumple: (_, h) => Object.values(h.equipo).every((x) => x && x.rareza >= 3) },
+	terco: { nombre: 'Terco de profesión', nota: 'Mejorar un arma diez veces.', cumple: (_, h) => (h.arma.mejoras ?? 0) >= 10 },
+	monte: { nombre: 'Vine por la madera', nota: 'Sumar 100 de Recolección en una vida.', cumple: (_, h) => h.practica.recoleccion >= 100 },
+	jefes: { nombre: 'Los tres del cuento', nota: 'Vencer a los tres jefes en una vida.', cumple: (p) => p.jefes >= 3 },
+	hondo: { nombre: 'Aquí ya no hay mapa', nota: 'Llegar a la ola 30.', cumple: (p) => p.olaMax >= 30 },
+	rico: { nombre: 'Colchón con monedas', nota: 'Tener 3000 de oro a la vez.', cumple: (_, h) => h.oro >= 3000 }
+};

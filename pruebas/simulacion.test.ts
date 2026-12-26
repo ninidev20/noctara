@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { alDia } from '../src/juego/guardado';
+import { alDia, retoDe } from '../src/juego/guardado';
 import { bot } from '../src/nucleo/bot';
 import { EFECTOS, FORMAS, REACCIONES, type Hechizo, NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
 import {
-	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, recargaHechizo, OFICIOS, puntosDe, salidas, type Heroe,
+	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, vidaMaxima, recargaHechizo, OFICIOS, puntosDe, salidas, type Heroe,
 	type Bicho, type Entrada, type Evento, type Partida
 } from '../src/nucleo/simulacion';
 
@@ -305,6 +305,45 @@ describe('magia', () => {
 		obedecer(p, 0, { camino: 'fuego', cual: 'furia' });
 		obedecer(p, 0, { camino: 'fuego', cual: 'eco' });
 		expect(h.caminos.fuego).toBe('furia');
+	});
+});
+
+describe('horda y caminos', () => {
+	test('salen élites, y el dividido deja dos más', () => {
+		const p = nuevaPartida(4);
+		p.ola = 9; p.heroes[0].practica.aguante = 1e7; p.heroes[0].vida = p.heroes[0].vidaMax = 1e12;
+		let hubo = false;
+		for (let i = 0; i < 60 * 40 && !hubo; i++) { paso(p, [QUIETO]); hubo = p.bichos.some((b) => b.elite.length > 0); }
+		expect(hubo).toBe(true);
+		const d = duelo('murmullo', 15, 0, { elite: ['dividido'], vida: 1 });
+		paso(d.p, [{ ...QUIETO, mira: 0, atacar: true }]);
+		expect(d.p.bichos.length).toBe(2);
+	});
+	test('tras el jefe hay dos puertas; cruzar una da y cobra hasta el siguiente jefe', () => {
+		const p = nuevaPartida(5), h = p.heroes[0];
+		p.ola = p.olaMax = 5; p.descanso = 3;
+		paso(p, [QUIETO]);
+		expect(p.puertas.length).toBe(2);
+		p.puertas[0].pacto = 'cristal';
+		Object.assign(h, { x: p.puertas[0].x, y: p.puertas[0].y });
+		paso(p, [{ ...QUIETO, tomar: true }]);
+		expect(p.pacto).toEqual({ cual: 'cristal', hasta: 10 });
+		expect(h.vidaMax).toBeLessThan(vidaMaxima(h, 5));
+		expect(p.puertas.length + +!!p.portal).toBe(0);
+	});
+	test('los tres encuentros se pueden usar', () => {
+		for (const clase of ['cofre', 'altar', 'mercader'] as const) {
+			const p = nuevaPartida(2), h = p.heroes[0];
+			p.ola = p.olaMax = 6; p.descanso = 99; h.oro = 999;
+			p.encuentro = { clase, x: 10, y: 0 };
+			paso(p, [{ ...QUIETO, tomar: true }]);
+			expect(p.encuentro).toBeNull();
+			expect(p.eventos.some((e) => e.tipo === 'encuentro')).toBe(true);
+		}
+	});
+	test('el reto del día es igual para todos y cambia con la fecha', () => {
+		expect(retoDe('2026-12-25')).toEqual(retoDe('2026-12-25'));
+		expect(retoDe('2026-12-25').semilla).not.toBe(retoDe('2026-12-26').semilla);
 	});
 });
 

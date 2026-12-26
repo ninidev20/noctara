@@ -1,9 +1,10 @@
 // Dibuja una partida en un lienzo de baja resolución que el CSS agranda con píxeles nítidos.
-import { ARMAS, ELEMENTOS, GOLPES, MATERIALES, REACCIONES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
+import { mezclar } from './pincel';
+import { ARMAS, ELEMENTOS, ELITES, GOLPES, PACTOS, MATERIALES, REACCIONES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import { armado, CARGA, DURA_TAJO, largoDe, LARGO_HAZ, nombreOficio, type Bicho, type Campo, type Heroe, type Partida } from '../nucleo/simulacion';
 import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
-import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ruido, veta } from './objetos';
+import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, encuentro, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ruido, veta } from './objetos';
 import { lienzo, numero } from './sprites';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Vuela hacia el héroe. */ iman?: boolean }
@@ -53,6 +54,7 @@ export class Escena {
 	private zona = 0;
 	/** Para que dos letreros seguidos no se encimen. */
 	private letrero = 0;
+	private viento = { dir: 0, vida: 0 };
 	private heroeEn = { x: 0, y: 0 };
 	/** Héroe que sigue la cámara. */
 	yo = 0;
@@ -199,6 +201,9 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 				}
 				case 'pica': this.explotar(e.x, e.y - 4, 7, { madera: '#c98d78', piedra: '#cfc8d6', hierba: '#a9dc8a' }[e.clase], 90); sacudir(1); break;
 				case 'material': if (e.h === this.yo) this.volar(e.x, e.y, Math.min(4, e.n + 1), MATERIALES[e.material].color); break;
+				case 'pacto': this.explotar(p.heroes[0].x, p.heroes[0].y - 10, 60, PACTOS[e.cual].color, 160); sacudir(4); break;
+				case 'encuentro': this.explotar(e.x, e.y - 8, 40, e.bien ? '#ffd34d' : '#8f97a8', 150); sacudir(3); break;
+				case 'rafaga': this.viento = { dir: e.dir, vida: 0.9 }; break;
 				case 'portal': this.explotar(e.x, e.y - 14, 60, '#c79af0', 130); this.ondas.push({ x: e.x, y: e.y - 10, r: 44, vida: 0.3, color: '#c79af0', claro: '#ffffff' }); break;
 				case 'llega': this.limpiar(); break;
 				case 'hecho': this.explotar(p.heroes[e.h].x, p.heroes[e.h].y - 10, 30, RAREZAS[e.rareza].color, 140); break;
@@ -294,6 +299,15 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			const t = (p.tiempo * 0.7 + v.id * 0.37) % 1;
 			if (t < 0.3) { const n = t < 0.15 ? 3 : 2; ctx.fillStyle = '#fffbe8'; ctx.fillRect(px(x + 4 - n), px(y - h * 0.7), n * 2, 1); ctx.fillRect(px(x + 3.5), px(y - h * 0.7 - n + 0.5), 1, n * 2); }
 		} });
+		for (const q of p.puertas) cosas.push({ y: q.y, pinta: () => this.portal(q.x - cx, q.y - cy, p.tiempo, PACTOS[q.pacto].color) });
+		if (p.encuentro) { const q = p.encuentro; cosas.push({ y: q.y, pinta: () => {
+			const img = encuentro(q.clase), w = img.width / FINO, h = img.height / FINO, x = q.x - cx, y = q.y - cy;
+			this.pie(x, y, w * 0.42, 3);
+			ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
+			this.ctx.fillStyle = '#ffd34d';
+			ctx.fillRect(px(x - 1), px(y - h - 9 + Math.sin(p.tiempo * 5) * 1.5), 2, 5);
+			ctx.fillRect(px(x - 1), px(y - h - 2.5 + Math.sin(p.tiempo * 5) * 1.5), 2, 2);
+		} }); }
 		if (p.portal) cosas.push({ y: p.portal.y, pinta: () => this.portal(p.portal!.x - cx, p.portal!.y - cy, p.tiempo) });
 		if (p.lugar === 'pueblo') this.pueblo(p, cosas, cx, cy);
 		cosas.sort((a, b) => a.y - b.y).forEach((c) => c.pinta());
@@ -359,6 +373,13 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const otro = p.heroes[1 - this.yo];
 		if (otro) this.flecha(otro.x - cx, otro.y - 8 - cy, otro.caido ? '#ff6a55' : '#8fd68a');
 
+		if ((this.viento.vida -= dt) > 0) {
+			ctx.fillStyle = 'rgba(240,248,255,.5)';
+			for (let k = 0; k < 26; k++) {
+				const q = (ruido(k, 1) + this.viento.vida * 1.6) % 1, a = this.viento.dir, x0 = ruido(k, 2) * ancho, y0 = ruido(k, 3) * alto;
+				for (let j = 0; j < 12; j++) ctx.fillRect(px(x0 + Math.cos(a) * ((0.5 - q) * 260 + j * 2)), px(y0 + Math.sin(a) * ((0.5 - q) * 260 + j * 2)), 2, 1);
+			}
+		}
 		this.cifras = this.cifras.filter((c) => {
 			c.vida -= dt;
 			c.y -= dt * 26;
@@ -395,10 +416,20 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const brinco = anda && ['murmullo', 'escupidor', 'saltarin', 'hinchado'].includes(b.especie) ? Math.abs(Math.sin(p.tiempo * 8 + b.id)) * 3 : 0;
 		if (b.especie === 'sombra' && b.fase === 'camina') ctx.globalAlpha = 0.72;
 		if (b.especie === 'escudero' && !quieto) this.guardia(x, y, r, b.dir);
+		if (b.elite.length) {
+			// Aro y destellos con el color de cada rasgo: se sabe qué trae antes de pegarle.
+			b.elite.forEach((e, k) => {
+				const c = ELITES[e].color;
+				this.disco(x, y, r + 7 - k * 3, c, 0.34, 0.42);
+				ctx.fillStyle = c;
+				for (let j = 0; j < 4; j++) { const q = (p.tiempo * 0.9 + j / 4 + k * 0.12) % 1, a = j * 1.57 + k; ctx.fillRect(px(x + Math.cos(a) * (r + 3)), px(y - q * 22), 1.5, 2.5 * (1 - q) + 0.5); }
+			});
+		}
 		// Volando por un golpe se estira; recién golpeado, tirita.
 		const vuela = Math.min(1, Math.hypot(b.ex, b.ey) / 260), tirita = quieto && b.aturdido < 0.6 ? Math.sin(p.tiempo * 70) * 1.5 : 0;
 		const respira = jefe && !quieto ? Math.sin(p.tiempo * 3.2) * 0.02 : 0;
-		this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, (hincha || 2 - aplasta) + vuela * 0.25 - respira, aplasta - vuela * 0.18 + respira, cx, cy);
+		const talla = b.elite.includes('gigante') ? 1.5 : b.elite.length ? 1.15 : 1;
+		this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, ((hincha || 2 - aplasta) + vuela * 0.25 - respira) * talla, (aplasta - vuela * 0.18 + respira) * talla, cx, cy);
 		ctx.globalAlpha = 1;
 		const alto = altura - 4 + salto + vuelo;
 		if (b.lento > 0) { ctx.fillStyle = ELEMENTOS.hielo.color; ctx.fillRect(px(x - r), px(y), r * 2, 1); }
@@ -407,11 +438,11 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		if (b.aura && b.auraReloj > 0) { ctx.fillStyle = '#3d1033'; ctx.fillRect(px(x - 2.5), px(y - alto - 5.5), 5, 5); ctx.fillStyle = ELEMENTOS[b.aura].color; ctx.fillRect(px(x - 1.5), px(y - alto - 4.5), 3, 3); }
 		if (quieto) { ctx.fillStyle = '#ffe14d'; for (let k = 0; k < 3; k++) { const a = p.tiempo * 7 + k * 2.1; ctx.fillRect(px(x + Math.cos(a) * 7), px(y - alto - 2 + Math.sin(a) * 2), 2, 2); } }
 		if (b.especie === 'llamador' && b.fase === 'avisa') this.anillo(x, y - 6, 8 + (1 - b.reloj) * 16, '#d8f26b', 0.8);
-		if (b.especie === 'mole' && b.vida < b.vidaMax) {
+		if ((b.especie === 'mole' || b.elite.length) && b.vida < b.vidaMax) {
 			ctx.fillStyle = '#10191f';
-			ctx.fillRect(px(x - 11), px(y - 32), 22, 4);
+			ctx.fillRect(px(x - 11), px(y - alto - 9), 22, 4);
 			ctx.fillStyle = '#ff7a4a';
-			ctx.fillRect(px(x - 10), px(y - 31), Math.ceil(20 * (b.vida / b.vidaMax)), 2);
+			ctx.fillRect(px(x - 10), px(y - alto - 8), Math.ceil(20 * (b.vida / b.vidaMax)), 2);
 		}
 	}
 	/** Marca en el suelo el lado que tapa la hoja del escudero. */
@@ -449,12 +480,12 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			this.ctx.globalAlpha = 1;
 		}
 	}
-	private portal(x: number, y: number, t: number) {
+	private portal(x: number, y: number, t: number, color?: string) {
 		const img = arcoPortal(), w = img.width / FINO, h = img.height / FINO;
 		this.pie(x, y, 17, 4);
-		for (let k = 0; k < 5; k++) this.disco(x + Math.cos(t * 2 + k) * k * 0.5, y - 17 + Math.sin(t * 2.4 + k) * k * 0.5, 11 - k * 2, ['#4b2a78', '#6f42ab', '#9a68d6', '#c79af0', '#f0dcff'][k], 1, 1.35);
+		for (let k = 0; k < 5; k++) this.disco(x + Math.cos(t * 2 + k) * k * 0.5, y - 17 + Math.sin(t * 2.4 + k) * k * 0.5, 11 - k * 2, color ? [mezclar(color, '#1b1030', 0.7), mezclar(color, '#1b1030', 0.4), color, mezclar(color, '#ffffff', 0.4), '#ffffff'][k] : ['#4b2a78', '#6f42ab', '#9a68d6', '#c79af0', '#f0dcff'][k], 1, 1.35);
 		this.ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
-		this.ctx.fillStyle = '#e8c9ff';
+		this.ctx.fillStyle = color ?? '#e8c9ff';
 		for (let k = 0; k < 8; k++) { const q = (t * 0.5 + k / 8) % 1, a = k * 2.4; this.ctx.fillRect(px(x + Math.cos(a) * 20 * (1 - q)), px(y - 17 + Math.sin(a) * 24 * (1 - q)), 1.5, 1.5); }
 	}
 	/** Los puestos, quien atiende cada uno y la fogata del centro. */

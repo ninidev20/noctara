@@ -107,6 +107,9 @@ export function sonar(eventos: Evento[], yo: number) {
 		else if (k === 'pica') nota(520, 210, 0.07, 0.06);
 		else if (k === 'material') nota(780, 1180, 0.06, 0.02, 'sine');
 		else if (k === 'hecho') { nota(1500, 900, 0.08, 0.05); acorde([36, 43, 48], 0.08, 0.05); }
+		else if (k === 'pacto') { nota(90, 45, 0.9, 0.1, 'sawtooth'); acorde([33, 40, 45], 0.12, 0.05); }
+		else if (k === 'encuentro') acorde([38, 45, 44], 0.1, 0.05);
+		else if (k === 'rafaga') nota(300, 900, 0.8, 0.03, 'sine');
 		else if (k === 'portal') { nota(120, 480, 0.9, 0.05, 'sine'); acorde([40, 47, 52], 0.12, 0.04); }
 		else if (k === 'llega') acorde([31, 36, 40, 43], 0.12, 0.045);
 		else if (e.tipo === 'cae') { if (e.rareza >= 2) acorde([36, 43, 48, 52, 55].slice(0, e.rareza + 1), 0.08, 0.06); }

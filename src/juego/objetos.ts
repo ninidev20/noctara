@@ -164,6 +164,22 @@ export const puesto = (k: 'forja' | 'telar' | 'joyas' | 'mercado') => guardar(`p
 	}
 	return p;
 });
+export const encuentro = (k: 'cofre' | 'altar' | 'mercader') => guardar(`enc-${k}`, () => {
+	const p = new Pincel(48, 46);
+	if (k === 'cofre') {
+		cajon(p, 7, 24, 34, 18).pinta(plano([[7, 24], [10, 12], [38, 12], [41, 24]], 4), R.cuero, { luz: 0.1 });
+		for (const x of [12, 33]) cajon(p, x, 12, 4, 30, R.oro);
+		p.pinta(plano([[20, 20], [28, 20], [28, 30], [24, 33], [20, 30]], 2), R.oro).punto(23, 24, '#3d1033', 2, 4);
+		return p.punto(14, 18, '#ff6a55', 3, 2).punto(31, 18, '#ff6a55', 3, 2);
+	}
+	if (k === 'altar') {
+		p.pinta(plano([[6, 44], [10, 34], [38, 34], [42, 44]], 3), R.violeta).pinta(plano([[15, 34], [17, 20], [31, 20], [33, 34]], 3), R.violeta, { luz: -0.1 }).pinta(plano([[8, 20], [12, 13], [36, 13], [40, 20]], 3), R.violeta, { luz: 0.12 });
+		return p.pinta(elipse(24, 11, 9, 4), R.rojo).pinta(plano([[24, 0], [29, 7], [24, 12], [19, 7]], 2), R.rojo, { luz: 0.2 });
+	}
+	p.pinta(plano([[10, 44], [14, 20], [24, 8], [34, 20], [38, 44]], 5), R.violeta, { luz: -0.12 }).pinta(elipse(24, 21, 8, 7), R.cuero, { tono: 0 });
+	p.punto(20, 20, '#ffd34d', 3, 2).punto(26, 20, '#ffd34d', 3, 2).pinta(elipse(24, 36, 7, 6), R.oro);
+	return p.punto(22, 33, '#fff6dd', 2, 2);
+});
 /** Piedras del portal, sin la luz. */
 export const arcoPortal = () => guardar('portal', () => {
 	const p = new Pincel(64, 72), PIEDRA: Rampa = ['#3b3454', '#5a5478', '#7d7799', '#a19bb8', '#c3bdd2'];
