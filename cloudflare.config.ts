@@ -1,5 +1,5 @@
 // Noctara vive en ninidev20.dev/noctara (mismo esquema que Aevora y Myria). Un solo Worker sirve el
-// juego, presenta a los amigos que juegan juntos y revisa las claves de compra.
+// juego y presenta a los amigos que juegan juntos. La compra y la cuenta están en ninidev20.dev/cuenta.
 // Workers Builds: build `bun run build:cf`, deploy `bunx cf deploy`.
 import { bindings, defineConfig, exports } from 'cf/config';
 
@@ -15,11 +15,7 @@ export default defineConfig({
 		env: {
 			SALAS: bindings.durableObject({ worker: 'noctara', exportName: 'Sala' }),
 			// Totales anónimos por día. Sin id, el primer despliegue crea la base.
-			CUENTA: bindings.d1({ name: 'noctara-cuenta' }),
-			// Tienda: con POLAR_ORG y POLAR_PAGO vacíos el juego va completo y gratis. Ninguno es secreto.
-			POLAR_ORG: bindings.text(''),
-			POLAR_PAGO: bindings.text(''),
-			PRECIO: bindings.text('')
+			CUENTA: bindings.d1({ name: 'noctara-cuenta' })
 		},
 		exports: {
 			Sala: exports.durableObject({ storage: 'sqlite' })

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { ARMAS, ESQUIVES, formaDe, FORMAS_RAZA, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
-	import Clave from './Clave.svelte';
 	import { LOGROS } from '../juego/guardado';
 	import { numeroDon } from '../nucleo/simulacion';
 	import Figura from './Figura.svelte';
@@ -8,6 +7,8 @@
 	let { juego }: { juego: Juego } = $props();
 	let quien = $state<Personaje>('humano');
 	const invitado = $derived(!!juego.invitacion);
+	/** Primero los ganados. */
+	const logros = $derived(Object.entries(LOGROS).map(([k, l]) => ({ k, l, hecho: juego.guardado.logros.includes(k) })).sort((a, b) => +b.hecho - +a.hecho));
 	const cerrado = (p: Personaje) => !juego.disponible(p);
 </script>
 
@@ -34,7 +35,7 @@
 			</section>
 			<details>
 				<summary>Logros <span class="num">{juego.guardado.logros.length}/{Object.keys(LOGROS).length}</span></summary>
-				<ul>{#each Object.entries(LOGROS) as [k, l] (k)}<li class={{ hecho: juego.guardado.logros.includes(k) }}><b>{l.nombre}</b><span>{l.nota}</span></li>{/each}</ul>
+				<ul>{#each logros as { k, l, hecho } (k)}<li class={{ hecho }}><svg viewBox="0 0 12 12" aria-hidden="true"><path d={hecho ? 'M2 1h8v1h2v3h-2v1H9v1H7v2h2v2H3V9h2V7H3V6H2V5H0V2h2zM1 3v1h1V3zM10 3v1h1V3z' : 'M4 1h4v1h1v3h1v6H2V5h1V2h1zM5 3v2h2V3z'} /></svg><div><b>{l.nombre}</b><span>{l.nota}</span></div><em>{hecho ? 'Logrado' : 'Falta'}</em></li>{/each}</ul>
 			</details>
 		{/if}
 		<details>
@@ -53,9 +54,9 @@
 			<button class="simple" onclick={() => juego.volver()}>Volver</button>
 		</div>
 		{#if !juego.completa && !invitado}
-			<p class="nota">En la demo juegas a solas y como Humano, hasta la ola 10.</p>
-			<Clave {juego} />
+			<p class="nota">En la demo juegas a solas y como Humano, hasta la ola 10. <a href="/cuenta">Ya lo compré</a></p>
 		{/if}
+		{#if juego.conCuentas && !invitado}<p class="nota">{#if juego.cuenta}Se guarda en la cuenta de {juego.cuenta.nombre}. <a href="/cuenta">Ver tu biblioteca</a>{:else}<a href="/cuenta">Guarda tu partida y tus logros en una cuenta</a>{/if}</p>{/if}
 		{#if juego.guardado.mejorOla}<p class="nota">Tu mejor ola: {juego.guardado.mejorOla}</p>{/if}
 	</div>
 </div>
@@ -74,9 +75,15 @@
 	.don { color: var(--oro); }
 	.reto { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 12px 14px; background: #12262b; }
 	.reto > div:first-child { display: grid; gap: 4px; flex: 1 1 260px; }
-	ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 6px; }
-	li { display: grid; gap: 2px; padding: 8px 10px; background: #12262b; color: #a9bdb8; }
-	li b { font-size: 18px; } .hecho { color: var(--oro); } .hecho span { color: var(--hueso); }
+	ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 6px; }
+	li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; background: #16282d; color: #9db1ac; border: 2px dashed #35525a; }
+	li div { display: grid; gap: 2px; }
+	li b { font-size: 18px; }
+	li svg { width: 30px; height: 30px; fill: #5d7a80; fill-rule: evenodd; shape-rendering: crispEdges; }
+	li em { font: 600 14px/1 Figtree, system-ui, sans-serif; color: #9db1ac; }
+	.hecho { background: #4a3a1c; border: 2px solid var(--oro); color: var(--hueso); }
+	.hecho b, .hecho em { color: var(--oro); }
+	.hecho svg { fill: var(--oro); }
 	summary { cursor: pointer; min-height: 32px; }
 	details p { font-size: 16px; max-width: 62ch; }
 	@media (max-width: 720px) {

@@ -9,62 +9,64 @@
 	const NAMES = { precio: 'Pricing', reembolsos: 'Refunds', terminos: 'Terms', privacidad: 'Privacy' };
 	const ES: Record<typeof pagina, Texto> = {
 		precio: { titulo: 'Un pago y es tuyo', partes: [
-			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tus marcas se guardan en tu navegador y siguen ahí si compras.']],
+			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tu partida se guarda, y si compras sigues desde ahí.']],
 			['Juego completo: 4.99 USD', ['Un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
-			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. Al pagar recibes una clave por correo; la escribes en el juego y se abre completo.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
+			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. La compra queda en tu cuenta NiniDev20, que se abre con la huella, la cara o el PIN de tu aparato. Al volver de pagar, el juego ya está completo.', 'También recibes una clave por correo, como respaldo. Sirve para llevar la compra a otra cuenta si pierdes la tuya.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
 			['Hoy', ['La venta todavía no está abierta. Mientras el juego está en pruebas, se juega completo y gratis.']]
 		] },
 		reembolsos: { titulo: 'Reembolsos', partes: [
 			['Tienes 14 días', ['Si Noctara no te gustó, te devolvemos todo lo que pagaste durante los 14 días siguientes a la compra. No tienes que explicar por qué.', `Escribe a ${CORREO} con el correo que usaste al pagar, o responde al recibo.`]],
-			['Qué pasa después', ['El dinero vuelve al mismo medio de pago. El tiempo que tarda en verse depende de tu banco.', 'La clave deja de funcionar y puedes seguir con la demo.']],
+			['Qué pasa después', ['El dinero vuelve al mismo medio de pago. El tiempo que tarda en verse depende de tu banco.', 'El juego completo se cierra en tu cuenta y puedes seguir con la demo.']],
 			['Después de 14 días', ['Si el juego no te funciona por un fallo nuestro, escríbenos igual. Los derechos que te dé la ley de tu país se mantienen siempre.']]
 		] },
 		terminos: { titulo: 'Términos', partes: [
 			['Quién vende', [`Noctara es un juego de Ricardo Sanjur, desarrollador individual en Panamá, publicado con el nombre NiniDev20. Contacto: ${CORREO}.`, 'El cobro lo hace una empresa de pagos que actúa como vendedor registrado: ella cobra, calcula los impuestos y emite el recibo. Su nombre aparece al pagar.']],
-			['Qué compras', ['Acceso personal al juego completo, con una clave que puedes usar en tus propios equipos. No la revendas ni la publiques.', 'El código de Noctara es abierto, bajo la licencia AGPL-3.0-or-later. Comprar no te quita ninguno de los derechos que da esa licencia.']],
+			['Qué compras', ['Acceso personal al juego completo, en tu cuenta y desde cualquiera de tus equipos. Una compra vive en una sola cuenta: si compartes tu clave, quien la use se queda con el juego.', 'El código de Noctara es abierto, bajo la licencia AGPL-3.0-or-later. Comprar no te quita ninguno de los derechos que da esa licencia.']],
 			['Edad', ['Noctara es para público general y no está dirigido a niños. Para comprar debes ser mayor de edad donde vives, o que compre tu madre, tu padre o tu tutor.']],
 			['Cómo jugar en paz', ['No uses el servicio para atacarlo, saturarlo o molestar a otras personas. Podemos bloquear a quien lo haga.']],
-			['Lo que puede cambiar', ['El juego sigue en desarrollo: habrá ajustes, y puede fallar o estar fuera de línea algún rato.', 'Tu progreso vive en tu navegador. Si borras sus datos, se pierde y no podemos recuperarlo.', 'Si cambiamos estos términos, cambiará la fecha de arriba. Los cambios no te quitan lo que ya compraste.']],
+			['Lo que puede cambiar', ['El juego sigue en desarrollo: habrá ajustes, y puede fallar o estar fuera de línea algún rato.', 'Sin cuenta, tu progreso vive solo en tu navegador: si borras sus datos, se pierde y no podemos recuperarlo.', 'Si cambiamos estos términos, cambiará la fecha de arriba. Los cambios no te quitan lo que ya compraste.']],
 			['Responsabilidad', ['Hasta donde la ley lo permita, nuestra responsabilidad se limita a lo que pagaste por el juego. Se aplica la ley de Panamá, sin quitarte la protección que te dé la de tu país.', 'Los reembolsos están en su propia página.']]
 		] },
 		privacidad: { titulo: 'Privacidad', partes: [
-			['Lo corto', ['No hay cuentas de usuario, anuncios ni rastreo. No vendemos datos. Contamos totales anónimos, y puedes salirte.']],
-			['Lo que contamos', ['Cuántos navegadores llegan a cada paso: abrir el juego, volver otro día, empezar, pasar ciertas olas, jugar con un amigo, tocar «Comprar» o usar una clave. También en qué olas terminan las partidas, y si fue en teléfono o en computadora.', 'Son sumas por día. No guardamos tu dirección IP, tu país ni un número que te identifique, y no usamos cookies. Para no contarte dos veces, tu propio navegador recuerda qué pasos ya sumó.', 'Para salirte, elige «No contarme» en Ajustes. Si tu navegador pide que no te rastreen, no te contamos.']],
-			['Lo que se queda en tu equipo', ['Tu partida, tus marcas, tus ajustes y tu clave se guardan en el almacenamiento de tu navegador. Se borran cuando borras los datos del sitio.']],
+			['Lo corto', ['La cuenta es opcional para jugar y necesaria solo para comprar. No hay anuncios ni rastreo. No vendemos datos. Contamos totales anónimos, y puedes salirte.']],
+			['Lo que contamos', ['Cuántos navegadores llegan a cada paso: abrir el juego, volver otro día, empezar, pasar ciertas olas, jugar con un amigo, tocar «Comprar» o tener el juego comprado. También en qué olas terminan las partidas, y si fue en teléfono o en computadora.', 'Son sumas por día. No guardamos tu dirección IP, tu país ni un número que te identifique, y no usamos cookies para contar. Para no contarte dos veces, tu propio navegador recuerda qué pasos ya sumó.', 'Para salirte, elige «No contarme» en Ajustes. Si tu navegador pide que no te rastreen, no te contamos.']],
+			['Lo que se queda en tu equipo', ['Tu partida, tus marcas y tus ajustes se guardan en el almacenamiento de tu navegador. Se borran cuando borras los datos del sitio.']],
+			['Si creas una cuenta', ['Guardamos el apodo que pongas, la llave pública de tu aparato, la clave de los juegos que compres, tus partidas y tus logros. Tu huella y tu cara nunca salen de tu aparato. No pedimos correo ni contraseña.', 'Una cookie recuerda que entraste, hasta 180 días. Puedes borrar la cuenta tú mismo en ninidev20.dev/cuenta, y con ella se borra lo anterior.']],
 			['Al abrir la página', ['Cloudflare entrega el juego y Google Fonts entrega las letras. Como cualquier servidor, ambos reciben tu dirección IP y datos básicos del navegador.']],
 			['Al jugar con un amigo', ['Los dos navegadores se conectan directo entre sí, así que la dirección IP de cada uno queda visible para el otro. Invita solo a gente de confianza.', 'Nuestro servidor, en Cloudflare, los presenta y no guarda la partida.']],
-			['Al comprar', ['La empresa de pagos recibe tus datos de pago y los trata según su propia política. Nosotros no vemos tu tarjeta. Sí podemos ver tu correo, tu país y la compra, para entregarte la clave, ayudarte y llevar cuentas.', 'Al escribir tu clave, nuestro servidor la consulta con esa empresa para saber si es válida.']],
+			['Al comprar', ['La empresa de pagos recibe tus datos de pago y los trata según su propia política. Nosotros no vemos tu tarjeta. Sí podemos ver tu correo, tu país y la compra, para ayudarte y llevar cuentas.', 'Nuestro servidor consulta con esa empresa si tu compra sigue vigente.']],
 			['Menores', ['Noctara no está dirigido a menores de 13 años y no les pide datos a sabiendas.']],
 			['Tus derechos', [`Para ver, corregir o borrar lo que tengamos de ti, escribe a ${CORREO}. Si nos escribes, guardamos el mensaje mientras haga falta para responderte.`]]
 		] }
 	};
 	const EN: Record<typeof pagina, Texto> = {
 		precio: { titulo: 'Pay once, keep it', partes: [
-			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your records stay in your browser and carry over if you buy.']],
+			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your run is saved, and if you buy you continue from there.']],
 			['Full game: 4.99 USD', ['One-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
-			['Delivery', ['Noctara is a browser game for computers and phones. After paying you receive a key by email; enter it in the game to unlock the full version.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
+			['Delivery', ['Noctara is a browser game for computers and phones. The purchase stays in your NiniDev20 account, which opens with your device’s fingerprint, face or PIN. When you return from paying, the full game is ready.', 'You also receive a key by email as a backup. Use it to move the purchase to another account if you lose yours.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
 			['Today', ['Sales are not open yet. While the game is in testing, the full version is free to play.']]
 		] },
 		reembolsos: { titulo: 'Refunds', partes: [
 			['You have 14 days', ['If you did not enjoy Noctara, we refund everything you paid within 14 days of purchase. No reason needed.', `Write to ${CORREO} from the email you used to pay, or reply to your receipt.`]],
-			['What happens next', ['The money returns to the same payment method. How long it takes to appear depends on your bank.', 'The key stops working and you can keep playing the demo.']],
+			['What happens next', ['The money returns to the same payment method. How long it takes to appear depends on your bank.', 'The full game is removed from your account and you can keep playing the demo.']],
 			['After 14 days', ['If the game does not work because of a fault on our side, write to us anyway. Your rights under local law always apply.']]
 		] },
 		terminos: { titulo: 'Terms', partes: [
 			['Who sells it', [`Noctara is a game by Ricardo Sanjur, an individual developer in Panama, published under the name NiniDev20. Contact: ${CORREO}.`, 'Payments are handled by a payment company acting as merchant of record: it charges you, calculates tax and issues the receipt. Its name is shown at checkout.']],
-			['What you buy', ['Personal access to the full game, through a key you can use on your own devices. Do not resell or publish it.', 'Noctara’s code is open source under AGPL-3.0-or-later. Buying does not remove any right that license gives you.']],
+			['What you buy', ['Personal access to the full game, in your account and on any of your devices. A purchase lives in one account: if you share your key, whoever uses it keeps the game.', 'Noctara’s code is open source under AGPL-3.0-or-later. Buying does not remove any right that license gives you.']],
 			['Age', ['Noctara is made for a general audience and is not directed at children. To buy, you must be of legal age where you live, or have a parent or guardian buy it.']],
 			['Fair play', ['Do not use the service to attack it, overload it or harass others. We may block anyone who does.']],
-			['What may change', ['The game is in development: it will be adjusted, and it may fail or be offline at times.', 'Your progress lives in your browser. If you clear its data, it is lost and we cannot recover it.', 'If these terms change, the date above will change. Changes do not take away what you already bought.']],
+			['What may change', ['The game is in development: it will be adjusted, and it may fail or be offline at times.', 'Without an account, your progress lives only in your browser: if you clear its data, it is lost and we cannot recover it.', 'If these terms change, the date above will change. Changes do not take away what you already bought.']],
 			['Liability', ['As far as the law allows, our liability is limited to what you paid for the game. Panamanian law applies, without removing the protection your own country gives you.', 'Refunds have their own page.']]
 		] },
 		privacidad: { titulo: 'Privacy', partes: [
-			['In short', ['No user accounts, no ads, no tracking. We do not sell data. We count anonymous totals, and you can opt out.']],
-			['What we count', ['How many browsers reach each step: opening the game, returning another day, starting, passing certain waves, playing with a friend, pressing “Buy” or using a key. Also the waves where runs end, and whether it was a phone or a computer.', 'These are daily sums. We do not store your IP address, your country or any number that identifies you, and we use no cookies. To avoid counting you twice, your own browser remembers which steps it already added.', 'To opt out, choose “No contarme” in Ajustes (settings). If your browser asks not to be tracked, we do not count you.']],
-			['What stays on your device', ['Your run, records, settings and key are kept in your browser’s storage. They are removed when you clear the site’s data.']],
+			['In short', ['An account is optional to play and only needed to buy. No ads, no tracking. We do not sell data. We count anonymous totals, and you can opt out.']],
+			['What we count', ['How many browsers reach each step: opening the game, returning another day, starting, passing certain waves, playing with a friend, pressing “Buy” or owning the game. Also the waves where runs end, and whether it was a phone or a computer.', 'These are daily sums. We do not store your IP address, your country or any number that identifies you, and we use no cookies for counting. To avoid counting you twice, your own browser remembers which steps it already added.', 'To opt out, choose “No contarme” in Ajustes (settings). If your browser asks not to be tracked, we do not count you.']],
+			['What stays on your device', ['Your run, records and settings are kept in your browser’s storage. They are removed when you clear the site’s data.']],
+			['If you create an account', ['We store the nickname you choose, your device’s public key, the key of the games you buy, your runs and your achievements. Your fingerprint and face never leave your device. We do not ask for an email or a password.', 'A cookie remembers that you signed in, for up to 180 days. You can delete the account yourself at ninidev20.dev/cuenta, which deletes all of the above.']],
 			['When you open the page', ['Cloudflare delivers the game and Google Fonts delivers the typefaces. Like any server, both receive your IP address and basic browser details.']],
 			['When you play with a friend', ['Both browsers connect directly, so each player’s IP address is visible to the other. Only invite people you trust.', 'Our server, on Cloudflare, introduces them and does not store the match.']],
-			['When you buy', ['The payment company receives your payment details and handles them under its own policy. We never see your card. We can see your email, country and purchase, to deliver your key, help you and keep accounts.', 'When you enter your key, our server checks with that company that it is valid.']],
+			['When you buy', ['The payment company receives your payment details and handles them under its own policy. We never see your card. We can see your email, country and purchase, to help you and keep accounts.', 'Our server checks with that company that your purchase is still valid.']],
 			['Minors', ['Noctara is not directed at children under 13 and does not knowingly ask them for data.']],
 			['Your rights', [`To see, correct or delete what we hold about you, write to ${CORREO}. If you write to us, we keep the message for as long as needed to help you.`]]
 		] }

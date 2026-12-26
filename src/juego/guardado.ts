@@ -44,13 +44,15 @@ export interface Guardado {
 	logros: string[];
 	/** Venció a los tres jefes en una vida con la tercera forma: puede renacer recordándolo todo. */
 	ascenso: boolean;
-	licencia: string | null;
+	/** Cuándo cambió por última vez y cuándo se borró la memoria: así se juntan dos aparatos. */
+	tocado: number;
+	borrado: number;
 	/** Pasos que ya sumó este navegador, para no contarlo dos veces. */
 	contado: Paso[];
 	/** Primer día que abrió el juego. */
 	estreno: string | null;
 }
-const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], ascenso: false, licencia: null, contado: [], estreno: null };
+const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], ascenso: false, tocado: 0, borrado: 0, contado: [], estreno: null };
 
 /** Hasta la 0.9 eran personajes con nombre propio; cada uno pasó a ser la raza con su misma arma. */
 const RAZA_DE: Record<string, Personaje> = { brasa: 'humano', mole: 'brotal', bruja: 'elfo', zorro: 'nacaro' };
@@ -77,6 +79,38 @@ export function guardar(g: Guardado) {
 	} catch {
 		// Sin espacio o en privado: se sigue en memoria.
 	}
+}
+
+/** Junta lo guardado en dos aparatos: lo ganado se suma y la partida a medias es la más reciente. */
+export function juntar(aqui: Guardado, otro: Partial<Guardado>): Guardado {
+	const limpiar = (x: Guardado, y: Guardado): Guardado => (y.borrado > x.tocado ? { ...x, marcas: {}, mejorOla: 0, pendiente: null } : x);
+	const a0 = aqui, b0 = { ...VACIO, ...otro, ajustes: aqui.ajustes } as Guardado;
+	const a = limpiar(a0, b0), b = limpiar(b0, a0), nuevo = b.tocado > a.tocado ? b : a;
+	const unir = <T,>(x: T[], y: T[]) => [...new Set([...x, ...y])];
+	const marcas: Guardado['marcas'] = {};
+	for (const r of NOMBRES_PERSONAJE) {
+		const x = a.marcas[r] ?? {}, y = b.marcas[r] ?? {}, m: Marcas = {};
+		for (const o of OFICIOS) {
+			// Cada vida deja una marca: las que ya están en los dos lados cuentan una sola vez.
+			const sobran = [...(x[o] ?? [])];
+			const l = [...sobran, ...(y[o] ?? []).filter((v) => { const i = sobran.indexOf(v); if (i >= 0) sobran.splice(i, 1); return i < 0; })];
+			if (l.length) m[o] = l.sort((p, q) => q - p).slice(0, 60);
+		}
+		if (Object.keys(m).length) marcas[r] = m;
+	}
+	const reto = !a.reto || (b.reto && (b.reto.fecha > a.reto.fecha || (b.reto.fecha === a.reto.fecha && b.reto.ola > a.reto.ola))) ? b.reto : a.reto;
+	return {
+		...aqui, marcas, reto,
+		abiertos: NOMBRES_PERSONAJE.filter((p) => a.abiertos.includes(p) || b.abiertos.includes(p)),
+		mejorOla: Math.max(a.mejorOla, b.mejorOla),
+		guia: a.guia || b.guia,
+		pendiente: nuevo.pendiente ? alDia(nuevo.pendiente) : null,
+		reacciones: unir(a.reacciones, b.reacciones),
+		logros: unir(a.logros, b.logros).filter((k) => k in LOGROS),
+		ascenso: a.ascenso || b.ascenso,
+		tocado: Math.max(a.tocado, b.tocado),
+		borrado: Math.max(a.borrado, b.borrado)
+	};
 }
 
 /** Una partida guardada por una versión anterior recibe los campos que no tenía. */

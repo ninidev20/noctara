@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { COMPRAR, DEMO } from '../juego/tienda';
 	import { PERSONAJES } from '../nucleo/datos';
 	import { LOGROS } from '../juego/guardado';
-	import Clave from './Clave.svelte';
 	import Figura from './Figura.svelte';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
@@ -27,8 +27,11 @@
 			<p class="oro">Mañana habrá otra noche. Pero ya sabe quién eres.</p>
 			<div class="fila"><button class="principal" onclick={() => juego.seguir()}>Seguir en la noche</button></div>
 		{:else if r}
-			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Hasta aquí llega la demo' : r.titulo}</h2>
-			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo: ocho razas, seis zonas y un amanecer al que casi nadie llega.' : r.texto}</p>
+			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Venciste la demo' : r.titulo}</h2>
+			{#if juego.modo === 'demo' && juego.vista}
+				<div class="abre"><Figura personaje={juego.vista.heroe.personaje} /><p><b>Tu partida te espera en la ola {DEMO.ola + 1}.</b> Quedó guardada con tu {juego.vista.arma.nombre} y todo lo que practicaste.</p></div>
+				<p>En el juego completo sigues desde ahí: ocho razas, seis zonas y un amanecer al que casi nadie llega.</p>
+			{:else}<p>{r.texto}</p>{/if}
 			{#if r.reto}<p>Fue el reto de hoy: no gasta ni alimenta tu «???». <button class="simple" onclick={() => juego.compartirReto()}>{juego.copiado ? 'Copiado' : 'Compartir'}</button></p>
 			{:else if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
 			{#if r.record && juego.modo === 'fin'}<p class="oro">Es tu mejor ola.</p>{/if}
@@ -38,8 +41,7 @@
 				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>
 			{/each}
 			{#if juego.modo === 'demo' && juego.tienda}
-				<div class="fila"><a class="boton principal" href={juego.tienda.pago} onclick={() => juego.contar('compra')}>Comprar {juego.tienda.precio}</a><button onclick={() => juego.volver()}>Volver al inicio</button></div>
-				<Clave {juego} />
+				<div class="fila"><a class="boton principal" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {juego.tienda.precio}</a>{#if !juego.cuenta}<a class="boton" href="/cuenta">Ya lo compré</a>{/if}<button onclick={() => juego.volver()}>Volver al inicio</button></div>
 			{:else}
 				<div class="fila">
 					{#if juego.esperaAnfitrion}<p class="oro" role="status">Tu amigo decide si van otra vez.</p>

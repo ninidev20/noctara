@@ -4,10 +4,10 @@ import { avisar as avisarCuenta } from '../juego/cuenta';
 import { Director } from '../juego/director';
 import { Escena } from '../juego/escena';
 import { arteListo } from '../juego/figuras';
-import { ACCIONES, cargar, guardar, hoy, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes } from '../juego/guardado';
+import { ACCIONES, cargar, guardar, hoy, juntar, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes, type Guardado } from '../juego/guardado';
 import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
 import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
-import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
+import { buscarCuenta, DEMO, publicado, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
 import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import { caidaEn, type Paso } from '../nucleo/pasos';
@@ -48,6 +48,9 @@ export class Juego {
 	ascender = $state(false);
 	palanca = $state.raw({ x: 0, y: 0, mx: 0, my: 0, viva: false });
 	tienda = $state.raw<Tienda | null>(null);
+	/** La cuenta NiniDev20 de quien juega, si entró. */
+	cuenta = $state.raw<Cuenta | null>(null);
+	readonly conCuentas = publicado;
 	/** Código de la sala a la que invitaron a esta persona. */
 	invitacion = $state<string | null>(codigoDelEnlace());
 	enlace = $state('');
@@ -72,8 +75,10 @@ export class Juego {
 	private golpeLanding = 0;
 	private reloj = 0;
 	private avisoId = 0;
+	private subida = 0;
+	private ultimaSubida = 0;
 
-	get completa() { return !this.tienda || !!this.guardado.licencia; }
+	get completa() { return !this.tienda || !!this.cuenta?.comprado; }
 	disponible(p: Personaje) { return this.guardado.abiertos.includes(p) && (this.completa || DEMO.personajes.includes(p)); }
 
 	/** Suma este navegador a los totales anónimos, una sola vez por paso. */
@@ -94,13 +99,14 @@ export class Juego {
 		if (this.guardado.estreno && this.guardado.estreno !== hoy()) this.contar('vuelve');
 		if (!this.guardado.estreno) this.guardado = { ...this.guardado, estreno: hoy() };
 		this.contar('abre');
-		void buscarTienda().then((t) => (this.tienda = t));
+		void this.buscarCuenta();
 		addEventListener('scroll', () => this.leerScroll(), { passive: true });
 		addEventListener('resize', () => { this.escena.medir(); this.enfocar(); });
 		addEventListener('hashchange', () => { const c = codigoDelEnlace(); if (c && !this.lazo) { this.invitacion = c; this.modo = 'elegir'; } });
 		document.addEventListener('visibilitychange', () => {
 			if (!document.hidden) return;
 			this.pausar();
+			if (this.subida) this.subirYa();
 			// Al esconder la pestaña el bucle se detiene: que el héroe no siga corriendo solo.
 			if (this.lazo && this.yo === 1) this.lazo.enviar({ t: 'e', e: QUIETO });
 		});
@@ -206,7 +212,11 @@ export class Juego {
 				this.anunciar(`Ola ${e.ola}`, entra ? `${ZONAS[z].nombre}. ${ZONAS[z].aviso}` : this.partida.encuentro ? `Hay algo cerca: ${ENCUENTROS[this.partida.encuentro.clase].nombre.toLowerCase()}` : '');
 				this.guardarOla(e.ola);
 				for (const [ola, paso] of [[3, 'ola3'], [5, 'ola5'], [10, 'ola10'], [20, 'ola20']] as const) if (e.ola >= ola) this.contar(paso);
-				if (!this.completa && this.yo === 0 && e.ola > DEMO.ola) this.acabarDemo();
+				if (!this.completa && this.yo === 0) {
+					// Que sea una meta y no una emboscada.
+					if (e.ola === DEMO.aviso) this.avisar(`La demo llega hasta vencer al jefe de la ola ${DEMO.ola}.`, '#ffd34d');
+					if (e.ola > DEMO.ola) this.acabarDemo();
+				}
 			} else if (e.tipo === 'jefe') this.anunciar(RASGOS[e.especie].nombre, 'Jefe');
 			else if (e.tipo === 'jefeCae') this.anunciar(`Cayó ${RASGOS[e.especie].nombre.replace(/^E/, 'e').replace(/^L/, 'l')}`, 'Recoge lo que dejó');
 			else if (e.tipo === 'pieza' && e.h === this.yo) this.avisar(`Pieza nueva: ${nombrePieza(e.pieza)}. Úsala en el grimorio.`, '#e08bff');
@@ -407,9 +417,8 @@ export class Juego {
 		g.ascenso ||= ascendio;
 		g.abiertos = [...g.abiertos, ...abiertos];
 		g.mejorOla = Math.max(g.mejorOla, p.olaMax);
-		if (!this.lazo && !conservar && !p.reto) g.pendiente = null;
-		this.guardado = g;
-		guardar(g);
+		if (!this.lazo && !conservar && !p.reto && (this.completa || (g.pendiente?.ola ?? 0) <= DEMO.ola)) g.pendiente = null;
+		this.anotar(g);
 		const m = Math.floor(p.tiempo / 60), s = Math.floor(p.tiempo % 60);
 		this.resumen = {
 			titulo: titulo(h), abiertos, record, logros, reto: !!p.reto, ascendio,
@@ -421,7 +430,7 @@ export class Juego {
 	private amanecer() {
 		if (!this.enPartida || this.partida.terminada) return;
 		if (this.lazo) return this.anunciar('Amanece', 'Vencieron a La Noche');
-		if (!this.guardado.logros.includes('final')) { this.guardado = { ...this.guardado, logros: [...this.guardado.logros, 'final'] }; guardar(this.guardado); }
+		if (!this.guardado.logros.includes('final')) { this.anotar({ ...this.guardado, logros: [...this.guardado.logros, 'final'] }); }
 		this.controles.activo = false;
 		this.controles.soltar();
 		this.modo = 'amanece';
@@ -430,9 +439,9 @@ export class Juego {
 		// El reto se juega de una sentada.
 		// Lo de adentro del arma se guarda al salir: así no se puede repetir la caída.
 		if (this.lazo || ola < 2 || this.partida.reto || this.partida.lugar === 'arma') return;
-		const g = { ...this.guardado, pendiente: { ...structuredClone(this.partida), eventos: [] } };
-		this.guardado = g;
-		guardar(g);
+		// La partida que dejó la demo espera a la compra: otra demo no la pisa.
+		if (!this.completa && ola <= DEMO.ola && (this.guardado.pendiente?.ola ?? 0) > DEMO.ola) return;
+		this.anotar({ ...this.guardado, pendiente: { ...structuredClone(this.partida), eventos: [] } });
 	}
 	private acabarDemo() {
 		// La partida queda guardada: con la clave se sigue desde aquí.
@@ -504,14 +513,35 @@ export class Juego {
 		this.guardado = { ...this.guardado, guia: true };
 		guardar(this.guardado);
 	}
-	async usarClave(clave: string) {
-		const r = await revisarClave(clave);
-		if (r === 'si') { this.guardado = { ...this.guardado, licencia: clave.trim() }; guardar(this.guardado); this.contar('clave'); }
-		return r;
+	// ── Cuenta ──
+	private async buscarCuenta() {
+		const { tienda, cuenta } = await buscarCuenta();
+		this.tienda = tienda;
+		this.cuenta = cuenta;
+		if (!cuenta) return;
+		if (cuenta.comprado) this.contar('clave');
+		this.recibir(await sincronizar(this.guardado));
+	}
+	/** Lo ganado cambió: se guarda aquí ya, y en la cuenta como mucho una vez por minuto. */
+	private anotar(g: Guardado) {
+		this.guardado = { ...g, tocado: Date.now() };
+		guardar(this.guardado);
+		if (this.cuenta) this.subida ||= window.setTimeout(() => this.subirYa(), Math.max(1500, this.ultimaSubida + 60_000 - Date.now()));
+	}
+	private subirYa() {
+		clearTimeout(this.subida);
+		this.subida = 0;
+		this.ultimaSubida = Date.now();
+		void subir(this.guardado).then((g) => this.recibir(g));
+	}
+	/** Lo que llega de otro aparato se junta con lo de ahora: mientras viajaba se pudo ganar algo más. */
+	private recibir(g: Guardado | null) {
+		if (!g) return;
+		this.guardado = juntar(this.guardado, g);
+		guardar(this.guardado);
 	}
 	borrarMemoria() {
-		this.guardado = { ...this.guardado, marcas: {}, mejorOla: 0, pendiente: null };
-		guardar(this.guardado);
+		this.anotar({ ...this.guardado, marcas: {}, mejorOla: 0, pendiente: null, borrado: Date.now() });
 	}
 
 	// ── Con un amigo ──

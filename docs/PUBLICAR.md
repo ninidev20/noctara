@@ -17,10 +17,8 @@ Al terminar, revisar: que abra `ninidev20.dev/noctara`, y que «Jugar con un ami
 
 ## Encender la venta
 
-Mientras estos valores estén vacíos, el juego va completo y gratis, y no se ve nada de compra.
+La compra y la cuenta son las mismas para todos los juegos y viven en el repo `ninidev20.dev` (`src/lib/cuenta/catalogo.ts`, donde están los pasos). Mientras la venta esté apagada allá, Noctara va completo y gratis, y no se ve nada de compra.
 
-1. En Polar, crear el producto con el beneficio **License Keys**.
-2. En `cloudflare.config.ts`, llenar `POLAR_ORG` (ID de la organización), `POLAR_PAGO` (enlace de pago) y `PRECIO` (por ejemplo `$4`). Ninguno es secreto.
-3. Comprar una vez de verdad y comprobar que la clave desbloquea.
+Antes de anunciarla: comprar una vez de verdad, comprobar que el juego se abre al volver y que un reembolso lo cierra.
 
 El código es abierto, así que alguien podría quitar el candado. Se vende la comodidad y el apoyo, no un cerrojo.
