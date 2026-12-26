@@ -89,7 +89,8 @@ export class Escena {
 	}
 
 	medir() {
-		const w = innerWidth, h = innerHeight;
+		// Una pestaña que todavía no se ve mide cero, y un lienzo de cero no se puede dibujar.
+		const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
 		// Cada píxel fino debe ocupar un número entero de píxeles de la pantalla.
 		const dpr = Math.max(1, devicePixelRatio || 1);
 		const fino = Math.max(1, Math.round((Math.min(w / 180, h / 215) * dpr) / FINO));

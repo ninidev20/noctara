@@ -115,6 +115,8 @@ export class Juego {
 		this.enfocar();
 		let antes = performance.now(), sobra = 0, congelado = 0;
 		const cuadro = (ahora: number) => {
+			// Se pide primero: si un cuadro falla, el siguiente llega igual.
+			requestAnimationFrame(cuadro);
 			const dt = Math.min(0.1, (ahora - antes) / 1000);
 			antes = ahora;
 			// Con un amigo conectado la partida no se detiene en los menús.
@@ -131,7 +133,6 @@ export class Juego {
 				if (this.enPartida) musica(this.partida.lugar !== 'noche' ? 0 : zonaDe(this.partida.ola, this.partida.ruta), this.partida.bichos.some((b) => RASGOS[b.especie].jefe));
 				this.mostrar();
 			}
-			requestAnimationFrame(cuadro);
 		};
 		requestAnimationFrame(cuadro);
 	}
