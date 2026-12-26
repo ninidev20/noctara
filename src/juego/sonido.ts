@@ -100,9 +100,10 @@ export function sonar(eventos: Evento[], yo: number) {
 		else if (k === 'cargado') acorde([48, 55], 0.05, 0.04);
 		else if (k === 'quiebre') { nota(300, 30, 0.6, 0.14, 'sawtooth'); acorde([36, 43, 48], 0.06, 0.06); }
 		else if (k === 'estallido') nota(180, 35, 0.3, 0.08, 'sawtooth');
-		else if (e.tipo === 'hechizo') nota({ fuego: 220, hielo: 1200, rayo: 800, sombra: 150, luz: 660 }[e.hechizo.e], { fuego: 90, hielo: 500, rayo: 120, sombra: 60, luz: 1320 }[e.hechizo.e], 0.3, 0.06, e.hechizo.e === 'rayo' ? 'sawtooth' : 'triangle');
+		else if (e.tipo === 'hechizo') nota({ fuego: 220, hielo: 1200, rayo: 800, sombra: 150, luz: 660, agua: 340, viento: 500, piedra: 110, niebla: 260 }[e.hechizo.e], { fuego: 90, hielo: 500, rayo: 120, sombra: 60, luz: 1320, agua: 170, viento: 900, piedra: 40, niebla: 200 }[e.hechizo.e], 0.3, 0.06, e.hechizo.e === 'rayo' ? 'sawtooth' : 'triangle');
 		else if (k === 'marca') acorde([36, 40, 43, 48], 0.08, 0.06);
 		else if (k === 'hito') acorde([36, 40, 43], 0.06, 0.035);
+		else if (k === 'reaccion') { nota(220, 880, 0.18, 0.08, 'sawtooth'); acorde([43, 50, 55], 0.05, 0.05); }
 		else if (k === 'pica') nota(520, 210, 0.07, 0.06);
 		else if (k === 'material') nota(780, 1180, 0.06, 0.02, 'sine');
 		else if (k === 'hecho') { nota(1500, 900, 0.08, 0.05); acorde([36, 43, 48], 0.08, 0.05); }

@@ -34,7 +34,7 @@
 	</div></section>
 	<section><div>
 		<h2>Arma tus propios hechizos</h2>
-		<p>Junta un elemento, una forma y un efecto. Fuego en lluvia que persiste, rayo que salta, hielo que empuja: ochenta combinaciones, y todas las lanzas tú.</p>
+		<p>Junta un elemento, una forma y un efecto. Fuego en lluvia que persiste, rayo que salta, hielo que empuja: más de dos mil combinaciones, y algunas reaccionan entre sí.</p>
 	</div></section>
 	<section><div>
 		<h2>Empiezas con una espadita regalada</h2>

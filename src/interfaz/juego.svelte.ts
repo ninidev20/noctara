@@ -6,7 +6,7 @@ import { ACCIONES, cargar, guardar, nombreTecla, porAbrir, recordar, teclaDe, ty
 import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
 import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
 import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
-import { nombrePieza, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
+import { ELEMENTOS, nombrePieza, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import {
 	armaCerca, ayudaDe, CARGA, DT, enPortal, moverHeroe, nombreOficio, nuevaPartida, nuevoHeroe, numeroDon, obedecer, OFICIOS, paso, QUIETO, recargaHechizo, sitioCerca, titulo,
@@ -197,6 +197,12 @@ export class Juego {
 				this.ganado = [...this.ganado.filter((g) => g !== ya && g.hasta > ahora), { material: e.material, n: (ya && ya.hasta > ahora ? ya.n : 0) + e.n, hasta: ahora + 2600 }].slice(-5);
 			}
 			else if (e.tipo === 'marca' && e.h === this.yo) this.avisar(`${nombreOficio(e.oficio)} ${e.puntos}: pasaste la mejor de tus vidas.`, '#ffd34d');
+			else if (e.tipo === 'reaccion' && !this.guardado.reacciones.includes(e.cual)) {
+				const x = REACCIONES[e.cual];
+				this.guardado = { ...this.guardado, reacciones: [...this.guardado.reacciones, e.cual] };
+				guardar(this.guardado);
+				this.anunciar(x.nombre, `${ELEMENTOS[x.de[0]].nombre} y ${ELEMENTOS[x.de[1]].nombre.toLowerCase()}. Quedó en tu grimorio.`);
+			}
 			else if (e.tipo === 'portal') this.anunciar('Se abrió un portal', 'Vuelve al pueblo o quédate por más');
 			else if (e.tipo === 'llega') {
 				if (e.lugar === 'pueblo') this.anunciar('El pueblo', 'Fabrica, compra y sal cuando quieras');

@@ -8,7 +8,7 @@ ARPG de hordas sin fin en el universo de Aevora, hecho en abierto por [NiniDev20
 - **Diez clases de bichos y tres jefes**, cada uno con su manera de atacar, en tres zonas.
 - **Golpes con peso**: cadena de tres, golpe cargado, esquive perfecto con cámara lenta y remate, distintos en cada arma.
 - **Seis tipos de arma** que caen de los bichos, con rarezas y números absurdos. Se empieza con una espadita regalada.
-- **Ochenta hechizos** que arma cada quien: elemento + forma + efecto. Sus nombres salen del diccionario arcano de Aevora.
+- **Más de dos mil hechizos** que arma cada quien: 9 elementos × 8 formas × 8 efectos × 3 modificadores, con nombres del diccionario arcano de Aevora. **Quince reacciones** entre elementos, por descubrir.
 - **Cuatro razas** en las que renacer (Humano, Elfo, Brotal y Nácaro), sin clases cerradas: el arma y la magia que usas son las que mejoran.
 - **Sin niveles**: cada cosa que haces suma un punto a su estadística. Al morir pierdes todo menos la **«???»**, que multiplica lo que ya habías hecho.
 - **Un pueblo** al que volver por el portal: recolectas peleando y fabricas y mejoras armas, armaduras, anillos y collares.

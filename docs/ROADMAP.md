@@ -49,7 +49,7 @@ La razón para volver: te vas siempre con algo pendiente.
 
 **Lista cuando:** alguien dice «una más y me voy» y no se va.
 
-## Etapa 2 · 0.10 — Magia que reacciona (R: los hechizos son lo que más vida le da)
+## Etapa 2 · 0.11 — Magia que reacciona (R: los hechizos son lo que más vida le da) · hecha, por jugar
 
 - **Reacciones entre elementos.** Hielo y luego rayo: se quiebra. Fuego sobre niebla: estalla. Sombra y luz: eclipse. Quince reacciones por descubrir.
 - **Cuatro elementos nuevos**: agua (velar), viento (daiven), piedra (kelan) y niebla (vash).

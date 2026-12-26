@@ -106,35 +106,101 @@ export const APODOS: [string, string][] = [
 
 // ── Hechizos: elemento + forma + efecto ────────────────────────────────────────
 // `raiz` viene del diccionario arcano de Aevora.
-export type Elemento = 'fuego' | 'hielo' | 'rayo' | 'sombra' | 'luz';
-export type Forma = 'proyectil' | 'cono' | 'circulo' | 'lluvia';
-export type Efecto = 'quema' | 'empuja' | 'salta' | 'drena';
-export type Pieza = Elemento | Forma | Efecto;
-export interface Hechizo { e: Elemento; f: Forma; x: Efecto }
+export type Elemento = 'fuego' | 'hielo' | 'rayo' | 'sombra' | 'luz' | 'agua' | 'viento' | 'piedra' | 'niebla';
+export type Forma = 'proyectil' | 'cono' | 'circulo' | 'lluvia' | 'muro' | 'orbe' | 'trampa' | 'haz';
+export type Efecto = 'quema' | 'empuja' | 'salta' | 'drena' | 'atrae' | 'divide' | 'clava' | 'huella';
+/** Los modificadores del idioma: cada uno da algo y cobra algo. */
+export type Modificador = 'vei' | 'lau' | 'sei';
+export type Pieza = Elemento | Forma | Efecto | Modificador;
+export interface Hechizo { e: Elemento; f: Forma; x: Efecto; m?: Modificador | null }
 
 export const ELEMENTOS: Record<Elemento, { nombre: string; raiz: string; color: string; claro: string; nota: string }> = {
 	fuego: { nombre: 'Fuego', raiz: 'kar', color: '#ff7a3c', claro: '#ffe08a', nota: 'Pega más fuerte que los demás.' },
 	hielo: { nombre: 'Hielo', raiz: 'mairon', color: '#7fd4f0', claro: '#f0fcff', nota: 'Deja lentos a los que toca.' },
 	rayo: { nombre: 'Rayo', raiz: 'zarin', color: '#ffe14d', claro: '#fffde0', nota: 'A veces aturde.' },
 	sombra: { nombre: 'Sombra', raiz: 'vesh', color: '#b07be0', claro: '#ecd6ff', nota: 'Hace más daño a los heridos.' },
-	luz: { nombre: 'Luz', raiz: 'gais', color: '#fff2b0', claro: '#ffffff', nota: 'Castiga a jefes y moles.' }
+	luz: { nombre: 'Luz', raiz: 'gais', color: '#fff2b0', claro: '#ffffff', nota: 'Castiga a jefes y moles.' },
+	agua: { nombre: 'Agua', raiz: 'velar', color: '#4aa3e0', claro: '#cdefff', nota: 'Arrastra y empapa.' },
+	viento: { nombre: 'Viento', raiz: 'fael', color: '#a8e6c8', claro: '#f2fff8', nota: 'Los avienta lejos.' },
+	piedra: { nombre: 'Piedra', raiz: 'kelan', color: '#c9a27a', claro: '#f4e3c8', nota: 'Les rompe la postura.' },
+	niebla: { nombre: 'Niebla', raiz: 'vash', color: '#b9b4d8', claro: '#f3f0ff', nota: 'Los desorienta: tardan más en atacar.' }
 };
 export const FORMAS: Record<Forma, { nombre: string; raiz: string; dano: number; recarga: number; nota: string }> = {
 	proyectil: { nombre: 'Proyectil', raiz: 'vaum', dano: 2.6, recarga: 2.4, nota: 'Vuela recto y atraviesa a varios.' },
 	cono: { nombre: 'Cono', raiz: 'daiven', dano: 2.2, recarga: 3.6, nota: 'Barre todo lo que tienes enfrente.' },
 	circulo: { nombre: 'Círculo', raiz: 'naelor', dano: 2.8, recarga: 5.5, nota: 'Estalla a tu alrededor.' },
-	lluvia: { nombre: 'Lluvia', raiz: 'melun', dano: 2.1, recarga: 8, nota: 'Cae ocho veces donde apuntas.' }
+	lluvia: { nombre: 'Lluvia', raiz: 'melun', dano: 2.1, recarga: 8, nota: 'Cae ocho veces donde apuntas.' },
+	muro: { nombre: 'Muro', raiz: 'shorun', dano: 0.7, recarga: 7, nota: 'Una pared que lastima a quien la cruza.' },
+	orbe: { nombre: 'Orbe', raiz: 'veiran', dano: 0.8, recarga: 8, nota: 'Tres esferas giran a tu alrededor.' },
+	trampa: { nombre: 'Trampa', raiz: 'galun', dano: 5, recarga: 4.5, nota: 'Espera en el suelo hasta que alguien la pise.' },
+	haz: { nombre: 'Haz', raiz: 'dauren', dano: 0.75, recarga: 5, nota: 'Un chorro recto que sigue a donde miras.' }
 };
 export const EFECTOS: Record<Efecto, { nombre: string; raiz: string; nota: string }> = {
 	quema: { nombre: 'Persiste', raiz: 'surel', nota: 'Sigue doliendo tres segundos.' },
 	empuja: { nombre: 'Empuja', raiz: 'taren', nota: 'Los manda a volar.' },
 	salta: { nombre: 'Se repite', raiz: 'shair', nota: 'Salta a dos bichos más.' },
-	drena: { nombre: 'Drena', raiz: 'voda', nota: 'Te cura un poco por cada golpe.' }
+	drena: { nombre: 'Drena', raiz: 'voda', nota: 'Te cura un poco por cada golpe.' },
+	atrae: { nombre: 'Atrae', raiz: 'zorel', nota: 'Los junta en un montón.' },
+	divide: { nombre: 'Divide', raiz: 'koren', nota: 'Suelta dos esquirlas al pegar.' },
+	clava: { nombre: 'Detiene', raiz: 'saiven', nota: 'Los deja clavados un momento.' },
+	huella: { nombre: 'Deja huella', raiz: 'luren', nota: 'El suelo sigue pegando un rato.' }
 };
-export const PIEZAS: Pieza[] = [...Object.keys(ELEMENTOS), ...Object.keys(FORMAS), ...Object.keys(EFECTOS)] as Pieza[];
+export const MODIFICADORES: Record<Modificador, { nombre: string; raiz: string; nota: string; dano: number; ancho: number; dura: number; recarga: number }> = {
+	vei: { nombre: 'Amplio', raiz: 'vei', nota: 'Más grande, pero tarda más en volver.', dano: 1, ancho: 1.45, dura: 1, recarga: 1.4 },
+	lau: { nombre: 'Sostenido', raiz: 'lau', nota: 'Dura mucho más, pero pega más suave.', dano: 0.75, ancho: 1, dura: 1.9, recarga: 1.1 },
+	sei: { nombre: 'Preciso', raiz: 'sei', nota: 'Pega mucho más, en menos espacio.', dano: 1.6, ancho: 0.65, dura: 1, recarga: 1 }
+};
+
+// ── Reacciones: un elemento sobre la huella de otro ────────────────────────────
+export interface Reaccion {
+	nombre: string;
+	de: [Elemento, Elemento];
+	/** Lo que se lee en el grimorio antes de descubrirla. */
+	pista: string;
+	/** Qué pasa, una vez descubierta. */
+	nota: string;
+	dano: number;
+	/** Alcance alrededor del golpe; 0 es solo a ese bicho. */
+	r: number;
+	aturde?: number;
+	lento?: number;
+	ardor?: boolean;
+	atrae?: boolean;
+	empuja?: boolean;
+	cura?: number;
+	postura?: number;
+	/** Deja el suelo pegando estos segundos. */
+	campo?: number;
+	cadena?: number;
+}
+export const REACCIONES = {
+	quiebre: { nombre: 'Quiebre', de: ['hielo', 'rayo'], pista: 'Lo que está rígido no aguanta un latigazo.', nota: 'Se parte: un solo golpe enorme.', dano: 3.4, r: 0, postura: 0.4 },
+	estallido: { nombre: 'Estallido', de: ['niebla', 'fuego'], pista: 'Nunca prendas un farol donde no ves.', nota: 'La niebla revienta entera.', dano: 2, r: 72, empuja: true },
+	eclipse: { nombre: 'Eclipse', de: ['sombra', 'luz'], pista: 'Dos que no caben en el mismo cielo.', nota: 'Todos alrededor se quedan pasmados.', dano: 1.5, r: 80, aturde: 1.6 },
+	vapor: { nombre: 'Vapor', de: ['fuego', 'hielo'], pista: 'Un baño caliente en pleno invierno.', nota: 'Quema y no deja correr.', dano: 1.3, r: 52, lento: 3 },
+	descarga: { nombre: 'Descarga', de: ['agua', 'rayo'], pista: 'Por eso no se nada con tormenta.', nota: 'Salta de mojado en mojado.', dano: 1.4, r: 0, cadena: 6 },
+	congelado: { nombre: 'Congelado', de: ['agua', 'hielo'], pista: 'Un charco que se olvida de moverse.', nota: 'Quedan hechos estatua.', dano: 0.8, r: 34, aturde: 2.4 },
+	hervor: { nombre: 'Hervor', de: ['agua', 'fuego'], pista: 'La olla, sin la olla.', nota: 'Escalda y sigue doliendo.', dano: 1.8, r: 30, ardor: true },
+	incendio: { nombre: 'Incendio', de: ['viento', 'fuego'], pista: 'Sóplale, a ver qué pasa.', nota: 'El fuego se riega a todos.', dano: 1, r: 78, ardor: true },
+	torbellino: { nombre: 'Torbellino', de: ['viento', 'niebla'], pista: 'Cuando la bruma aprende a bailar.', nota: 'Los traga a todos al centro.', dano: 0.9, r: 95, atrae: true },
+	lodo: { nombre: 'Lodo', de: ['piedra', 'agua'], pista: 'Camino de tierra después del aguacero.', nota: 'El suelo los agarra un buen rato.', dano: 0.35, r: 44, lento: 4, campo: 4 },
+	iman: { nombre: 'Imán', de: ['piedra', 'rayo'], pista: 'Hay rocas que saben llamar.', nota: 'Los junta y los sacude.', dano: 1.2, r: 80, atrae: true, aturde: 0.6 },
+	magma: { nombre: 'Magma', de: ['piedra', 'fuego'], pista: 'Hasta lo más duro se cansa del calor.', nota: 'El suelo queda ardiendo.', dano: 0.7, r: 40, campo: 3.5, ardor: true },
+	ventisca: { nombre: 'Ventisca', de: ['hielo', 'viento'], pista: 'El frío, con prisa.', nota: 'Enfría y arrastra a la horda.', dano: 1, r: 85, lento: 3, empuja: true },
+	pesadilla: { nombre: 'Pesadilla', de: ['sombra', 'niebla'], pista: 'Lo que se mueve cuando nadie ve nada.', nota: 'Se quedan mirando algo que no está.', dano: 1.2, r: 66, aturde: 1.3 },
+	arcoiris: { nombre: 'Arcoíris', de: ['luz', 'agua'], pista: 'Sale cuando ya pasó lo feo.', nota: 'Te cura mientras los golpea.', dano: 1, r: 60, cura: 0.08 }
+} satisfies Record<string, Reaccion>;
+export type NombreReaccion = keyof typeof REACCIONES;
+export const reaccionDe = (a: Elemento, b: Elemento) =>
+	(Object.keys(REACCIONES) as NombreReaccion[]).find((k) => { const [x, y] = REACCIONES[k].de as [Elemento, Elemento]; return (x === a && y === b) || (x === b && y === a); }) ?? null;
+/** Con 100 puntos en un elemento se escoge uno de dos caminos. */
+export const CAMINOS = { furia: { nombre: 'Furia', nota: 'Pega un 35 % más.' }, eco: { nombre: 'Eco', nota: 'Vuelve un 30 % más rápido.' } } as const;
+export type Camino = keyof typeof CAMINOS;
+export const PIDE_CAMINO = 100;
+export const PIEZAS: Pieza[] = [...Object.keys(ELEMENTOS), ...Object.keys(FORMAS), ...Object.keys(EFECTOS), ...Object.keys(MODIFICADORES)] as Pieza[];
 export const nombrePieza = (p: Pieza) =>
-	p in ELEMENTOS ? ELEMENTOS[p as Elemento].nombre : p in FORMAS ? FORMAS[p as Forma].nombre : EFECTOS[p as Efecto].nombre;
-export const nombreArcano = (h: Hechizo) => `${ELEMENTOS[h.e].raiz} ${FORMAS[h.f].raiz} ${EFECTOS[h.x].raiz}`;
+	p in ELEMENTOS ? ELEMENTOS[p as Elemento].nombre : p in FORMAS ? FORMAS[p as Forma].nombre : p in EFECTOS ? EFECTOS[p as Efecto].nombre : MODIFICADORES[p as Modificador].nombre;
+export const nombreArcano = (h: Hechizo) => `${h.m ? `${MODIFICADORES[h.m].raiz}-` : ''}${ELEMENTOS[h.e].raiz} ${FORMAS[h.f].raiz} ${EFECTOS[h.x].raiz}`;
 
 // ── Razas ─────────────────────────────────────────────────────────────────
 /** La raza en la que renaces. */

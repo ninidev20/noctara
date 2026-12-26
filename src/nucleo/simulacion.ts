@@ -1,15 +1,16 @@
 // Reglas de Noctara, sin pantalla ni reloj propio: mismo estado + mismas entradas = mismo resultado.
 // Sirve igual para uno o dos héroes; en línea, el anfitrión la corre y el amigo manda sus entradas.
 import {
-	APODOS, ARMAS, CADENA, ELEMENTOS, GOLPES, ESPECIES, EXTRAS, FORMAS, PERSONAJES, PIEZAS, PRENDAS, RAREZAS, RASGOS, RECETAS, SITIOS, SUELTA, MATERIALES, OLAS_POR_ZONA, TIPOS_ARMA, TROFEOS, ZONAS,
+	APODOS, ARMAS, CADENA, CAMINOS, MODIFICADORES, PIDE_CAMINO, REACCIONES, reaccionDe, ELEMENTOS, GOLPES, ESPECIES, EXTRAS, FORMAS, PERSONAJES, PIEZAS, PRENDAS, RAREZAS, RASGOS, RECETAS, SITIOS, SUELTA, MATERIALES, OLAS_POR_ZONA, TIPOS_ARMA, TROFEOS, ZONAS,
 	esOlaDeJefe, zonaDe,
-	type ClaseGolpe, type ClasePrenda, type Elemento, type Especie, type Extra, type Golpe, type Hechizo, type Material, type Personaje, type Pieza, type Sitio, type TipoArma
+	type Camino, type ClaseGolpe, type ClasePrenda, type NombreReaccion, type Reaccion, type Elemento, type Especie, type Extra, type Golpe, type Hechizo, type Material, type Personaje, type Pieza, type Sitio, type TipoArma
 } from './datos';
 
 export const DT = 1 / 60;
 
 export type Orden =
 	| { hueco: number; hechizo: Hechizo }
+	| { camino: Elemento; cual: Camino }
 	/** Lo que se pide en el pueblo. */
 	| { hacer: TipoArma | ClasePrenda; trofeo: Material | null }
 	| { mejorar: 'arma' | ClasePrenda }
@@ -93,6 +94,9 @@ export interface Bicho {
 	/** Va volando por un golpe: a quien choque le hace este daño, en nombre de este héroe. */
 	lanzado: number;
 	lanzadoPor: number;
+	/** Huella del último elemento que lo tocó: otro distinto encima reacciona. */
+	aura: Elemento | null;
+	auraReloj: number;
 	/** Jefes: de 0 a 1; al llenarse quedan aturdidos. */
 	postura: number;
 }
@@ -120,6 +124,19 @@ export interface Marca {
 	hechizo: Hechizo | null;
 	/** Los hinchados también revientan a los suyos. */
 	aTodos: boolean;
+}
+/** Magia que se queda: un muro, los orbes, una trampa, un haz o el suelo encantado. */
+export interface Campo {
+	modo: 'campo' | 'orbe' | 'trampa' | 'haz';
+	x: number; y: number; r: number;
+	dura: number; total: number;
+	reloj: number;
+	dano: number;
+	de: number;
+	hechizo: Hechizo;
+	ang: number;
+	/** Si nació de una reacción, ya no provoca otra. */
+	mudo: boolean;
 }
 export interface Botin {
 	id: number;
@@ -168,6 +185,7 @@ export interface Heroe {
 	socorro: number;
 	practica: Record<Oficio, number>;
 	marcas: Marcas;
+	caminos: Partial<Record<Elemento, Camino>>;
 	equipo: Record<ClasePrenda, Prenda | null>;
 	materiales: Record<Material, number>;
 	oro: number;
@@ -198,6 +216,7 @@ export type Evento =
 	| { tipo: 'portal'; x: number; y: number }
 	| { tipo: 'llega'; lugar: Partida['lugar'] }
 	| { tipo: 'hechizo'; h: number; x: number; y: number; dir: number; hechizo: Hechizo }
+	| { tipo: 'reaccion'; cual: NombreReaccion; h: number; x: number; y: number; r: number }
 	| { tipo: 'cadena'; x: number; y: number; hx: number; hy: number; e: Elemento }
 	| { tipo: 'estallido'; x: number; y: number; r: number; e: Elemento | null }
 	| { tipo: 'cae'; x: number; y: number; rareza: number; de: number }
@@ -217,6 +236,7 @@ export interface Partida {
 	bichos: Bicho[];
 	balas: Bala[];
 	marcas: Marca[];
+	campos: Campo[];
 	botin: Botin[];
 	siguienteId: number;
 	ola: number;
@@ -264,7 +284,7 @@ export const danoBicho = (ola: number) => 6.8 * 1.38 ** (ola - 1);
 export const recargaEsquive = (fuerza: number) => ESQUIVE.recarga * Math.max(0.4, 0.95 ** (fuerza - 1));
 
 /** Lo que vale cada punto según qué tan seguido se consigue. */
-const RITMO: Partial<Record<Oficio, number>> = { dagas: 0.6, varita: 1.3, arco: 1.3, esquive: 3, fuego: 1.5, hielo: 1.5, rayo: 1.5, sombra: 1.5, luz: 1.5 };
+const RITMO: Partial<Record<Oficio, number>> = { dagas: 0.6, varita: 1.3, arco: 1.3, esquive: 3, fuego: 1.5, hielo: 1.5, rayo: 1.5, sombra: 1.5, luz: 1.5, agua: 1.5, viento: 1.5, piedra: 1.5, niebla: 1.5 };
 /** [a, b]: el escalón n cuesta a + b·n. El aguante va aparte porque cuesta cada vez más. */
 const ESCALON = (o: Oficio): [number, number] => (o === 'esquive' ? [5, 2] : [14, 7]);
 /** Convierte los puntos de una estadística en su fuerza: 1 al nacer, y cada vez cuesta más subirla. */
@@ -368,7 +388,7 @@ function soltarDe(p: Partida, b: Bicho) {
 			soltar(p, b.x, b.y, i, { arma: forjar(p, p.ola + (jefe ? 1 : 0), jefe ? 2 : 0) });
 			if (i === p.heroes.length - 1) p.cayoArma = true;
 		}
-		if (jefe || (ultimo && p.ola % 2 === 1) || azar(p) < 0.012) {
+		if (jefe || (ultimo && p.ola % 2 === 1) || azar(p) < 0.02) {
 			const pieza = piezaNueva(p, h);
 			soltar(p, b.x, b.y, i, pieza ? { pieza } : { cura: true });
 		}
@@ -388,6 +408,7 @@ export function nuevoHeroe(personaje: Personaje, marcas: Heroe['marcas'] = {}): 
 		cadencia: 0, tajo: 0, mano: 1, esquive: 0, esquiveDir: 0, recargaEsquive: 0, invulnerable: 0,
 		burlados: [], burlas: 0, impulso: 0, combo: 0, comboReloj: 0, carga: 0, remate: 0, arranque: 0, caido: false, socorro: 0,
 		practica: Object.fromEntries(OFICIOS.map((o) => [o, 0])) as Heroe['practica'],
+		caminos: {},
 		equipo: { armadura: null, anillo: null, collar: null }, oro: 0,
 		materiales: Object.fromEntries(Object.keys(MATERIALES).map((m) => [m, 0])) as Heroe['materiales'],
 		marcas
@@ -400,7 +421,7 @@ export function nuevaPartida(semilla = 1, heroes: Heroe[] = [nuevoHeroe('humano'
 	heroes.forEach((h, i) => (h.x = heroes.length > 1 ? (i ? 14 : -14) : 0));
 	return {
 		tiempo: 0, azar: semilla >>> 0 || 1, heroes,
-		bichos: [], balas: [], marcas: [], botin: [], siguienteId: 1,
+		bichos: [], balas: [], marcas: [], campos: [], botin: [], siguienteId: 1,
 		ola: 0, porNacer: [], relojNacer: 0, descanso: 0.6, cayoArma: false, freno: 0,
 		lugar: 'noche', portal: null, vetas: [], olaMax: 0, suelo: [], tienda: [],
 		bajas: 0, jefes: 0, mayorGolpe: 0, terminada: false, eventos: []
@@ -463,7 +484,7 @@ export function nacer(p: Partida, especie: Especie, donde = lugar(p)): Bicho {
 	const b: Bicho = {
 		id: p.siguienteId++, especie, x: donde.x, y: donde.y, ex: 0, ey: 0, vida, vidaMax: vida,
 		fase: 'nace', reloj: r.jefe ? 1.4 : 0.7, dir: 0, destello: 0, yaPego: false,
-		espera: 1 + azar(p) * 1.5, lento: 0, aturdido: 0, ardor: 0, ardorDano: 0, turno: 0, lanzado: 0, lanzadoPor: -1, postura: 0
+		espera: 1 + azar(p) * 1.5, lento: 0, aturdido: 0, ardor: 0, ardorDano: 0, turno: 0, lanzado: 0, lanzadoPor: -1, postura: 0, aura: null, auraReloj: 0
 	};
 	p.bichos.push(b);
 	if (r.jefe) p.eventos.push({ tipo: 'jefe', especie });
@@ -609,41 +630,87 @@ function barrer(p: Partida, i: number, g: Golpe, dano: number, largo: number): n
 
 // ── Hechizos ───────────────────────────────────────────────────────────────────
 
-export const recargaHechizo = (h: Heroe, s: Hechizo) => FORMAS[s.f].recarga * (h.personaje === 'elfo' ? 0.65 : 1);
+const mod = (s: Hechizo) => (s.m ? MODIFICADORES[s.m] : { dano: 1, ancho: 1, dura: 1, recarga: 1 });
+export const recargaHechizo = (h: Heroe, s: Hechizo) => FORMAS[s.f].recarga * mod(s).recarga * (h.personaje === 'elfo' ? 0.65 : 1) * (h.caminos[s.e] === 'eco' ? 0.7 : 1);
 
-function tocarConHechizo(p: Partida, i: number, b: Bicho, s: Hechizo, dano: number, dir: number, salto = true) {
-	const h = p.heroes[i];
-	const r = RASGOS[b.especie];
+/** Un elemento sobre la huella de otro. Vale también si la huella la dejó tu amigo. */
+function reaccionar(p: Partida, i: number, b: Bicho, s: Hechizo, dano: number) {
+	const cual = b.aura && b.aura !== s.e && b.auraReloj > 0 ? reaccionDe(b.aura, s.e) : null;
+	if (!cual) { b.aura = s.e; b.auraReloj = 4; return; }
+	const x: Reaccion = REACCIONES[cual], h = p.heroes[i];
+	practicar(p, i, b.aura!);
+	practicar(p, i, s.e);
+	b.aura = null;
+	b.auraReloj = 0;
+	p.eventos.push({ tipo: 'reaccion', cual, h: i, x: b.x, y: b.y, r: x.r });
+	const tocados = x.cadena
+		? p.bichos.filter((o) => tocable(o)).map((o) => ({ o, d: Math.hypot(o.x - b.x, o.y - b.y) })).filter((q) => q.d < 130).sort((m, n) => m.d - n.d).slice(0, x.cadena).map((q) => q.o)
+		: p.bichos.filter((o) => o === b || (x.r > 0 && tocable(o) && Math.hypot(o.x - b.x, o.y - b.y) < x.r + RASGOS[o.especie].radio));
+	for (const o of tocados) {
+		const jefe = RASGOS[o.especie].jefe, dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) || 1;
+		if (x.cadena && o !== b) p.eventos.push({ tipo: 'cadena', x: b.x, y: b.y, hx: o.x, hy: o.y, e: s.e });
+		if (x.aturde && !jefe) o.aturdido = Math.max(o.aturdido, x.aturde);
+		if (x.lento) o.lento = Math.max(o.lento, x.lento);
+		if (x.ardor) { o.ardor = 3; o.ardorDano = Math.max(o.ardorDano, dano * 0.25); }
+		if (jefe) o.postura += x.postura ?? 0.12;
+		if (x.atrae && !jefe && o !== b) { o.ex -= (dx / d) * Math.min(420, d * 7); o.ey -= (dy / d) * Math.min(420, d * 7); }
+		if (o.vida > 0) golpear(p, i, o, { dano: dano * x.dano, dir: Math.atan2(dy, dx), empuje: x.empuja ? 340 : 20, critico: 0.08, e: s.e });
+	}
+	if (x.cura) curar(p, h, h.vidaMax * x.cura);
+	if (x.campo) campo(p, i, b.x, b.y, x.r, x.campo, dano * 0.3, s, true);
+}
+function campo(p: Partida, de: number, x: number, y: number, r: number, dura: number, dano: number, hechizo: Hechizo, mudo = false, modo: Campo['modo'] = 'campo', ang = 0) {
+	if (p.campos.length > 60) return;
+	p.campos.push({ modo, x, y, r, dura, total: dura, reloj: 0, dano, de, hechizo, ang, mudo });
+}
+
+interface Toque { salto?: boolean; mudo?: boolean; cx?: number; cy?: number }
+function tocarConHechizo(p: Partida, i: number, b: Bicho, s: Hechizo, dano: number, dir: number, { salto = true, mudo = false, cx, cy }: Toque = {}) {
+	const h = p.heroes[i], r = RASGOS[b.especie], m = mod(s);
 	let d = dano;
 	if (s.e === 'fuego') d *= 1.3;
 	if (s.e === 'luz' && (r.jefe || b.especie === 'mole')) d *= 1.8;
 	if (s.e === 'sombra') d *= 1 + (1 - b.vida / b.vidaMax);
-	if (s.e === 'hielo') b.lento = 2.2;
+	if (s.e === 'hielo') b.lento = 2.2 * m.dura;
+	if (s.e === 'niebla') { b.lento = Math.max(b.lento, 0.8); b.espera += 0.8; if (b.fase === 'avisa' && !r.jefe) b.fase = 'camina'; }
 	if (s.e === 'rayo' && !r.jefe && azar(p) < 0.4) b.aturdido = Math.max(b.aturdido, 0.8);
-	if (s.x === 'quema') { b.ardor = 3; b.ardorDano = Math.max(b.ardorDano, d * 0.25); }
-	golpear(p, i, b, { dano: d, dir, empuje: s.x === 'empuja' ? 420 : 60, critico: 0.08, e: s.e });
+	if (s.x === 'quema') { b.ardor = 3 * m.dura; b.ardorDano = Math.max(b.ardorDano, d * 0.25); }
+	if (s.x === 'clava' && !r.jefe) b.aturdido = Math.max(b.aturdido, 0.9 * m.dura);
+	if (s.x === 'atrae' && !r.jefe) {
+		const ax = (cx ?? b.x - Math.cos(dir) * 40) - b.x, ay = (cy ?? b.y - Math.sin(dir) * 40) - b.y, q = Math.hypot(ax, ay) || 1;
+		b.ex += (ax / q) * Math.min(380, q * 6);
+		b.ey += (ay / q) * Math.min(380, q * 6);
+	}
+	golpear(p, i, b, { dano: d, dir, empuje: s.x === 'atrae' ? 0 : s.x === 'empuja' ? 420 : s.e === 'viento' ? 260 : s.e === 'agua' ? 130 : 60, critico: 0.08, e: s.e, impacto: s.e === 'piedra' && salto && !mudo ? 1 : 0 });
+	if (!mudo) reaccionar(p, i, b, s, dano);
 	if (s.x === 'drena') curar(p, h, h.vidaMax * 0.012);
-	if (s.x === 'salta' && salto) {
+	if (!salto) return;
+	if (s.x === 'huella' && azar(p) < 0.5) campo(p, i, b.x, b.y, 20 * m.ancho, 2.2 * m.dura, dano * 0.16, s, true);
+	if (s.x === 'divide') for (const a of [-0.7, 0.7]) {
+		const v = dir + a;
+		if (p.balas.length < 90) p.balas.push({ x: b.x, y: b.y, vx: Math.cos(v) * 230, vy: Math.sin(v) * 230, vida: 0.45, radio: 4, dano: dano * 0.35, de: i, perfora: 1, tocados: [b.id, -1], hechizo: { ...s, x: 'empuja' }, flecha: false, golpe: null });
+	}
+	if (s.x === 'salta') {
 		const cerca = p.bichos.filter((o) => o !== b && tocable(o)).map((o) => ({ o, d: Math.hypot(o.x - b.x, o.y - b.y) })).filter((x) => x.d < 65).sort((x, y) => x.d - y.d).slice(0, 2);
 		for (const { o } of cerca) {
 			p.eventos.push({ tipo: 'cadena', x: b.x, y: b.y, hx: o.x, hy: o.y, e: s.e });
-			tocarConHechizo(p, i, o, s, dano * 0.55, Math.atan2(o.y - b.y, o.x - b.x), false);
+			tocarConHechizo(p, i, o, s, dano * 0.55, Math.atan2(o.y - b.y, o.x - b.x), { salto: false, mudo });
 		}
 	}
 }
 export function danoHechizo(h: Heroe, s: Hechizo) {
-	return DANO_BASE * h.arma.poder * ARMAS[h.arma.tipo].magia * FORMAS[s.f].dano * porPractica(fuerza(h, s.e)) * (1 + (h.equipo.collar?.poder ?? 0));
+	return DANO_BASE * h.arma.poder * ARMAS[h.arma.tipo].magia * FORMAS[s.f].dano * mod(s).dano * porPractica(fuerza(h, s.e)) * (1 + (h.equipo.collar?.poder ?? 0)) * (h.caminos[s.e] === 'furia' ? 1.35 : 1);
 }
 function lanzar(p: Partida, i: number, hueco: number) {
 	const h = p.heroes[i];
 	const s = h.hechizos[hueco];
 	if (!s || h.recargas[hueco] > 0) return;
 	h.recargas[hueco] = recargaHechizo(h, s);
-	const dano = danoHechizo(h, s);
+	const dano = danoHechizo(h, s), m = mod(s), cos = Math.cos(h.mira), sen = Math.sin(h.mira);
 	p.eventos.push({ tipo: 'hechizo', h: i, x: h.x, y: h.y, dir: h.mira, hechizo: s });
 	if (s.f === 'proyectil') {
 		p.balas.push({
-			x: h.x, y: h.y, vx: Math.cos(h.mira) * 210, vy: Math.sin(h.mira) * 210, vida: 1.1, radio: 8,
+			x: h.x, y: h.y, vx: cos * 210, vy: sen * 210, vida: 1.1 * m.dura, radio: 8 * m.ancho,
 			dano, de: i, perfora: 5, tocados: [], hechizo: s, flecha: false, golpe: null
 		});
 	} else if (s.f === 'cono') {
@@ -651,26 +718,66 @@ function lanzar(p: Partida, i: number, hueco: number) {
 		for (const b of [...p.bichos]) {
 			if (!tocable(b)) continue;
 			const dir = Math.atan2(b.y - h.y, b.x - h.x), d = Math.hypot(b.x - h.x, b.y - h.y);
-			if (d > 82 + RASGOS[b.especie].radio || (d > 14 && Math.abs(difAngulo(dir, h.mira)) > 0.6)) continue;
-			tocarConHechizo(p, i, b, s, dano, dir);
+			if (d > 82 * Math.sqrt(m.ancho) + RASGOS[b.especie].radio || (d > 14 && Math.abs(difAngulo(dir, h.mira)) > 0.6 * m.ancho)) continue;
+			tocarConHechizo(p, i, b, s, dano, dir, { cx: h.x + cos * 45, cy: h.y + sen * 45 });
 			n++;
 		}
 		if (n) practicar(p, i, s.e, Math.min(n, 5));
 	} else if (s.f === 'circulo') {
-		p.marcas.push({ x: h.x, y: h.y, r: 62, reloj: 0.16, total: 0.16, dano, de: i, hechizo: s, aTodos: false });
+		p.marcas.push({ x: h.x, y: h.y, r: 62 * m.ancho, reloj: 0.16, total: 0.16, dano, de: i, hechizo: s, aTodos: false });
+	} else if (s.f === 'muro') {
+		for (let k = -2; k <= 2; k++) campo(p, i, h.x + cos * 46 - sen * k * 19 * m.ancho, h.y + sen * 46 + cos * k * 19 * m.ancho, 13, 4.5 * m.dura, dano, s, k % 2 !== 0);
+	} else if (s.f === 'orbe') {
+		for (let k = 0; k < 3; k++) campo(p, i, h.x, h.y, 11 * m.ancho, 5.5 * m.dura, dano, s, false, 'orbe', (k / 3) * Math.PI * 2);
+	} else if (s.f === 'trampa') {
+		campo(p, i, h.x + cos * 26, h.y + sen * 26, 56 * m.ancho, 14 * m.dura, dano, s, false, 'trampa');
+	} else if (s.f === 'haz') {
+		campo(p, i, h.x, h.y, 9 * m.ancho, 1.5 * m.dura, dano, s, false, 'haz');
 	} else {
 		// Cae donde hay gente: sobre el bicho más cercano a la puntería.
-		let ax = h.x + Math.cos(h.mira) * 80, ay = h.y + Math.sin(h.mira) * 80, min = 75;
+		let ax = h.x + cos * 80, ay = h.y + sen * 80, min = 75;
 		const px = ax, py = ay;
 		for (const b of p.bichos) {
 			const d = Math.hypot(b.x - px, b.y - py);
 			if (tocable(b) && d < min) { min = d; ax = b.x; ay = b.y; }
 		}
-		for (let k = 0; k < 8; k++) {
-			const a = azar(p) * Math.PI * 2, d = Math.sqrt(azar(p)) * 52, reloj = 0.3 + k * 0.13;
-			p.marcas.push({ x: ax + Math.cos(a) * d, y: ay + Math.sin(a) * d, r: 26, reloj, total: reloj, dano, de: i, hechizo: s, aTodos: false });
+		for (let k = 0; k < 8 * m.dura; k++) {
+			const a = azar(p) * Math.PI * 2, d = Math.sqrt(azar(p)) * 52 * m.ancho, reloj = 0.3 + k * 0.13;
+			p.marcas.push({ x: ax + Math.cos(a) * d, y: ay + Math.sin(a) * d, r: 26 * Math.sqrt(m.ancho), reloj, total: reloj, dano, de: i, hechizo: s, aTodos: false });
 		}
 	}
+}
+export const LARGO_HAZ = 150;
+function moverCampos(p: Partida) {
+	for (const c of [...p.campos]) {
+		const h = p.heroes[c.de];
+		c.dura -= DT;
+		c.reloj -= DT;
+		if (!h || (h.caido && (c.modo === 'orbe' || c.modo === 'haz'))) { c.dura = 0; continue; }
+		if (c.modo === 'orbe') { c.ang += DT * 3.6; c.x = h.x + Math.cos(c.ang) * 38; c.y = h.y + Math.sin(c.ang) * 32; }
+		else if (c.modo === 'haz') { c.x = h.x; c.y = h.y; c.ang = h.mira; }
+		if (c.reloj > 0) continue;
+		const toca = (b: Bicho, r: number) => tocable(b) && Math.hypot(b.x - c.x, b.y - c.y) < r + RASGOS[b.especie].radio;
+		if (c.modo === 'trampa') {
+			// Se arma en medio segundo.
+			if (c.total - c.dura < 0.5 || !p.bichos.some((b) => toca(b, 12))) continue;
+			c.dura = 0;
+			p.marcas.push({ x: c.x, y: c.y, r: c.r, reloj: DT, total: DT, dano: c.dano, de: c.de, hechizo: c.hechizo, aTodos: false });
+			continue;
+		}
+		c.reloj = c.modo === 'haz' ? 0.16 : c.modo === 'orbe' ? 0.3 : 0.5;
+		let n = 0;
+		for (const b of [...p.bichos]) {
+			if (c.modo === 'haz') {
+				const dx = b.x - c.x, dy = b.y - c.y, l = dx * Math.cos(c.ang) + dy * Math.sin(c.ang), a = Math.abs(dy * Math.cos(c.ang) - dx * Math.sin(c.ang));
+				if (!tocable(b) || l < 0 || l > LARGO_HAZ || a > c.r + RASGOS[b.especie].radio) continue;
+			} else if (!toca(b, c.r)) continue;
+			tocarConHechizo(p, c.de, b, c.hechizo, c.dano, c.modo === 'haz' ? c.ang : Math.atan2(b.y - c.y, b.x - c.x), { salto: c.modo !== 'campo' && azar(p) < 0.3, mudo: c.mudo, cx: c.x, cy: c.y });
+			n++;
+		}
+		if (n) practicar(p, c.de, c.hechizo.e);
+	}
+	p.campos = p.campos.filter((c) => c.dura > 0);
 }
 
 // ── Daño a los héroes ──────────────────────────────────────────────────────────
@@ -801,6 +908,7 @@ function moverBicho(p: Partida, b: Bicho, dt: number) {
 		return;
 	}
 	b.lento = Math.max(0, b.lento - dt);
+	b.auraReloj = Math.max(0, b.auraReloj - dt);
 	const ritmo = b.lento > 0 ? 0.5 : 1;
 	b.reloj -= dt * ritmo;
 	b.espera -= dt * ritmo;
@@ -991,7 +1099,7 @@ function moverMarcas(p: Partida, dtHorda: number) {
 		for (const b of [...p.bichos]) {
 			if (!tocable(b) || Math.hypot(b.x - m.x, b.y - m.y) > m.r + RASGOS[b.especie].radio) continue;
 			const dir = Math.atan2(b.y - m.y, b.x - m.x);
-			if (m.hechizo) tocarConHechizo(p, m.de, b, m.hechizo, m.dano, dir);
+			if (m.hechizo) tocarConHechizo(p, m.de, b, m.hechizo, m.dano, dir, { cx: m.x, cy: m.y });
 			else golpear(p, 0, b, { dano: vidaBicho(p.ola) * 1.5, dir, empuje: 200 });
 			n++;
 		}
@@ -1090,7 +1198,7 @@ export const abrePortal = (ola: number) => ola % OLAS_POR_ZONA === 3 || esOlaDeJ
 export const salidas = (p: Pick<Partida, 'olaMax'>) => [p.olaMax + 1, ...Array.from({ length: Math.floor(p.olaMax / OLAS_POR_ZONA) + 1 }, (_, k) => k * OLAS_POR_ZONA + 1).filter((o) => o <= p.olaMax).reverse()];
 
 function viajar(p: Partida, lugar: Partida['lugar'], ola = 0) {
-	p.bichos = []; p.balas = []; p.marcas = []; p.porNacer = []; p.vetas = [];
+	p.bichos = []; p.balas = []; p.marcas = []; p.campos = []; p.porNacer = []; p.vetas = [];
 	p.portal = null;
 	if (lugar === 'pueblo') {
 		p.botin = p.suelo;
@@ -1166,6 +1274,10 @@ export function obedecer(p: Partida, i: number, o: Orden) {
 		h.recargas[o.hueco] = Math.max(h.recargas[o.hueco], 1);
 		return;
 	}
+	if ('camino' in o) {
+		if (o.camino in ELEMENTOS && o.cual in CAMINOS && !h.caminos[o.camino] && h.practica[o.camino] >= PIDE_CAMINO) h.caminos = { ...h.caminos, [o.camino]: o.cual };
+		return;
+	}
 	if (p.lugar !== 'pueblo') return;
 	if ('hacer' in o) {
 		if (!(o.hacer in RECETAS) || (o.trofeo && !TROFEOS.includes(o.trofeo))) return;
@@ -1199,7 +1311,7 @@ export function obedecer(p: Partida, i: number, o: Orden) {
 	} else if (salidas(p).includes(o.salir)) viajar(p, 'noche', o.salir);
 }
 
-export const puedeArmar = (h: Heroe, s: Hechizo) => h.piezas.includes(s.e) && h.piezas.includes(s.f) && h.piezas.includes(s.x);
+export const puedeArmar = (h: Heroe, s: Hechizo) => (!s.m || h.piezas.includes(s.m)) && h.piezas.includes(s.e) && h.piezas.includes(s.f) && h.piezas.includes(s.x);
 
 /** Solo el movimiento: el amigo en línea lo repite en su pantalla para no sentir el retraso. */
 export function moverHeroe(h: Heroe, e: Entrada) {
@@ -1313,6 +1425,7 @@ export function paso(p: Partida, entradas: Entrada[]) {
 	for (const b of [...p.bichos]) if (b.vida > 0 && !p.terminada) moverBicho(p, b, dtHorda);
 	chocar(p);
 	moverMarcas(p, dtHorda);
+	moverCampos(p);
 	p.bichos = p.bichos.filter((b) => b.vida > 0);
 	separar(p.bichos);
 	moverBotin(p);
@@ -1324,6 +1437,7 @@ const TITULOS: Record<Oficio, string> = {
 	espada: 'Filo de la noche', varita: 'Chispa con patas', lanza: 'Aguijón paciente', martillo: 'Terremoto con botas',
 	dagas: 'Mil cortecitos', arco: 'Ojo que no parpadea', fuego: 'Incendio andante', hielo: 'Invierno en persona',
 	rayo: 'Tormenta de bolsillo', sombra: 'Amistad de la oscuridad', luz: 'Farol del pueblo',
+	agua: 'Aguacero con nombre', viento: 'Ventolera', piedra: 'Montaña que camina', niebla: 'Quien no se deja ver',
 	esquive: 'Sombra que no se toca', aguante: 'Muro de carne', recoleccion: 'Manos de monte', herreria: 'Quien le habla al hierro', sastreria: 'Puntada infinita', joyeria: 'Ojo de piedra fina'
 };
 /** «Te vuelves lo que practicas»: el oficio más alto da el título; un empate en la cima no define nada. */

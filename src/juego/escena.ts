@@ -1,7 +1,7 @@
 // Dibuja una partida en un lienzo de baja resolución que el CSS agranda con píxeles nítidos.
-import { ARMAS, ELEMENTOS, GOLPES, MATERIALES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
+import { ARMAS, ELEMENTOS, GOLPES, MATERIALES, REACCIONES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
-import { armado, CARGA, DURA_TAJO, largoDe, nombreOficio, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
+import { armado, CARGA, DURA_TAJO, largoDe, LARGO_HAZ, nombreOficio, type Bicho, type Campo, type Heroe, type Partida } from '../nucleo/simulacion';
 import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
 import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ruido, veta } from './objetos';
 import { lienzo, numero } from './sprites';
@@ -211,6 +211,16 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 					sacudir(1.5);
 					break;
 				}
+				case 'reaccion': {
+					const x = REACCIONES[e.cual], [a, b] = x.de.map((k) => ELEMENTOS[k]);
+					this.cifras.push({ x: e.x, y: e.y - 30, texto: x.nombre, vida: 1, color: b.claro, tam: 1.5 });
+					this.ondas.push({ x: e.x, y: e.y - 3, r: Math.max(26, e.r), vida: 0.3, color: a.color, claro: b.claro });
+					this.explotar(e.x, e.y - 5, 16, a.color, 170);
+					this.explotar(e.x, e.y - 5, 16, b.color, 130);
+					sacudir(3);
+					pausa = Math.max(pausa, 0.04);
+					break;
+				}
 				case 'estallido': {
 					const c = e.e ? ELEMENTOS[e.e] : { color: '#ff7a4a', claro: '#ffe08a' };
 					this.ondas.push({ x: e.x, y: e.y, r: e.r, vida: 0.3, color: c.color, claro: c.claro });
@@ -255,6 +265,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 				this.disco(gx - 0.5, gy, 2.2, claro, 1);
 			}
 		}
+		for (const c of p.campos) if (c.modo === 'campo' || c.modo === 'trampa') this.campo(c, p.tiempo, cx, cy);
 		// Avisos de embestida: van bajo todos para que siempre se lean.
 		for (const b of p.bichos) if (b.fase === 'avisa' && b.especie !== 'llamador' && b.especie !== 'hinchado') {
 			const r = RASGOS[b.especie], t = 1 - b.reloj / r.aviso;
@@ -287,6 +298,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		if (p.lugar === 'pueblo') this.pueblo(p, cosas, cx, cy);
 		cosas.sort((a, b) => a.y - b.y).forEach((c) => c.pinta());
 
+		for (const c of p.campos) if (c.modo === 'orbe' || c.modo === 'haz') this.campo(c, p.tiempo, cx, cy);
 		for (const v of p.balas) this.bala(v, p.tiempo, cx, cy);
 		for (const c of this.conos) {
 			// Lenguas que salen del puño y se deshacen en la punta.
@@ -391,6 +403,8 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const alto = altura - 4 + salto + vuelo;
 		if (b.lento > 0) { ctx.fillStyle = ELEMENTOS.hielo.color; ctx.fillRect(px(x - r), px(y), r * 2, 1); }
 		if (b.ardor > 0) { ctx.fillStyle = '#ff7a3c'; for (let k = 0; k < 3; k++) ctx.fillRect(px(x - 4 + k * 4), px(y - alto - 1 - ((p.tiempo * 30 + k * 4 + b.id) % 7)), 2, 2); }
+		// Huella del último elemento: dice con qué puede reaccionar.
+		if (b.aura && b.auraReloj > 0) { ctx.fillStyle = '#3d1033'; ctx.fillRect(px(x - 2.5), px(y - alto - 5.5), 5, 5); ctx.fillStyle = ELEMENTOS[b.aura].color; ctx.fillRect(px(x - 1.5), px(y - alto - 4.5), 3, 3); }
 		if (quieto) { ctx.fillStyle = '#ffe14d'; for (let k = 0; k < 3; k++) { const a = p.tiempo * 7 + k * 2.1; ctx.fillRect(px(x + Math.cos(a) * 7), px(y - alto - 2 + Math.sin(a) * 2), 2, 2); } }
 		if (b.especie === 'llamador' && b.fase === 'avisa') this.anillo(x, y - 6, 8 + (1 - b.reloj) * 16, '#d8f26b', 0.8);
 		if (b.especie === 'mole' && b.vida < b.vidaMax) {
@@ -404,6 +418,36 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 	private guardia(x: number, y: number, r: number, dir: number) {
 		this.ctx.fillStyle = '#f7e2b4';
 		for (let k = -3; k <= 3; k++) { const a = dir + k * 0.26; this.ctx.fillRect(px(x + Math.cos(a) * (r + 7) - 1), px(y + Math.sin(a) * (r + 7) * 0.62 - 1), 2, 2); }
+	}
+	private campo(c: Campo, t: number, cx: number, cy: number) {
+		const { color, claro } = ELEMENTOS[c.hechizo.e], x = c.x - cx, y = c.y - cy;
+		// Avisa que se acaba.
+		const vive = c.dura < 0.6 ? c.dura / 0.6 : Math.min(1, (c.total - c.dura) * 6);
+		if (c.modo === 'haz') {
+			for (let k = 6; k < LARGO_HAZ * vive; k += 3) {
+				const n = c.r * (0.8 + Math.sin(k * 0.3 - t * 30) * 0.22), hx = x + Math.cos(c.ang) * k, hy = y - 5 + Math.sin(c.ang) * k;
+				this.disco(hx, hy, n, color, 0.5);
+				if (k % 2) this.disco(hx, hy, n * 0.45, claro, 0.95);
+			}
+		} else if (c.modo === 'orbe') {
+			this.disco(x, y - 6, c.r * 1.7, color, 0.18 * vive);
+			this.disco(x, y - 6, c.r * 0.8 * vive, color, 1);
+			this.disco(x - 1, y - 7, c.r * 0.45 * vive, claro, 1);
+		} else if (c.modo === 'trampa') {
+			const listo = c.total - c.dura > 0.5;
+			this.anillo(x, y, 9 + Math.sin(t * 5) * (listo ? 1.5 : 0), color, listo ? 0.9 : 0.4);
+			this.disco(x, y, listo ? 4 : 2, claro, 0.8);
+		} else {
+			this.disco(x, y, c.r, color, 0.2 * vive, 0.7);
+			this.ctx.fillStyle = claro;
+			for (let k = 0; k < 6; k++) {
+				const q = (t * 1.3 + k * 0.37 + c.x) % 1, a = k * 2.4 + Math.floor(t * 1.3 + k * 0.37) * 1.7, d = c.r * 0.8 * ((k * 0.618) % 1);
+				this.ctx.globalAlpha = (1 - Math.abs(q)) * vive;
+				this.ctx.fillStyle = k % 2 ? claro : color;
+				this.ctx.fillRect(px(x + Math.cos(a) * d - 1), px(y + Math.sin(a) * d * 0.7 - Math.abs(q) * 14), 2, 3);
+			}
+			this.ctx.globalAlpha = 1;
+		}
 	}
 	private portal(x: number, y: number, t: number) {
 		const img = arcoPortal(), w = img.width / FINO, h = img.height / FINO;

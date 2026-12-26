@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { alDia } from '../src/juego/guardado';
 import { bot } from '../src/nucleo/bot';
-import { NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
+import { EFECTOS, FORMAS, REACCIONES, type Hechizo, NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
 import {
-	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, OFICIOS, puntosDe, salidas, type Heroe,
+	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, recargaHechizo, OFICIOS, puntosDe, salidas, type Heroe,
 	type Bicho, type Entrada, type Evento, type Partida
 } from '../src/nucleo/simulacion';
 
@@ -259,6 +259,55 @@ test('una partida de una versión vieja se pone al día', () => {
 	correr(q, 5, bot);
 });
 
+describe('magia', () => {
+	const con = (hechizo: Hechizo, x = 30) => {
+		const d = duelo('mole', x);
+		d.b.vida = d.b.vidaMax = 1e9;
+		d.h.hechizos[0] = hechizo;
+		return d;
+	};
+	test('todas las formas y efectos llegan a pegar', () => {
+		for (const f of Object.keys(FORMAS) as Forma[]) for (const x of Object.keys(EFECTOS) as Efecto[]) {
+			const { p, b, h } = con({ e: 'agua', f, x }, f === 'orbe' ? 38 : f === 'muro' ? 46 : 30);
+			paso(p, [{ ...QUIETO, mira: 0, hechizo: 0 }]);
+			correr(p, 2.5, () => ({ ...QUIETO, mira: 0 }));
+			expect(b.vida).toBeLessThan(1e9);
+			expect(h.practica.agua).toBeGreaterThan(0);
+		}
+	});
+	test('las quince reacciones salen, en cualquier orden, y gastan la huella', () => {
+		expect(Object.keys(REACCIONES).length).toBe(15);
+		for (const [k, r] of Object.entries(REACCIONES)) for (const [a, b2] of [r.de, [...r.de].reverse()] as [Elemento, Elemento][]) {
+			const { p, b } = con({ e: b2, f: 'cono', x: 'empuja' });
+			b.aura = a; b.auraReloj = 4;
+			paso(p, [{ ...QUIETO, mira: 0, hechizo: 0 }]);
+			expect(p.eventos.find((e) => e.tipo === 'reaccion')).toMatchObject({ cual: k });
+			expect(b.aura).toBeNull();
+		}
+	});
+	test('el mismo elemento no reacciona consigo mismo', () => {
+		const { p, b } = con({ e: 'fuego', f: 'cono', x: 'empuja' });
+		b.aura = 'fuego'; b.auraReloj = 4;
+		paso(p, [{ ...QUIETO, mira: 0, hechizo: 0 }]);
+		expect(p.eventos.some((e) => e.tipo === 'reaccion')).toBe(false);
+	});
+	test('los modificadores dan y cobran', () => {
+		const h = nuevoHeroe('humano'), s: Hechizo = { e: 'fuego', f: 'cono', x: 'quema' };
+		expect(danoHechizo(h, { ...s, m: 'sei' })).toBeGreaterThan(danoHechizo(h, s));
+		expect(danoHechizo(h, { ...s, m: 'lau' })).toBeLessThan(danoHechizo(h, s));
+		expect(recargaHechizo(h, { ...s, m: 'vei' })).toBeGreaterThan(recargaHechizo(h, s));
+	});
+	test('el camino se escoge una sola vez y con 100 puntos', () => {
+		const p = nuevaPartida(1), h = p.heroes[0];
+		obedecer(p, 0, { camino: 'fuego', cual: 'furia' });
+		expect(h.caminos.fuego).toBeUndefined();
+		h.practica.fuego = 100;
+		obedecer(p, 0, { camino: 'fuego', cual: 'furia' });
+		obedecer(p, 0, { camino: 'fuego', cual: 'eco' });
+		expect(h.caminos.fuego).toBe('furia');
+	});
+});
+
 describe('pueblo', () => {
 	const enPueblo = () => {
 		const p = nuevaPartida(5), h = p.heroes[0];
@@ -342,5 +391,5 @@ test('balance: con cualquier personaje se pasa del primer jefe y ninguna partida
 		expect(ps.map((p) => p.ola).sort((a, b) => a - b)[3]).toBeGreaterThanOrEqual(6);
 		expect(ps.filter((p) => !p.terminada).length).toBeLessThanOrEqual(1);
 	}
-	expect(PIEZAS.length).toBe(13);
+	expect(PIEZAS.length).toBe(28);
 }, 300000);
