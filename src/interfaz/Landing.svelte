@@ -42,7 +42,7 @@
 	</div></section>
 	<section><div>
 		<h2>Te vuelves lo que practicas</h2>
-		<p>Elige entre cuatro personajes, pero ninguno te encierra en una clase. Usa la varita y serás mago; esquiva y serás sombra. Lo que aprendes en una vida vuelve más rápido en la siguiente.</p>
+		<p>Caer es renacer, y eliges en qué: Humano, Elfo, Brotal o Nácaro. Ninguna raza te encierra en una clase. Usa la varita y serás mago; esquiva y serás sombra. Lo que aprendes en una vida vuelve más rápido en la siguiente.</p>
 	</div></section>
 	<section><div>
 		<h2>Mándale el enlace a un amigo</h2>

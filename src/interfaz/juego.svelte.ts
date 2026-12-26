@@ -249,7 +249,7 @@ export class Juego {
 		this.enfocar();
 		this.mostrar();
 	}
-	private ultimo: Personaje = 'brasa';
+	private ultimo: Personaje = 'humano';
 	jugar(personaje: Personaje) {
 		this.ultimo = personaje;
 		this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(personaje, { ...this.guardado.marcas[personaje] })]), 0);
@@ -445,7 +445,7 @@ export class Juego {
 					if (m.t === 'hola') {
 						this.enLinea = true;
 						this.entradaAmigo = { ...QUIETO };
-						this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(personaje, marcas), nuevoHeroe(m.personaje in PERSONAJES ? m.personaje : 'brasa', m.marcas)]), 0);
+						this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(personaje, marcas), nuevoHeroe(m.personaje in PERSONAJES ? m.personaje : 'humano', m.marcas)]), 0);
 					} else if (m.t === 'e') {
 						const v = this.entradaAmigo, e = m.e;
 						this.entradaAmigo = {

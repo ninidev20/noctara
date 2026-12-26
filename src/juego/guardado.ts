@@ -36,7 +36,11 @@ export interface Guardado {
 	pendiente: Partida | null;
 	licencia: string | null;
 }
-const VACIO: Guardado = { abiertos: ['brasa'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, licencia: null };
+const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, licencia: null };
+
+/** Hasta la 0.9 eran personajes con nombre propio; cada uno pasó a ser la raza con su misma arma. */
+const RAZA_DE: Record<string, Personaje> = { brasa: 'humano', mole: 'brotal', bruja: 'elfo', zorro: 'nacaro' };
+const raza = (p: string) => RAZA_DE[p] ?? (p as Personaje);
 
 export function cargar(): Guardado {
 	try {
@@ -44,8 +48,10 @@ export function cargar(): Guardado {
 		const g = { ...VACIO, ...viejo } as Guardado;
 		// Hasta la 0.8 solo había sonido sí o no.
 		g.ajustes = { ...AJUSTES, ...(viejo.sonido === false ? { efectos: 0, musica: 0 } : {}), ...viejo.ajustes };
+		g.abiertos = g.abiertos.map(raza);
+		g.marcas = Object.fromEntries(Object.entries(g.marcas).map(([k, v]) => [raza(k), v]));
 		if (g.pendiente) g.pendiente = alDia(g.pendiente);
-		g.abiertos = NOMBRES_PERSONAJE.filter((p) => p === 'brasa' || g.abiertos.includes(p));
+		g.abiertos = NOMBRES_PERSONAJE.filter((p) => p === 'humano' || g.abiertos.includes(p));
 		return g;
 	} catch {
 		return { ...VACIO };
@@ -63,7 +69,7 @@ export function guardar(g: Guardado) {
 export function alDia(p: Partida): Partida {
 	return {
 		...p, freno: p.freno ?? 0,
-		heroes: p.heroes.map((h) => ({ ...nuevoHeroe(h.personaje), ...h })),
+		heroes: p.heroes.map((h) => ({ ...nuevoHeroe(raza(h.personaje)), ...h, personaje: raza(h.personaje) })),
 		bichos: p.bichos.map((b) => ({ ...b, lanzado: b.lanzado ?? 0, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0 })),
 		balas: p.balas.map((b) => ({ ...b, golpe: b.golpe ?? null }))
 	};
@@ -76,6 +82,6 @@ export function recordar(g: Guardado, h: Heroe) {
 }
 /** Personajes que esta partida acaba de abrir. */
 export function porAbrir(g: Guardado, p: Partida, h: Heroe): Personaje[] {
-	const cumple: Record<Personaje, boolean> = { brasa: true, mole: p.jefes > 0, bruja: h.piezas.length >= 8, zorro: h.burlas >= 15 };
+	const cumple: Record<Personaje, boolean> = { humano: true, brotal: p.jefes > 0, elfo: h.piezas.length >= 8, nacaro: h.burlas >= 15 };
 	return NOMBRES_PERSONAJE.filter((x) => cumple[x] && !g.abiertos.includes(x));
 }

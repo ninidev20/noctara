@@ -1,6 +1,6 @@
 # Hacia una 1.0 que valga la pena
 
-Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada, por jugar. Este plan es para lo que sigue: que dé razones para jugarlo cien horas y no veinte minutos.
+Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada y jugada por Ricardo; faltan dos personas más. Este plan es para lo que sigue: que dé razones para jugarlo cien horas y no veinte minutos.
 
 (R) es decisión o pedido de Ricardo. Lo demás es propuesta de Klarihel y se puede cambiar.
 
@@ -10,7 +10,7 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada, por j
 - **Los hechizos no se hablan entre sí.** Ochenta combinaciones, y ninguna cambia por lo que lanzaste antes.
 - **La dificultad es casi pura matemática.** Más vida y más daño, no más ingenio.
 - **No hay a quién conocer ni qué descubrir.** Las zonas son un suelo distinto.
-- **Solo lo ha jugado de verdad Ricardo, y en su primera versión.** El balance salió de un jugador automático.
+- **Solo lo ha jugado de verdad Ricardo.** El balance salió de un jugador automático.
 
 ## Reglas del plan
 
@@ -18,9 +18,9 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada, por j
 2. **El reloj lo marca jugar, no programar.** Ninguna etapa se cierra sin que la jueguen Ricardo y dos personas más. Lo que no divierta se rehace o se borra.
 3. **Se publica en cada etapa**, gratis, desde ya. La venta se enciende en la 1.0.
 4. **Nada de mejorar al personaje en un menú entre partidas (R).** Lo que se conserva es la «???», lo que descubres y a quién conoces.
-5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 75 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
+5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 85 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
 
-## Etapa 1 · 0.9 — Que pegar dé gusto · programada, falta jugarla
+## Etapa 1 · 0.9 — Que pegar dé gusto · programada, faltan dos personas que la jueguen
 
 Primero, porque todo lo demás se apoya en esto.
 
@@ -30,6 +30,7 @@ Primero, porque todo lo demás se apoya en esto.
 - A los jefes se les rompe la postura.
 - Cuatro tiempos al caminar, parpadeo y cuerpo que acompaña el golpe; sonido propio por arma. 
 - **Arte al doble de detalle (R):** héroes y bichos de unos 32 píxeles, jefes de hasta 128 de ancho, ocho tiempos de animación, armas, suelo y efectos nuevos.
+- **Arte definitivo (R):** láminas de Arais en estilo plano, convertidas a píxeles y animadas; escenarios con claros y espesuras.
 - Se aprende jugando: la primera ola enseña a moverse, pegar y esquivar sin textos largos.
 - Ajustes: volumen por separado, temblor de pantalla, tamaño de números y teclas a tu gusto.
 
@@ -84,7 +85,7 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 En vez de personajes, **razas**, como en el lore de Aevora: caer es renacer, y eliges en qué.
 
-- Los cuatro de hoy pasan a ser las primeras razas; se llega a ocho. Cada una cambia los controles, no solo un porcentaje.
+- Ya están las cuatro primeras: Humano, Elfo, Brotal y Nácaro (las dos últimas, propuesta de Arais). Por ahora conservan las reglas de los personajes anteriores; se llega a ocho. Cada una cambia los controles, no solo un porcentaje.
 - Ninguna raza limita armas ni magia: se aprende por uso (R, de Aevora).
 - Los humanos empiezan más débiles y a la larga llegan más lejos (R, de Aevora).
 - La «???» es de cada raza y vuelve si renaces en la misma (R, de Aevora). Así funciona ya por dentro. Aquí abre además formas y evoluciones.
@@ -169,7 +170,7 @@ Lo que hay que resolver antes de programarla:
 | Enemigos | 10 | 24, más élites |
 | Jefes | 3 | 8 |
 | Zonas | 3 | 6, con caminos a elegir |
-| Razas | 4 personajes | 8 razas, con formas |
+| Razas | 4 | 8 razas, con formas |
 | Jugadores | 1 o 2 | 1 a 4, con amigos o gente al azar |
 
 ## Cuánto toma
@@ -190,7 +191,7 @@ Cálculo, no promesa: tres o cuatro días por etapa, unas dos semanas para la 9 
 - La licencia del arte, antes de la etapa 11.
 - La identidad sin correo de la etapa 9, y si se paga un relevo.
 
-- Demo propuesta: a solas, con Vera y hasta la ola 10. Con más contenido quizá convenga otra.
+- Demo propuesta: a solas, como Humano y hasta la ola 10. Con más contenido quizá convenga otra.
 - El precio, cuando se vea lo que quedó.
 - El amigo invitado, ¿entra gratis si quien invita compró?
 - Si «entrar al arma» y el refugio van con lo que Ricardo imagina.

@@ -1,8 +1,18 @@
-// Armas, botín y adornos del suelo, con el mismo pincel que los personajes.
+// Armas y botín hechos con el pincel; el suelo se arma con piezas de los escenarios de Arais.
 import { ELEMENTOS, RAREZAS, type Elemento, type Pieza, type TipoArma } from '../nucleo/datos';
-import { FINO, R } from './figuras';
-import { elipse, hueso, mezclar, Pincel, plano, type Forma, type Rampa } from './pincel';
+import { abrir, estampar, FINO } from './figuras';
+import type { Lamina } from './laminas';
+import { elipse, hueso, mezclar, Pincel, plano, rgb, type Forma, type Rampa } from './pincel';
 import { lienzo } from './sprites';
+
+const R = {
+	rojo: ['#4a1426', '#8c2f3c', '#c8453f', '#fb7452', '#ffb08a'],
+	cuero: ['#3f1b2c', '#5e2e3e', '#8a4a4c', '#a5625f', '#c98d78'],
+	oro: ['#7a4326', '#b5742c', '#e39a38', '#f8b94d', '#fde08a'],
+	acero: ['#4d4a6b', '#8c93ad', '#bcc6d2', '#e6ebe6', '#ffffff'],
+	violeta: ['#3f2a5c', '#6a4590', '#9166b8', '#b795d2', '#e2cdf0'],
+	hueso: ['#7a5a52', '#b59478', '#e0c49a', '#f7e2b4', '#fff6dd']
+} satisfies Record<string, Rampa>;
 
 const rampaDe = (c: string): Rampa => [mezclar(c, '#10131f', 0.72), mezclar(c, '#10131f', 0.45), mezclar(c, '#10131f', 0.18), mezclar(c, '#ffffff', 0.18), mezclar(c, '#ffffff', 0.68)];
 const FILOS = RAREZAS.map((r, i) => (i ? rampaDe(r.color) : R.acero));
@@ -69,58 +79,49 @@ export const gema = (x: Pieza) => guardar(`gema${x}`, () => {
 	p.pinta(plano([[11, 1], [20, 10], [11, 25], [2, 10]], 3), r).pinta(plano([[11, 1], [15, 10], [11, 24], [7, 10]], 2), r, { luz: 0.16, suave: true });
 	return p.pinta(plano([[2, 10], [20, 10], [15, 11.6], [7, 11.6]], 1), r, { luz: 0.3, suave: true }).punto(8, 5, '#ffffff', 2, 2);
 });
-export const escudo = (fr: number, blanco: boolean) => guardar(`esc${fr}${+blanco}`, () => {
-	const w = 5 + fr * 3, p = new Pincel(26, 30);
-	const m: Rampa = blanco ? ['#ffd88a', '#fff3c0', '#fffbe8'] : R.oro;
-	p.pinta(plano([[13 - w, 4], [13, 2], [13 + w, 4], [13 + w * 0.9, 18], [13, 27], [13 - w * 0.9, 18]], 3), m);
-	return p.pinta(plano([[13 - w * 0.62, 7], [13 + w * 0.62, 7], [13 + w * 0.5, 17], [13, 22], [13 - w * 0.5, 17]], 2.4), blanco ? m : R.rojo).pinta(elipse(13, 12.6, Math.max(1.4, w * 0.24), 2.6), m, { luz: 0.1 });
-});
-
 // ── Suelo ──
-interface Zona { suelo: Rampa; mancha: Rampa; adornos: ((p: Pincel) => void)[]; altos: ((p: Pincel) => void)[] }
-const mata = (r: Rampa, flor?: Rampa) => (p: Pincel) => {
-	for (const [x, h, i] of [[6, 7, -2], [9, 11, -1], [12, 13, 0.4], [15, 10, 1.6], [18, 6, 2.6]] as const) p.pinta(plano([[x - 1.2, 19], [x + 1.2, 19], [x + i, 19 - h]], 1), r, { luz: i * 0.03, suave: true });
-	if (flor) for (const [x, y] of [[8, 7], [13, 4], [17, 9]] as const) p.pinta(elipse(x, y, 2, 2), flor, { luz: 0.12 }).punto(x - 0.5, y - 0.5, '#f3bd48', 1, 1);
+type Hacer = Lamina | ((p: Pincel) => void);
+interface Zona {
+	/** Del claro a la espesura. */
+	suelo: string[];
+	/** Motas que salpican la espesura. */
+	motas: string[];
+	brizna: string;
+	/** Menudos: sobre el pasto alto. */
+	adornos: Hacer[];
+	altos: Hacer[];
+}
+/** Helecho enrollado: el mismo rizo de los cuernos del murmullo. */
+const rizo = (r: Rampa) => (p: Pincel) => {
+	// Tallo, y arriba una espiral que se cierra.
+	p.pinta(hueso(16, 41, 2.6, 11, 22, 2.2), r, { suave: true });
+	for (let k = 0; k < 46; k++) {
+		const a = Math.PI + k * 0.24, q = 10.5 * (1 - k / 52), g = 2.3 * (1 - k / 110);
+		p.pinta(elipse(21.5 + Math.cos(a) * q, 16 + Math.sin(a) * q, g, g), r, { suave: true });
+	}
+	for (const [x, dx, h] of [[12, -5, 9], [20, 5, 11], [23, 9, 7]] as const) p.pinta(plano([[x - 2, 42], [x + 2, 42], [x + dx, 42 - h]], 1.4), r, { suave: true });
 };
-const piedras = (r: Rampa, musgo?: Rampa) => (p: Pincel) => {
-	p.pinta(elipse(9, 14, 7, 5), r).pinta(elipse(17, 16, 4.4, 3.2), r, { luz: -0.06 });
-	if (musgo) p.pinta(elipse(8, 11, 4.4, 1.8), musgo, { luz: 0.04 });
+const mata = (r: Rampa) => (p: Pincel) => {
+	for (const [x, h, i] of [[7, 8, -4], [10, 13, -2], [13, 15, 1], [16, 11, 4], [18, 6, 5]] as const) p.pinta(plano([[x - 1.6, 19], [x + 1.6, 19], [x + i, 19 - h]], 1), r, { luz: i * 0.03, suave: true });
 };
-const hongos = (r: Rampa) => (p: Pincel) => {
-	for (const [x, y, s] of [[8, 11, 1], [16, 14, 0.7]] as const) p.pinta(hueso(x, y, 1.6 * s, x, 19, 1.8 * s), R.hueso).pinta(plano([[x - 6 * s, y + 1], [x - 4 * s, y - 4 * s], [x, y - 5.6 * s], [x + 4 * s, y - 4 * s], [x + 6 * s, y + 1]], 2.4), r).punto(x - 2, y - 3 * s, '#fff6dd', 2, 1).punto(x + 1, y - 1, '#fff6dd', 1, 1);
-};
-const huesos = (p: Pincel) => { p.pinta(hueso(5, 17, 1.4, 17, 13, 1.4), R.hueso).pinta(elipse(5, 16, 2, 2), R.hueso).pinta(elipse(17.6, 12.4, 2, 2), R.hueso).pinta(elipse(17, 17, 4, 3.4), R.hueso).punto(15, 16, '#2a2138', 2, 2).punto(18, 16, '#2a2138', 2, 2); };
-const brasas = (p: Pincel) => { p.pinta(elipse(11, 15, 8, 4), R.noche, { luz: 0.1 }); for (const [x, y] of [[7, 14], [11, 16], [14, 13], [10, 12]] as const) p.pinta(elipse(x, y, 1.8, 1.3), R.brasa, { luz: 0.16 }); };
-const caracola = (p: Pincel) => { p.pinta(elipse(10, 14, 5.4, 4.4), R.hueso).pinta(hueso(13, 12, 3, 19, 8, 0.8), R.hueso, { luz: 0.05 }).pinta(elipse(8, 15, 2.4, 2), R.rojo, { luz: 0.2 }); };
-const charco = (p: Pincel) => { p.pinta(elipse(12, 14, 11, 5), R.azul, { luz: -0.12 }).pinta(elipse(12, 13.4, 9, 3.6), R.azul, { luz: 0.02, suave: true }).punto(7, 12, '#d8f2e6', 5, 1).punto(14, 14, '#83b7d8', 4, 1); };
-const arbusto = (r: Rampa, fruta?: Rampa) => (p: Pincel) => {
-	for (const [x, y, q] of [[13, 32, 10], [31, 32, 11], [22, 25, 12], [15, 23, 8], [30, 23, 8], [22, 33, 9]] as const) p.pinta(elipse(x, y, q, q * 0.82), r, { luz: (y - 28) * -0.012 });
-	if (fruta) for (const [x, y] of [[14, 26], [25, 20], [31, 29], [20, 33]] as const) p.pinta(elipse(x, y, 2.2, 2.2), fruta, { luz: 0.1 });
-};
-const tocon = (r: Rampa, brasa: boolean) => (p: Pincel) => {
-	p.pinta(plano([[10, 24], [32, 24], [36, 40], [28, 38], [22, 41], [15, 38], [6, 40]], 5), r).pinta(elipse(21, 23, 11, 5), r, { luz: 0.2 }).pinta(elipse(21, 23, 6, 2.6), r, { luz: -0.05 });
-	if (brasa) p.pinta(plano([[17, 28], [20, 27], [19, 36], [16, 37]], 1.4), R.brasa, { luz: 0.1 }).pinta(plano([[26, 27], [28, 28], [28, 33]], 1.4), R.brasa, { luz: 0.1 });
-	else p.pinta(elipse(12, 27, 4, 2.4), R.verde);
-};
-const tronco = (p: Pincel) => {
-	p.pinta(hueso(22, 40, 4.6, 21, 18, 3), R.noche, { luz: 0.2 }).pinta(hueso(21, 22, 2.4, 9, 9, 1), R.noche, { luz: 0.18 }).pinta(hueso(21, 19, 2.6, 30, 5, 0.9), R.noche, { luz: 0.22 }).pinta(hueso(14, 14, 1.2, 16, 5, 0.6), R.noche, { luz: 0.2 }).pinta(hueso(26, 11, 1.2, 35, 10, 0.6), R.noche, { luz: 0.2 });
-	p.pinta(plano([[19, 26], [22, 24], [22, 35], [20, 36]], 1.2), R.brasa, { luz: 0.05 });
-};
-const poste = (p: Pincel) => {
-	p.pinta(hueso(20, 41, 2.6, 20, 9, 2), R.cuero, { luz: -0.06 }).pinta(hueso(20, 12, 1.4, 29, 11, 1.2), R.cuero).pinta(plano([[26, 13], [32, 13], [33, 22], [25, 22]], 2), R.acero).pinta(plano([[27, 15], [31, 15], [31.6, 20], [26.4, 20]], 2), R.brasa, { luz: 0.24 });
-	for (const y of [28, 33]) p.pinta(hueso(17.6, y, 1.2, 22.6, y - 1, 1.2), R.hueso);
-};
-const roca = (r: Rampa, extra: Rampa) => (p: Pincel) => { p.pinta(elipse(17, 31, 13, 10), r).pinta(elipse(30, 35, 9, 6), r, { luz: -0.05 }).pinta(elipse(13, 25, 7, 3), extra, { luz: 0.04 }).pinta(plano([[20, 24], [22, 23], [24, 34], [21, 32]], 1), r, { luz: -0.24, encima: true }); };
-const PRADO: Rampa = ['#1c3d3c', '#224745', '#28514c', '#315d53', '#3d6c5b'];
-const CENIZA: Rampa = ['#33272b', '#3e3033', '#4a3a3b', '#574542', '#665049'];
-const PLAYA: Rampa = ['#283c4b', '#304857', '#3a5564', '#476472', '#587784'];
+const HELECHO: Rampa = ['#23464f', '#2d5a5c', '#356c68', '#458578', '#5c9d86'];
+const MATA_ROJA: Rampa = ['#7a2f3f', '#a8433f', '#cf5a47', '#ec7a52', '#f9a266'];
+const JUNCO: Rampa = ['#3c4a5c', '#52604f', '#70774f', '#8f9058', '#b0ad72'];
 export const ZONAS_ARTE: Zona[] = [
-	{ suelo: PRADO, mancha: R.hoja, adornos: [mata(R.hoja), mata(R.hoja), mata(R.hoja, R.hueso), piedras(R.acero, R.verde), hongos(R.rojo), mata(R.hoja, R.ciruela)], altos: [arbusto(R.hoja), arbusto(R.hoja, R.rojo), tocon(R.cuero, false), roca(R.acero, R.verde)] },
-	{ suelo: CENIZA, mancha: R.brasa, adornos: [mata(R.polvo), piedras(R.noche), brasas, huesos, mata(R.cuero), hongos(R.brasa)], altos: [tronco, tocon(R.noche, true), tronco, roca(R.noche, R.brasa)] },
-	{ suelo: PLAYA, mancha: R.cian, adornos: [caracola, piedras(R.polvo), charco, mata(R.cian), mata(R.hoja), piedras(R.polvo, R.hoja)], altos: [poste, roca(R.polvo, R.hoja), arbusto(R.cian), roca(R.acero, R.hoja)] }
+	{ suelo: ['#5d9486', '#588f82', '#4d8276', '#406f6b', '#355d60'], motas: ['#2d5055', '#4d8276'], brizna: '#40706c', adornos: ['flor', mata(HELECHO), 'flor', 'roca', mata(HELECHO), 'flor'], altos: ['arbol', rizo(HELECHO), 'arbol', 'menhir', rizo(HELECHO), 'arbol'] },
+	{ suelo: ['#9b6b7d', '#96667b', '#87586f', '#754a65', '#64405b'], motas: ['#cd6a52', '#5a3753'], brizna: '#77506a', adornos: ['hongo', mata(MATA_ROJA), mata(MATA_ROJA), 'hongo', 'roca', mata(MATA_ROJA)], altos: ['arbolRojo', 'tocon', 'arbolRojo', 'rama', 'arbolRojo', 'rama'] },
+	{ suelo: ['#7786a9', '#7281a5', '#647297', '#566488', '#4a567a'], motas: ['#a991a4', '#435072'], brizna: '#566488', adornos: ['estrella', 'roca', mata(JUNCO), 'charco', 'roca', 'estrella'], altos: ['penon', 'arco', 'penon', 'lena', 'torre', 'penon'] }
 ];
-export const adorno = (z: number, n: number) => guardar(`ad${z}|${n}`, () => { const p = new Pincel(26, 22); ZONAS_ARTE[z].adornos[n](p); return p; });
-export const alto = (z: number, n: number) => guardar(`al${z}|${n}`, () => { const p = new Pincel(44, 44); ZONAS_ARTE[z].altos[n](p); return p; });
+const sacar = (clave: string, h: Hacer, w: number, a: number) => {
+	let c = sueltos.get(clave);
+	if (c) return c;
+	if (typeof h === 'string') { const d = abrir(h); c = estampar(d.color, d.ancho, d.alto).normal[0]; }
+	else { const p = new Pincel(w, a); h(p); c = p.lienzos().normal[0]; }
+	sueltos.set(clave, c);
+	return c;
+};
+export const adorno = (z: number, n: number) => sacar(`ad${z}|${n}`, ZONAS_ARTE[z].adornos[n], 26, 22);
+export const alto = (z: number, n: number) => sacar(`al${z}|${n}`, ZONAS_ARTE[z].altos[n], 40, 44);
 
 export const ruido = (x: number, y: number) => {
 	let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
@@ -132,27 +133,38 @@ const suave = (x: number, y: number, s: number) => {
 	const p = ruido(i + s * 77, j), q = ruido(i + 1 + s * 77, j), r = ruido(i + s * 77, j + 1), t = ruido(i + 1 + s * 77, j + 1);
 	return (p + (q - p) * a) * (1 - b) + (r + (t - r) * a) * b;
 };
+/** Cuánta espesura hay en un punto del mundo: 0 es claro para pelear, 1 es monte cerrado. */
+export const espesura = (x: number, y: number) => {
+	const v = suave(x, y * 1.2, 190) * 0.7 + suave(x + 900, y * 1.2, 70) * 0.3;
+	// La noche siempre empieza en un claro.
+	return Math.max(0, Math.min(1, (v - 0.5) * 4)) * Math.min(1, Math.max(0, (Math.hypot(x, y * 1.3) - 90) / 60));
+};
 export const LOSA = 32;
 const losas = new Map<string, HTMLCanvasElement>();
-const TRAMA2 = [0, 0.5, 0.75, 0.25];
 /** Un pedazo de suelo de 32 × 32 unidades. El dibujo sale de su posición, así que siempre encaja con el vecino. */
 export function losa(z: number, i: number, j: number): HTMLCanvasElement {
 	const k = `${z}|${i}|${j}`;
 	let c = losas.get(k);
 	if (c) return c;
 	if (losas.size > 260) losas.clear();
-	const n = LOSA * FINO, r = ZONAS_ARTE[z].suelo;
-	const [cv, x] = lienzo(n, n), img = x.createImageData(n, n), tonos = r.map((h) => [1, 3, 5].map((q) => parseInt(h.slice(q, q + 2), 16)));
+	const n = LOSA * FINO, { suelo, motas, brizna } = ZONAS_ARTE[z];
+	const [cv, x] = lienzo(n, n), img = x.createImageData(n, n), tonos = suelo.map(rgb), puntos = motas.map(rgb);
 	for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
-		const gx = i * n + a, gy = j * n + b;
-		let v = suave(gx, gy * 1.35, 88) * 0.62 + suave(gx, gy * 1.35, 27) * 0.3 + suave(gx, gy, 7) * 0.16;
-		v = v * 4.6 - 0.45 + (TRAMA2[(gy & 1) * 2 + (gx & 1)] - 0.4) * 0.5;
-		const m = ruido(gx, gy + 5000);
-		if (m > 0.985) v += 1; else if (m < 0.012) v -= 1;
-		const t = tonos[Math.max(0, Math.min(4, Math.floor(v)))], d = (b * n + a) * 4;
+		// Celdas de dos píxeles en las manchas: bordes limpios, no ruido.
+		const gx = i * n + a, gy = j * n + b, u = gx >> 1, v = gy >> 1;
+		const e = espesura(u, v) + (suave(u, v, 6) - 0.5) * 0.3;
+		let t = tonos[e > 0.8 ? 4 : e > 0.5 ? 3 : e > 0.22 ? 2 : suave(u, v * 1.4, 38) > 0.55 ? 0 : 1];
+		if (e > 0.2) { const m = ruido(u, v + 5000); if (m > 0.975) t = puntos[0]; else if (m < 0.03) t = puntos[1]; }
+		const d = (b * n + a) * 4;
 		img.data[d] = t[0]; img.data[d + 1] = t[1]; img.data[d + 2] = t[2]; img.data[d + 3] = 255;
 	}
 	x.putImageData(img, 0, 0);
+	// Una matita suelta de vez en cuando, para sentir que se avanza.
+	if (ruido(i + 71, j - 13 + z) > 0.45) {
+		const a = 8 + Math.floor(ruido(i, j + 300) * 40), b = 12 + Math.floor(ruido(i + 300, j) * 40);
+		x.fillStyle = brizna;
+		for (const [dx, dy, h] of [[0, 0, 2], [1, -2, 3], [4, -4, 6], [6, -1, 3], [8, -3, 5], [11, 0, 2]] as const) x.fillRect(a + dx, b + dy, 1.99 > h ? 1 : 2, h);
+	}
 	losas.set(k, (c = cv));
 	return c;
 }

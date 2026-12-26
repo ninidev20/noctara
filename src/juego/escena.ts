@@ -3,7 +3,7 @@ import { ARMAS, ELEMENTOS, GOLPES, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe
 import { corto } from '../nucleo/numeros';
 import { CARGA, DURA_TAJO, largoDe, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
 import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
-import { adorno, alto, armaGirada, CENTRO_ARMA, corazon, escudo, gema, losa, LOSA, ruido } from './objetos';
+import { adorno, alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, ruido } from './objetos';
 import { lienzo, numero } from './sprites';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string }
@@ -13,8 +13,8 @@ interface Onda { x: number; y: number; r: number; vida: number; color: string; c
 interface Trazo { x: number; y: number; hx: number; hy: number; vida: number; color: string }
 interface Cono { x: number; y: number; dir: number; vida: number; color: string; claro: string }
 
-const NOCHE = ['9,20,34', '24,11,18', '8,15,36'];
-const TIERRA = ['#1c3d3c', '#33272b', '#283c4b'];
+const NOCHE = ['26,30,62', '44,16,48', '24,24,66'];
+const TIERRA = ['#406f6b', '#754a65', '#566488'];
 /** Redondea a medio punto del mundo: un píxel fino. */
 const px = (v: number) => Math.round(v * FINO) / FINO;
 
@@ -37,8 +37,8 @@ function discoHecho(r: number, color: string, chato: number): HTMLCanvasElement 
 }
 
 const COLOR_MUERTE: Record<string, string> = {
-	zarpa: '#6f9fb0', madre: '#6f9fb0', saltarin: '#6f9fb0', mole: '#b7b88c', polilla: '#b7b88c', escupidor: '#5f9f63', hinchado: '#ff7a4a',
-	escudero: '#a9babd', llamador: '#8068c4', sombra: '#5d4a8c', farero: '#5d4a8c'
+	murmullo: '#5c9c9c', zarpa: '#d5513f', saltarin: '#f0a93c', mole: '#93944a', polilla: '#c79ac4', escupidor: '#a06cb0', hinchado: '#ea5a5a',
+	escudero: '#4f8a80', llamador: '#ffb52e', sombra: '#7a3f86', rey: '#c8453f', madre: '#6fae93', farero: '#fbc46c'
 };
 
 export class Escena {
@@ -51,6 +51,7 @@ export class Escena {
 	private trazos: Trazo[] = [];
 	private conos: Cono[] = [];
 	private zona = 0;
+	private heroeEn = { x: 0, y: 0 };
 	/** Héroe que sigue la cámara. */
 	yo = 0;
 	private sombra: HTMLCanvasElement | null = null;
@@ -217,6 +218,7 @@ export class Escena {
 		const cx = this.camara.x, cy = this.camara.y;
 		this.zona = zonaDe(p.ola);
 		avanzarCola();
+		this.heroeEn = yo;
 		const altos = this.suelo(cx, cy);
 
 		for (const m of p.marcas) {
@@ -244,7 +246,7 @@ export class Escena {
 		for (const h of p.heroes) if (h.esquive > 0) this.estela.push({ x: h.x, y: h.y, vida: 0.18, lado: Math.cos(h.mira) < 0 ? 1 : 0, h });
 		for (const s of this.estela) {
 			ctx.globalAlpha = s.vida * 2.5;
-			this.poner(cuadro(`h-${s.h.personaje}`, { t: 0.75, anda: true, a: 0, ojos: true }).blanco[s.lado], s.x, s.y, 1, 1, cx, cy);
+			this.poner(cuadro(s.h.personaje, { t: 0.75, anda: true, a: 0, ojos: true }).blanco[s.lado], s.x, s.y, 1, 1, cx, cy);
 		}
 		ctx.globalAlpha = 1;
 
@@ -328,7 +330,7 @@ export class Escena {
 		const ritmo = (b.especie === 'zarpa' ? 2.6 : b.especie === 'polilla' ? 3.4 : jefe ? 1.1 : 1.7) * (b.lento > 0 ? 0.45 : 1);
 		const a = b.fase === 'avisa' ? 1 - b.reloj / aviso : b.fase === 'embiste' ? 1 : b.fase === 'salta' ? 0.35 : 0;
 		const c = cuadro(b.especie, { t: quieto ? 0 : p.tiempo * (anda ? ritmo : 0.7) + b.id * 0.37, anda, a: Math.max(0, a), ojos: !quieto && (p.tiempo + b.id * 0.7) % 3.1 > 0.12 });
-		const img = (b.destello > 0 ? c.blanco : c.normal)[p.heroes[this.yo].x < b.x ? 1 : 0];
+		const img = (b.destello > 0 ? c.blanco : c.normal)[(b.especie === 'escudero' ? Math.cos(b.dir) < 0 : p.heroes[this.yo].x < b.x) ? 1 : 0];
 		const ancho = img.width / FINO, altura = img.height / FINO;
 		if (b.fase === 'nace') {
 			// Brota: solo se ve la parte que ya salió del suelo.
@@ -343,14 +345,12 @@ export class Escena {
 		const aplasta = hincha || (b.fase === 'avisa' ? 0.92 : b.fase === 'embiste' ? 1.08 : 1);
 		const brinco = anda && ['murmullo', 'escupidor', 'saltarin', 'hinchado'].includes(b.especie) ? Math.abs(Math.sin(p.tiempo * 8 + b.id)) * 3 : 0;
 		if (b.especie === 'sombra' && b.fase === 'camina') ctx.globalAlpha = 0.72;
-		const atras = b.especie === 'escudero' && Math.sin(b.dir) < 0;
-		if (atras) this.escudo(b, x, y, quieto);
+		if (b.especie === 'escudero' && !quieto) this.guardia(x, y, r, b.dir);
 		// Volando por un golpe se estira; recién golpeado, tirita.
 		const vuela = Math.min(1, Math.hypot(b.ex, b.ey) / 260), tirita = quieto && b.aturdido < 0.6 ? Math.sin(p.tiempo * 70) * 1.5 : 0;
 		const respira = jefe && !quieto ? Math.sin(p.tiempo * 3.2) * 0.02 : 0;
 		this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, (hincha || 2 - aplasta) + vuela * 0.25 - respira, aplasta - vuela * 0.18 + respira, cx, cy);
 		ctx.globalAlpha = 1;
-		if (b.especie === 'escudero' && !atras) this.escudo(b, x, y, quieto);
 		const alto = altura - 4 + salto + vuelo;
 		if (b.lento > 0) { ctx.fillStyle = ELEMENTOS.hielo.color; ctx.fillRect(px(x - r), px(y), r * 2, 1); }
 		if (b.ardor > 0) { ctx.fillStyle = '#ff7a3c'; for (let k = 0; k < 3; k++) ctx.fillRect(px(x - 4 + k * 4), px(y - alto - 1 - ((p.tiempo * 30 + k * 4 + b.id) % 7)), 2, 2); }
@@ -358,15 +358,15 @@ export class Escena {
 		if (b.especie === 'llamador' && b.fase === 'avisa') this.anillo(x, y - 6, 8 + (1 - b.reloj) * 16, '#d8f26b', 0.8);
 		if (b.especie === 'mole' && b.vida < b.vidaMax) {
 			ctx.fillStyle = '#10191f';
-			ctx.fillRect(px(x - 11), px(y - 36), 22, 4);
+			ctx.fillRect(px(x - 11), px(y - 32), 22, 4);
 			ctx.fillStyle = '#ff7a4a';
-			ctx.fillRect(px(x - 10), px(y - 35), Math.ceil(20 * (b.vida / b.vidaMax)), 2);
+			ctx.fillRect(px(x - 10), px(y - 31), Math.ceil(20 * (b.vida / b.vidaMax)), 2);
 		}
 	}
-	private escudo(b: Bicho, x: number, y: number, caido: boolean) {
-		const { ctx } = this;
-		const img = escudo(Math.round(Math.abs(Math.sin(b.dir)) * 2), b.destello > 0);
-		ctx.drawImage(img, px(x + Math.cos(b.dir) * 9 - img.width / FINO / 2), px(y - 14 + Math.sin(b.dir) * 5 + (caido ? 7 : 0)), img.width / FINO, img.height / FINO);
+	/** Marca en el suelo el lado que tapa la hoja del escudero. */
+	private guardia(x: number, y: number, r: number, dir: number) {
+		this.ctx.fillStyle = '#f7e2b4';
+		for (let k = -3; k <= 3; k++) { const a = dir + k * 0.26; this.ctx.fillRect(px(x + Math.cos(a) * (r + 7) - 1), px(y + Math.sin(a) * (r + 7) * 0.62 - 1), 2, 2); }
 	}
 	private botin(b: Partida['botin'][number], t: number, cx: number, cy: number) {
 		const { ctx } = this;
@@ -425,8 +425,8 @@ export class Escena {
 		this.ctx.globalAlpha = 1;
 	}
 	private pie(x: number, y: number, rx: number, ry: number) {
-		this.disco(x, y, rx, '#080e14', 0.26, ry / rx);
-		this.disco(x, y, rx * 0.72, '#080e14', 0.3, ry / rx);
+		this.disco(x, y, rx, '#2a1238', 0.22, ry / rx);
+		this.disco(x, y, rx * 0.72, '#2a1238', 0.26, ry / rx);
 	}
 	private anillo(x: number, y: number, r: number, color: string, alfa: number) {
 		if (alfa <= 0) return;
@@ -451,7 +451,7 @@ export class Escena {
 
 	private heroe(p: Partida, i: number, dt: number, cx: number, cy: number) {
 		const h = p.heroes[i], { ctx } = this;
-		const quien: Cual = `h-${h.personaje}`;
+		const quien: Cual = h.personaje;
 		const lado = Math.cos(h.mira) < 0 ? 1 : 0;
 		const v = Math.hypot(h.vx, h.vy);
 		const paso = (this.pasos[i] = v > 12 ? this.pasos[i] + dt * v * 0.11 : 0);
@@ -482,7 +482,7 @@ export class Escena {
 		const t = h.tajo / DURA_TAJO, clase = this.golpes[i], g = GOLPES[h.arma.tipo][clase], basica = ARMAS[h.arma.tipo].forma;
 		const forma = basica === 'bala' ? 'bala' : g.forma;
 		const pegando = h.tajo > 0;
-		let ang = lado ? Math.PI * 0.8 : Math.PI * 0.2, lejos = 2;
+		let ang = lado ? Math.PI * 0.8 : Math.PI * 0.2, lejos = 5;
 		if (forma === 'bala') { ang = h.mira; lejos = pegando ? 1 : 3; }
 		else if (pegando && forma === 'linea') { ang = h.mira; lejos = 4 + Math.sin(t * Math.PI) * 20; }
 		else if (pegando) ang = h.mira + h.mano * (0.5 - t) * (g.medida > 3 ? 6.3 : 2.3 + (clase === 'tres' ? 1.1 : 0));
@@ -544,18 +544,20 @@ export class Escena {
 			for (let j = Math.floor(cy / n) - 1; j <= Math.floor((cy + this.alto) / n) + 1; j++) for (let i = Math.floor(cx / n) - 1; i <= Math.floor((cx + this.ancho) / n) + 1; i++) f(i, j);
 		};
 		celdas(LOSA, (i, j) => ctx.drawImage(losa(zona, i, j), i * LOSA - cx, j * LOSA - cy, LOSA, LOSA));
-		celdas(20, (i, j) => {
-			const n = ruido(i + 999 + zona * 31, j - 77);
-			if (n > 0.2) return;
-			const img = adorno(zona, Math.floor((n / 0.2) * 6));
-			ctx.drawImage(img, px(i * 20 + ruido(i, j + 5) * 12 - cx), px(j * 20 + ruido(i + 5, j) * 12 - cy), img.width / FINO, img.height / FINO);
+		celdas(22, (i, j) => {
+			const n = ruido(i + 999 + zona * 31, j - 77), x = i * 22 + ruido(i, j + 5) * 12, y = j * 22 + ruido(i + 5, j) * 12;
+			if (n > espesura(x, y) * 0.5 + 0.012) return;
+			const img = adorno(zona, Math.floor(ruido(i + 7, j + 91) * 6));
+			ctx.drawImage(img, px(x - img.width / FINO / 2 - cx), px(y - img.height / FINO / 2 - cy), img.width / FINO, img.height / FINO);
 		});
-		celdas(76, (i, j) => {
-			const n = ruido(i - 311, j + 173 + zona * 17);
-			if (n > 0.36) return;
-			const img = alto(zona, Math.floor((n / 0.36) * 4)), x = i * 76 + ruido(i, j + 41) * 50, y = j * 76 + ruido(i + 41, j) * 50;
-			// La base queda dos puntos sobre el borde del lienzo.
-			altos.push({ y, pinta: () => { this.pie(x - cx, y - cy, 9, 3); ctx.drawImage(img, px(x - cx - img.width / FINO / 2), px(y - cy - img.height / FINO + 2), img.width / FINO, img.height / FINO); } });
+		const yo = this.heroeEn;
+		celdas(46, (i, j) => {
+			const x = i * 46 + ruido(i, j + 41) * 26, y = j * 46 + ruido(i + 41, j) * 26;
+			if (ruido(i - 311, j + 173 + zona * 17) > (espesura(x, y) - 0.35) * 1.3) return;
+			const img = alto(zona, Math.floor(ruido(i + 57, j - 19) * 6)), w = img.width / FINO, h = img.height / FINO;
+			// Se transparenta cuando tapa al que juega.
+			const tapa = yo.y < y && yo.y > y - h && Math.abs(yo.x - x) < w / 2 + 6;
+			altos.push({ y, pinta: () => { this.pie(x - cx, y - cy, w * 0.42, 3); ctx.globalAlpha = tapa ? 0.4 : 1; ctx.drawImage(img, px(x - cx - w / 2), px(y - cy - h + 2), w, h); ctx.globalAlpha = 1; } });
 		});
 		return altos;
 	}
@@ -568,7 +570,7 @@ export class Escena {
 			const [c, x] = lienzo(lado, lado);
 			const base = Math.max(this.ancho, this.alto);
 			for (let k = 0; k < 14; k++) {
-				x.fillStyle = `rgba(${NOCHE[this.zona]},.085)`;
+				x.fillStyle = `rgba(${NOCHE[this.zona]},.04)`;
 				x.beginPath();
 				x.rect(0, 0, lado, lado);
 				x.arc(lado / 2, lado / 2, base * (0.22 + k * 0.034), 0, Math.PI * 2, true);
