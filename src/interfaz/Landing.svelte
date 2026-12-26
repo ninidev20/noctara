@@ -12,7 +12,7 @@
 <main>
 	<dl class={{ ver: bajo }} aria-hidden="true">
 		<div><dt>Horda</dt><dd>{n.horda}</dd></div>
-		<div><dt>Nivel</dt><dd>{n.nivel}</dd></div>
+		<div><dt>Ola</dt><dd>{n.ola}</dd></div>
 		<div><dt>Mayor golpe</dt><dd>{corto(n.golpe)}</dd></div>
 		<i style:transform="scaleX({n.avance})"></i>
 	</dl>
@@ -30,7 +30,7 @@
 	</section>
 	<section><div>
 		<h2>Mientras más bajas, más salen</h2>
-		<p>Brotan del suelo y cada uno pelea distinto: unos escupen, otros saltan, otros revientan. Diez clases de bichos y un jefe cada cinco olas.</p>
+		<p>Brotan del suelo y cada uno pelea distinto: unos escupen, otros saltan, otros revientan. Veinticuatro clases de bichos, seis zonas y un jefe cada cinco olas.</p>
 	</div></section>
 	<section><div>
 		<h2>Arma tus propios hechizos</h2>
@@ -42,7 +42,7 @@
 	</div></section>
 	<section><div>
 		<h2>Te vuelves lo que practicas</h2>
-		<p>Caer es renacer, y eliges en qué: Humano, Elfo, Brotal o Nácaro. Ninguna raza te encierra en una clase. Usa la varita y serás mago; esquiva y serás sombra. Lo que aprendes en una vida vuelve más rápido en la siguiente.</p>
+		<p>Caer es renacer, y eliges en qué, entre ocho razas. Ninguna raza te encierra en una clase. Usa la varita y serás mago; esquiva y serás sombra. Lo que aprendes en una vida vuelve más rápido en la siguiente.</p>
 	</div></section>
 	<section><div>
 		<h2>Mándale el enlace a un amigo</h2>
@@ -53,6 +53,7 @@
 		<p>Empiezas de cero, con tu espadita y nada más.</p>
 		<div class="fila"><button class="principal gigante" onclick={() => juego.elegir()}>Tomar el control</button></div>
 		<p class="nota">Código abierto (AGPL) en <a href="https://github.com/ninidev20/noctara">GitHub</a>, un juego de <a href="https://ninidev20.dev">NiniDev20</a>.</p>
+		<nav class="nota" aria-label="Información"><a href="precio.html">Precio</a><a href="reembolsos.html">Reembolsos</a><a href="terminos.html">Términos</a><a href="privacidad.html">Privacidad</a></nav>
 	</div></section>
 </main>
 
@@ -68,6 +69,8 @@
 	h2 { font-size: clamp(32px, 5vw, 56px); }
 	.grande { font-size: clamp(19px, 2.4vw, 26px); line-height: 1.35; max-width: 22em; }
 	.nota { font-size: 15px; }
+	nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+	nav a { display: inline-flex; align-items: center; min-height: 44px; }
 	.baja { font-family: var(--pixel); font-size: 20px; color: var(--oro); }
 	.baja span { display: inline-block; margin-inline-start: 6px; animation: baja 1s steps(3) infinite alternate; }
 	@keyframes baja { to { translate: 0 8px; } }

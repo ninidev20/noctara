@@ -33,7 +33,7 @@ const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export class Juego {
 	modo = $state<Modo>('landing');
 	vista = $state.raw<Vista | null>(null);
-	landing = $state.raw({ horda: 0, nivel: 1, golpe: 0, avance: 0 });
+	landing = $state.raw({ horda: 0, ola: 1, golpe: 0, avance: 0 });
 	anuncio = $state.raw<{ texto: string; sub: string; n: number } | null>(null);
 	avisos = $state.raw<{ id: number; texto: string; color: string }[]>([]);
 	resumen = $state.raw<{ titulo: string; texto: string; guarda: string[]; logros: string[]; reto: boolean; ascendio: boolean; abiertos: Personaje[]; record: boolean } | null>(null);
@@ -235,7 +235,7 @@ export class Juego {
 	private mostrar() {
 		const p = this.partida;
 		if (this.modo === 'landing') {
-			this.landing = { horda: p.bichos.length, nivel: this.director.nivel, golpe: this.golpeLanding, avance: this.director.avance };
+			this.landing = { horda: p.bichos.length, ola: this.director.nivel, golpe: this.golpeLanding, avance: this.director.avance };
 			return;
 		}
 		if (!this.enPartida) return;
