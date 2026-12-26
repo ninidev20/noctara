@@ -13,15 +13,15 @@ export const publicado = import.meta.env.BASE_URL.startsWith('/noctara');
 const api = '/cuenta/api/';
 const mandar = (accion: string, x: unknown) => fetch(api + accion, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x) });
 
-export async function buscarCuenta(): Promise<{ tienda: Tienda | null; cuenta: Cuenta | null }> {
-	const nada = { tienda: null, cuenta: null };
+export async function buscarCuenta(): Promise<{ tienda: Tienda | null; cuenta: Cuenta | null; hay: boolean }> {
+	const nada = { tienda: null, cuenta: null, hay: false };
 	if (!publicado) return nada;
 	try {
 		const r = await fetch(`${api}yo`);
 		if (!r.ok || !r.headers.get('content-type')?.includes('json')) return nada;
-		const j = (await r.json()) as { ventas?: { noctara?: { precio?: unknown } }; cuenta?: { nombre: string; juegos: string[] } | null };
+		const j = (await r.json()) as { ventas?: { noctara?: { precio?: unknown } }; cuenta?: { nombre: string; juegos: string[] } | null; puertas?: Record<string, unknown> };
 		const v = j.ventas?.noctara;
-		return { tienda: v ? { precio: String(v.precio ?? '') } : null, cuenta: j.cuenta ? { nombre: j.cuenta.nombre, comprado: j.cuenta.juegos.includes('noctara') } : null };
+		return { tienda: v ? { precio: String(v.precio ?? '') } : null, cuenta: j.cuenta ? { nombre: j.cuenta.nombre, comprado: j.cuenta.juegos.includes('noctara') } : null, hay: Object.values(j.puertas ?? {}).some(Boolean) };
 	} catch {
 		return nada;
 	}

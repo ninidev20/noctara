@@ -7,7 +7,7 @@ import { arteListo } from '../juego/figuras';
 import { ACCIONES, cargar, guardar, hoy, juntar, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes, type Guardado } from '../juego/guardado';
 import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
 import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
-import { buscarCuenta, DEMO, publicado, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
+import { buscarCuenta, DEMO, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
 import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import { caidaEn, type Paso } from '../nucleo/pasos';
@@ -50,7 +50,8 @@ export class Juego {
 	tienda = $state.raw<Tienda | null>(null);
 	/** La cuenta NiniDev20 de quien juega, si entró. */
 	cuenta = $state.raw<Cuenta | null>(null);
-	readonly conCuentas = publicado;
+	/** Si las cuentas ya abrieron: antes no se ofrecen. */
+	conCuentas = $state(false);
 	/** Código de la sala a la que invitaron a esta persona. */
 	invitacion = $state<string | null>(codigoDelEnlace());
 	enlace = $state('');
@@ -515,7 +516,8 @@ export class Juego {
 	}
 	// ── Cuenta ──
 	private async buscarCuenta() {
-		const { tienda, cuenta } = await buscarCuenta();
+		const { tienda, cuenta, hay } = await buscarCuenta();
+		this.conCuentas = hay;
 		this.tienda = tienda;
 		this.cuenta = cuenta;
 		if (!cuenta) return;
