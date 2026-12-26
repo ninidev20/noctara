@@ -2,7 +2,7 @@
 	// Precio, reembolsos, términos y privacidad. Se convierten a HTML al compilar (vite.config.ts), así
 	// abren al instante y se leen sin JavaScript. Si cambia lo que el juego guarda o envía, cambia aquí.
 	let { pagina }: { pagina: 'precio' | 'reembolsos' | 'terminos' | 'privacidad' } = $props();
-	const CORREO = 'ninidev20@gmail.com';
+	const CORREO = 'hola@ninidev20.dev';
 	const FECHA = { es: '26 de diciembre de 2026', en: 'December 26, 2026' };
 	type Texto = { titulo: string; partes: [string, string[]][] };
 	const NOMBRES = { precio: 'Precio', reembolsos: 'Reembolsos', terminos: 'Términos', privacidad: 'Privacidad' };
@@ -12,7 +12,7 @@
 			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tu partida se guarda, y si compras sigues desde ahí.']],
 			['Juego completo: 4.99 USD', ['Un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
 			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. La compra queda en tu cuenta NiniDev20. Se entra con Google, con GitHub o con un PIN que te llega al correo. Al volver de pagar, el juego ya está completo.', 'También recibes una clave por correo, como respaldo. Sirve para llevar la compra a otra cuenta si ya no puedes entrar a la tuya.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
-			['Hoy', ['La venta todavía no está abierta. Mientras el juego está en pruebas, se juega completo y gratis.']]
+			['Hoy', ['La venta está abierta. El juego sigue en desarrollo: lo que compras es lo que ya se puede jugar, y las mejoras que lleguen después van incluidas.']]
 		] },
 		reembolsos: { titulo: 'Reembolsos', partes: [
 			['Tienes 14 días', ['Si Noctara no te gustó, te devolvemos todo lo que pagaste durante los 14 días siguientes a la compra. No tienes que explicar por qué.', `Escribe a ${CORREO} con el correo que usaste al pagar, o responde al recibo.`]],
@@ -44,7 +44,7 @@
 			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your run is saved, and if you buy you continue from there.']],
 			['Full game: 4.99 USD', ['One-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
 			['Delivery', ['Noctara is a browser game for computers and phones. The purchase stays in your NiniDev20 account, which you enter with Google, GitHub or a PIN sent to your email. When you return from paying, the full game is ready.', 'You also receive a key by email as a backup. Use it to move the purchase to another account if you can no longer enter yours.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
-			['Today', ['Sales are not open yet. While the game is in testing, the full version is free to play.']]
+			['Today', ['Sales are open. The game is still in development: you are buying what can be played now, and later improvements are included.']]
 		] },
 		reembolsos: { titulo: 'Refunds', partes: [
 			['You have 14 days', ['If you did not enjoy Noctara, we refund everything you paid within 14 days of purchase. No reason needed.', `Write to ${CORREO} from the email you used to pay, or reply to your receipt.`]],
