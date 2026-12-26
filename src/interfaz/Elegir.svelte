@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ARMAS, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
+	import { ARMAS, ESQUIVES, formaDe, FORMAS_RAZA, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
 	import Clave from './Clave.svelte';
 	import { LOGROS } from '../juego/guardado';
 	import { numeroDon } from '../nucleo/simulacion';
@@ -21,10 +21,12 @@
 					<b>{PERSONAJES[p].nombre}</b>
 					{#if !juego.guardado.abiertos.includes(p)}<span>{PERSONAJES[p].comoSeAbre}</span>
 					{:else if cerrado(p)}<span>En el juego completo.</span>
-					{:else}<span><em>{ARMAS[PERSONAJES[p].arma].nombre}.</em> {PERSONAJES[p].mana}</span>{#if juego.guardado.marcas[p]}<span class="don">??? <span class="num">{numeroDon(juego.guardado.marcas[p])}</span></span>{/if}{/if}
+					{:else}<span><em>{ARMAS[PERSONAJES[p].arma].nombre}.</em> {PERSONAJES[p].mana}</span>{#if juego.guardado.marcas[p]}{const don = $derived(numeroDon(juego.guardado.marcas[p]!))}{const sigue = $derived(FORMAS_RAZA[formaDe(don) + 1])}<span class="don">??? <span class="num">{don}</span>{#if formaDe(don)}<br />{FORMAS_RAZA[formaDe(don)].nombre}{/if}{#if sigue}<br />{sigue.nombre} con <span class="num">{sigue.pide}</span>{/if}</span>{/if}{/if}
 				</button>
 			{/each}
 		</div>
+		<p class="nota"><b class="chico">{PERSONAJES[quien].nombre} al esquivar.</b> {ESQUIVES[quien]}</p>
+		{#if juego.guardado.ascenso && !invitado}<label class="asc"><input type="checkbox" bind:checked={juego.ascender} /> Ascender: renacer recordando lo mejor de todas tus vidas</label>{/if}
 		{#if !invitado && juego.completa}
 			<section class="reto" aria-labelledby="e-reto">
 				<div><b id="e-reto">Reto de hoy</b><span>{PERSONAJES[juego.reto.raza].nombre} con {ARMAS[juego.reto.arma].nombre.toLowerCase()}. La misma noche para todo el mundo.{#if juego.reto.mejor} Llegaste a la ola {juego.reto.mejor}.{/if}</span></div>
@@ -67,6 +69,8 @@
 	b { font-size: 24px; line-height: 1; }
 	span { font: 15px/1.35 Figtree, system-ui, sans-serif; }
 	em { font-style: normal; font-weight: 600; color: var(--oro); }
+	.chico { font-size: 17px; color: var(--oro); }
+	.asc { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--oro); } .asc input { width: 24px; height: 24px; accent-color: var(--brasa); }
 	.don { color: var(--oro); }
 	.reto { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 12px 14px; background: #12262b; }
 	.reto > div:first-child { display: grid; gap: 4px; flex: 1 1 260px; }

@@ -1,16 +1,15 @@
 # Hacia una 1.0 que valga la pena
 
-Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada y jugada por Ricardo; faltan dos personas más. Este plan es para lo que sigue: que dé razones para jugarlo cien horas y no veinte minutos.
+Hecho hasta hoy: el golpe, el pueblo, la magia y el botín completos; la horda, el mundo, las razas y el volver mañana, a medias. Sin empezar: de la etapa 8 en adelante. Todo está por jugar. Este plan es para lo que sigue: que dé razones para jugarlo cien horas y no veinte minutos.
 
 (R) es decisión o pedido de Ricardo. Lo demás es propuesta de Klarihel y se puede cambiar.
 
 ## Qué le falta hoy, sin adornos
 
-- **Las partidas se parecen.** Cambian el arma y las piezas que caen, pero el recorrido es siempre el mismo.
-- **Los hechizos no se hablan entre sí.** Ochenta combinaciones, y ninguna cambia por lo que lanzaste antes.
-- **La dificultad es casi pura matemática.** Más vida y más daño, no más ingenio.
-- **No hay a quién conocer ni qué descubrir.** Las zonas son un suelo distinto.
-- **Solo lo ha jugado de verdad Ricardo.** El balance salió de un jugador automático.
+- **Nadie ha jugado lo nuevo.** El balance salió de un jugador automático, que no compra ni fabrica.
+- **Diez bichos y tres zonas se ven pronto.** Hacen falta láminas para más.
+- **No hay final ni secretos.** Se descubren reacciones, pero no una historia.
+- **Solo se juega con un amigo.** Ni gente al azar, ni gremios, ni perfil.
 
 ## Reglas del plan
 
@@ -18,7 +17,7 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada y juga
 2. **El reloj lo marca jugar, no programar.** Ninguna etapa se cierra sin que la jueguen Ricardo y dos personas más. Lo que no divierta se rehace o se borra.
 3. **Se publica en cada etapa**, gratis, desde ya. La venta se enciende en la 1.0.
 4. **Al morir se pierde todo menos la «???» (R).** Cada estadística sube un punto cada vez que haces eso, y 1 más por cada vida anterior cuya marca aún no alcanzas. No hay niveles, como en el cuento de la rata (R).
-5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 85 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
+5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 112 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
 
 ## Etapa 1 · 0.9 — Que pegar dé gusto · programada, faltan dos personas que la jueguen
 
@@ -63,7 +62,7 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** dos personas se cuentan combinaciones que la otra no conocía.
 
-## Etapa 3 · 0.11 — Botín con alma
+## Etapa 3 · 0.13 — Botín con alma · hecha, por jugar
 
 - **Entrar al arma** (de Disgaea, R en el espíritu): cada arma guarda un mundo adentro. Bajas sus pisos en plena partida para volverla absurda, y si caes ahí, la pierdes.
 - Armas únicas con comportamiento propio: un martillo que rebota, una varita que discute, un arco que dispara hacia atrás.
@@ -74,7 +73,9 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** alguien le tiene cariño a un arma y te cuenta su historia.
 
-## Etapa 4 · 0.12 — Una horda con cabeza (R: que no sean predecibles)
+## Etapa 4 · 0.12 — Una horda con cabeza (R: que no sean predecibles) · a medias
+
+Hecho: seis rasgos de élite que se combinan, y bichos que se cubren entre ellos. **Falta: los 14 bichos y 5 jefes nuevos, que esperan láminas de Arais.**
 
 - De 10 a 24 bichos, cada uno con una pregunta distinta que responder.
 - **Trabajan juntos**: el escudero cubre al escupidor, el llamador se esconde detrás de la mole.
@@ -84,7 +85,9 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** quien pierde dice «ya sé qué hice mal».
 
-## Etapa 5 · 0.13 — Un mundo que recorrer
+## Etapa 5 · 0.12 — Un mundo que recorrer · a medias
+
+Hecho: puertas que prometen y cobran, clima por zona y tres encuentros. **Falta: tres zonas nuevas (esperan láminas), los secretos en arcano y el final verdadero.**
 
 - De 3 a 6 zonas, cada una con su regla: niebla que tapa, marea que sube, cueva sin luz, viento que empuja.
 - **Eliges el camino**: al caer un jefe se abren dos puertas y ves qué promete y qué cobra cada una.
@@ -94,7 +97,9 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** dos partidas seguidas no se cuentan igual.
 
-## Etapa 6 · 0.14 — En qué renaces (R)
+## Etapa 6 · 0.13 — En qué renaces (R) · a medias
+
+Hecho: cada raza esquiva a su manera, tres formas según la «???» (con 100 y con 1000, como en el cuento) y ascender. **Falta: cuatro razas nuevas y el dibujo de las formas (esperan láminas), y personalizar tu aspecto.**
 
 En vez de personajes, **razas**, como en el lore de Aevora: caer es renacer, y eliges en qué.
 
@@ -108,7 +113,9 @@ En vez de personajes, **razas**, como en el lore de Aevora: caer es renacer, y e
 
 **Lista cuando:** alguien elige raza por cómo se juega y no por cómo se ve.
 
-## Etapa 7 · 0.15 — Razones para volver mañana
+## Etapa 7 · 0.12 — Razones para volver mañana · a medias
+
+Hecho: reto del día para compartir, doce logros y los pactos (son las puertas). **Falta: repeticiones por enlace y las reglas rotas de más allá de la ola 50.**
 
 - **Reto del día**: la misma partida para todo el mundo. Sale casi gratis porque el azar ya se puede repetir.
 - **Repeticiones por enlace**: compartes tu partida y la otra persona la ve jugarse, sin servidor.
@@ -177,13 +184,13 @@ Lo que hay que resolver antes de programarla:
 | | Hoy | 1.0 |
 |---|---|---|
 | Ataques por arma | 5 | 5 |
-| Tipos de arma | 6 | 9, más las únicas |
-| Hechizos | 80 | 576, o 2304 con modificadores |
-| Reacciones entre elementos | 0 | 15 |
-| Enemigos | 10 | 24, más élites |
+| Tipos de arma | 9 y 6 únicas | 9, más las únicas |
+| Hechizos | 576, o 2304 con modificadores | igual |
+| Reacciones entre elementos | 15 | 15 |
+| Enemigos | 10, con 6 rasgos de élite | 24, más élites |
 | Jefes | 3 | 8 |
-| Zonas | 3 | 6, con caminos a elegir |
-| Razas | 4 | 8 razas, con formas |
+| Zonas | 3, con caminos a elegir | 6 |
+| Razas | 4, con formas y ascenso | 8 |
 | Jugadores | 1 o 2 | 1 a 4, con amigos o gente al azar |
 
 ## Cuánto toma

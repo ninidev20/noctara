@@ -49,6 +49,13 @@ export function armaGirada(tipo: TipoArma, rareza: number, ang: number, blanca =
 		p.pinta(cara([[24, -12], [38, -12], [38, 12], [24, 12]], 4), R.acero);
 		p.pinta(cara([[22.6, -14], [39.4, -14], [39.4, -9], [22.6, -9]], 2.2), rareza ? filo : R.oro).pinta(cara([[22.6, 9], [39.4, 9], [39.4, 14], [22.6, 14]], 2.2), rareza ? filo : R.oro);
 		p.pinta(elipse(...X(31), 3.4, 3.4), R.rojo, { luz: 0.1 });
+	} else if (tipo === 'guadana') {
+		p.pinta(vara(-18, 30, 1.6), R.cuero).pinta(vara(28, 32, 2.4), R.oro);
+		p.pinta(cara([[28, -2], [36, -6], [37, -16], [31, -26], [20, -30], [28, -20], [29, -10], [26, -4]], 2.4), filo);
+	} else if (tipo === 'punos') {
+		for (const w of [-7, 7]) p.pinta(vara(0, 5, 4.4, 5.2, w), rareza ? filo : R.cuero).pinta(vara(-3, -1, 3.4, 3.4, w), R.rojo).pinta(vara(8, 11, 1.4, 0.9, w - 3), R.hueso).pinta(vara(8, 11, 1.4, 0.9, w + 1), R.hueso);
+	} else if (tipo === 'campana') {
+		p.pinta(vara(-6, 8, 1.6), R.cuero).pinta(cara([[7, -4], [12, -6], [20, -8], [27, -13], [29, -13], [29, 13], [27, 13], [20, 8], [12, 6], [7, 4]], 4), rareza ? filo : R.oro).pinta(elipse(...X(30), 3, 3), R.acero);
 	} else {
 		// Arco con cuerda.
 		const pts = [-22, -15, -7, 0, 7, 15, 22].map((w) => X(15 - (w * w) / 34, w));
@@ -121,7 +128,9 @@ export const ZONAS_ARTE: Zona[] = [
 	{ suelo: ['#9b6b7d', '#96667b', '#87586f', '#754a65', '#64405b'], motas: ['#cd6a52', '#5a3753'], brizna: '#77506a', adornos: ['hongo', mata(MATA_ROJA), mata(MATA_ROJA), 'hongo', 'roca', mata(MATA_ROJA)], altos: ['arbolRojo', 'tocon', 'arbolRojo', 'rama', 'arbolRojo', 'rama'] },
 	{ suelo: ['#7786a9', '#7281a5', '#647297', '#566488', '#4a567a'], motas: ['#a991a4', '#435072'], brizna: '#566488', adornos: ['estrella', 'roca', mata(JUNCO), 'charco', 'roca', 'estrella'], altos: ['penon', 'arco', 'penon', 'lena', 'torre', 'penon'] },
 	// El pueblo: el mismo prado, con la tierra pisada en el centro.
-	{ suelo: ['#b7937f', '#ad8877', '#5d9486', '#4d8276', '#406f6b'], motas: ['#4d8276', '#5d9486'], brizna: '#9c7869', adornos: ['flor', mata(HELECHO), 'flor', 'flor', mata(HELECHO), 'roca'], altos: ['arbol', rizo(HELECHO), 'arbol', 'arbol', 'arbol', rizo(HELECHO)] }
+	{ suelo: ['#b7937f', '#ad8877', '#5d9486', '#4d8276', '#406f6b'], motas: ['#4d8276', '#5d9486'], brizna: '#9c7869', adornos: ['flor', mata(HELECHO), 'flor', 'flor', mata(HELECHO), 'roca'], altos: ['arbol', rizo(HELECHO), 'arbol', 'arbol', 'arbol', rizo(HELECHO)] },
+	// Adentro de un arma: noche morada y piedras.
+	{ suelo: ['#4a4378', '#443d70', '#3d3766', '#342e5a', '#2b264d'], motas: ['#8a6fd0', '#5a50a0'], brizna: '#5a50a0', adornos: ['roca', 'roca', 'estrella', 'roca', 'estrella', 'roca'], altos: ['menhir', 'menhir', 'penon', 'menhir', 'arco', 'menhir'] }
 ];
 const sacar = (clave: string, h: Hacer, w: number, a: number) => {
 	let c = sueltos.get(clave);
@@ -200,7 +209,7 @@ const suave = (x: number, y: number, s: number) => {
 	const p = ruido(i + s * 77, j), q = ruido(i + 1 + s * 77, j), r = ruido(i + s * 77, j + 1), t = ruido(i + 1 + s * 77, j + 1);
 	return (p + (q - p) * a) * (1 - b) + (r + (t - r) * a) * b;
 };
-export const PUEBLO = 3;
+export const PUEBLO = 3, ADENTRO = 4;
 /** Cuánta espesura hay en un punto del mundo: 0 es claro para pelear, 1 es monte cerrado. */
 export const espesura = (x: number, y: number, z = 0) => {
 	if (z === PUEBLO) return Math.max(0, Math.min(1, (Math.hypot(x, y * 1.25) - 118 + suave(x, y, 30) * 50) / 90));

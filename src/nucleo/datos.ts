@@ -1,7 +1,7 @@
 // Todo lo que se puede agregar sin tocar las reglas: armas, piezas de hechizo, personajes, bichos y zonas.
 
 // ── Armas ──────────────────────────────────────────────────────────────────────
-export type TipoArma = 'espada' | 'varita' | 'lanza' | 'martillo' | 'dagas' | 'arco';
+export type TipoArma = 'espada' | 'varita' | 'lanza' | 'martillo' | 'dagas' | 'arco' | 'guadana' | 'punos' | 'campana';
 export interface ClaseArma {
 	nombre: string;
 	femenino: boolean;
@@ -21,7 +21,10 @@ export const ARMAS: Record<TipoArma, ClaseArma> = {
 	lanza: { nombre: 'Lanza', femenino: true, dano: 1.25, cadencia: 0.4, forma: 'linea', alcance: 58, magia: 1, nota: 'Atraviesa a todos los que estén en fila.' },
 	martillo: { nombre: 'Martillo', femenino: false, dano: 2.7, cadencia: 0.78, forma: 'area', alcance: 24, magia: 0.9, nota: 'Lento, pero aturde a todo el montón.' },
 	dagas: { nombre: 'Dagas', femenino: true, plural: true, dano: 0.55, cadencia: 0.15, forma: 'arco', alcance: 27, magia: 1, nota: 'Rapidísimas y muy de cerca.' },
-	arco: { nombre: 'Arco', femenino: false, dano: 1.5, cadencia: 0.55, forma: 'bala', alcance: 260, magia: 1.1, nota: 'Una flecha cruza media horda.' }
+	arco: { nombre: 'Arco', femenino: false, dano: 1.5, cadencia: 0.55, forma: 'bala', alcance: 260, magia: 1.1, nota: 'Una flecha cruza media horda.' },
+	guadana: { nombre: 'Guadaña', femenino: true, dano: 1.7, cadencia: 0.62, forma: 'arco', alcance: 50, magia: 1.1, nota: 'Barre muy ancho y los arrastra hacia ti.' },
+	punos: { nombre: 'Puños', femenino: false, plural: true, dano: 0.62, cadencia: 0.17, forma: 'arco', alcance: 23, magia: 0.9, nota: 'Pegadito, y cada golpe los hace retroceder.' },
+	campana: { nombre: 'Campana', femenino: true, dano: 1.15, cadencia: 0.6, forma: 'area', alcance: 0, magia: 1.5, nota: 'Suena a tu alrededor y potencia tus hechizos.' }
 };
 export const TIPOS_ARMA = Object.keys(ARMAS) as TipoArma[];
 
@@ -50,7 +53,7 @@ export interface Golpe {
 const g = (forma: Golpe['forma'], dano: number, alcance: number, medida: number, empuje: number, demora: number, impacto: Golpe['impacto'], mas: Partial<Golpe> = {}): Golpe =>
 	({ forma, dano, alcance, medida, empuje, demora, impacto, ...mas });
 const VUELTA = Math.PI;
-export const GOLPES: Record<TipoArma, Record<ClaseGolpe, Golpe>> = {
+export const GOLPES = {
 	espada: {
 		uno: g('arco', 0.95, 34, 1.15, 150, 1, 0), dos: g('arco', 0.95, 34, 1.15, 150, 1, 0), tres: g('arco', 1.6, 40, 1.6, 300, 1.4, 1, { arranque: 0.05 }),
 		carga: g('arco', 4.2, 52, VUELTA, 380, 1.4, 2), remate: g('arco', 3.4, 48, VUELTA, 320, 1, 2)
@@ -75,9 +78,23 @@ export const GOLPES: Record<TipoArma, Record<ClaseGolpe, Golpe>> = {
 		uno: g('bala', 1.4, 260, 360, 100, 1, 0, { perfora: 4 }), dos: g('bala', 1.4, 260, 360, 100, 1, 0, { perfora: 4 }), tres: g('bala', 1, 260, 380, 150, 1.25, 1, { balas: 3, perfora: 3 }),
 		carga: g('bala', 6, 420, 620, 360, 1.3, 2, { perfora: 99, radio: 7 }), remate: g('bala', 1.5, 260, 400, 180, 1, 1, { balas: 7, perfora: 3 })
 	}
-};
+} as Record<TipoArma, Record<ClaseGolpe, Golpe>>;
+Object.assign(GOLPES, {
+	guadana: {
+		uno: g('arco', 1.6, 50, 1.7, -170, 1, 0), dos: g('arco', 1.6, 50, 1.7, -170, 1, 0), tres: g('arco', 2.7, 56, 2.3, -300, 1.3, 1),
+		carga: g('arco', 6.4, 74, VUELTA, -420, 1.4, 2), remate: g('arco', 5, 66, VUELTA, 340, 1, 2)
+	},
+	punos: {
+		uno: g('arco', 0.6, 23, 0.9, 110, 1, 0), dos: g('arco', 0.6, 23, 0.9, 110, 1, 0), tres: g('arco', 1.5, 27, 1.1, 420, 1.6, 2, { arranque: 0.05 }),
+		carga: g('linea', 5, 40, 17, 620, 1.8, 2, { arranque: 0.16 }), remate: g('arco', 1, 34, VUELTA, 60, 1.4, 1, { veces: 4 })
+	},
+	campana: {
+		uno: g('area', 1.05, 0, 46, 130, 1, 0), dos: g('area', 1.05, 0, 46, 130, 1, 0), tres: g('area', 1.8, 0, 64, 280, 1.3, 1),
+		carga: g('area', 5, 0, 96, 460, 1.4, 2), remate: g('area', 3.6, 0, 84, 380, 1, 2)
+	}
+} satisfies Partial<typeof GOLPES>);
 export const NOTA_CARGA: Record<TipoArma, string> = {
-	espada: 'Giro completo', varita: 'Orbe enorme', lanza: 'Embestida', martillo: 'Terremoto', dagas: 'Cinco cortes al pasar', arco: 'Flecha que atraviesa todo'
+	espada: 'Giro completo', varita: 'Orbe enorme', lanza: 'Embestida', martillo: 'Terremoto', dagas: 'Cinco cortes al pasar', arco: 'Flecha que atraviesa todo', guadana: 'Siega en redondo', punos: 'Puñetazo que atraviesa', campana: 'Campanada'
 };
 
 export const RAREZAS = [
@@ -215,7 +232,7 @@ export interface FichaPersonaje {
 	comoSeAbre: string;
 }
 export const PERSONAJES: Record<Personaje, FichaPersonaje> = {
-	humano: { nombre: 'Humano', arma: 'espada', hechizo: { e: 'fuego', f: 'cono', x: 'quema' }, vida: 1, velocidad: 1, mana: 'Tras esquivar, pega el doble por un segundo.', comoSeAbre: '' },
+	humano: { nombre: 'Humano', arma: 'espada', hechizo: { e: 'fuego', f: 'cono', x: 'quema' }, vida: 0.95, velocidad: 1, mana: 'Tras esquivar, pega el doble por un segundo.', comoSeAbre: '' },
 	brotal: { nombre: 'Brotal', arma: 'martillo', hechizo: { e: 'luz', f: 'circulo', x: 'empuja' }, vida: 1.5, velocidad: 0.88, mana: 'Cuando lo hieren, manda a volar a los de cerca.', comoSeAbre: 'Vence a un jefe.' },
 	elfo: { nombre: 'Elfo', arma: 'varita', hechizo: { e: 'hielo', f: 'proyectil', x: 'salta' }, vida: 0.8, velocidad: 1, mana: 'Sus hechizos recargan un 35 % más rápido.', comoSeAbre: 'Conoce 8 piezas de hechizo en una partida.' },
 	nacaro: { nombre: 'Nácaro', arma: 'dagas', hechizo: { e: 'sombra', f: 'proyectil', x: 'drena' }, vida: 0.85, velocidad: 1.15, mana: 'Corre más y sus críticos salen el doble.', comoSeAbre: 'Atraviesa 15 embestidas en una partida.' }
@@ -294,7 +311,7 @@ export const PRENDAS: Record<ClasePrenda, { nombre: string; femenino: boolean; h
 /** De qué se hace cada cosa, en proporción. */
 export const RECETAS: Record<TipoArma | ClasePrenda, Partial<Record<Material, number>>> = {
 	espada: { piedra: 3, colmillo: 2, madera: 1 }, martillo: { piedra: 5, madera: 2 }, lanza: { madera: 4, colmillo: 2 },
-	dagas: { colmillo: 4, piedra: 1 }, arco: { madera: 4, hierba: 2 }, varita: { madera: 2, cuerno: 3, esencia: 1 },
+	dagas: { colmillo: 4, piedra: 1 }, arco: { madera: 4, hierba: 2 }, varita: { madera: 2, cuerno: 3, esencia: 1 }, guadana: { madera: 3, piedra: 2, cuerno: 2 }, punos: { colmillo: 3, piedra: 2 }, campana: { piedra: 4, esencia: 1 },
 	armadura: { hierba: 4, colmillo: 2, cuerno: 2 }, anillo: { piedra: 3, colmillo: 2 }, collar: { cuerno: 4, piedra: 1 }
 };
 export type Sitio = 'forja' | 'telar' | 'joyas' | 'mercado' | 'salida';
@@ -327,4 +344,31 @@ export const ENCUENTROS: Record<ClaseEncuentro, { nombre: string; nota: string; 
 	cofre: { nombre: 'Cofre maldito', nota: 'Adentro hay algo raro. Y no está solo.', hacer: 'abrirlo' },
 	altar: { nombre: 'Altar hambriento', nota: 'Pide la mitad de tu vida. Da una pieza de hechizo.', hacer: 'pagar' },
 	mercader: { nombre: 'Mercader dudoso', nota: '«Confía en mí», dice, sin mirarte.', hacer: 'comprarle a ciegas' }
+};
+
+// ── Botín con alma ─────────────────────────────────────────────────────────────
+export type Unica = 'rebote' | 'discute' | 'reves' | 'sedienta' | 'huella' | 'eco';
+/** Armas que solo sueltan los jefes, cada una con su maña. */
+export const UNICAS: Record<Unica, { nombre: string; tipo: TipoArma; nota: string }> = {
+	rebote: { nombre: 'Martillo Rebotón', tipo: 'martillo', nota: 'El golpe rebota y vuelve a caer más adelante.' },
+	discute: { nombre: 'Varita que Discute', tipo: 'varita', nota: 'Dispara también hacia donde ella cree que es.' },
+	reves: { nombre: 'Arco del Revés', tipo: 'arco', nota: 'Cada flecha sale también para atrás.' },
+	sedienta: { nombre: 'Espada Sedienta', tipo: 'espada', nota: 'Te devuelve vida con cada bicho que toca.' },
+	huella: { nombre: 'Dagas de Mal Agüero', tipo: 'dagas', nota: 'Dejan sombra que sigue cortando.' },
+	eco: { nombre: 'Lanza con Eco', tipo: 'lanza', nota: 'La estocada se repite un instante después.' }
+};
+/** Dos prendas hechas con el mismo trofeo despiertan algo. */
+export const CONJUNTOS: Partial<Record<Material, { nombre: string; nota: string }>> = {
+	corona: { nombre: 'Realeza murmullo', nota: 'Los golpes fuertes pegan 40 % más.' },
+	melena: { nombre: 'Sangre de la Madre', nota: 'Te mueves y atacas 18 % más rápido.' },
+	farol: { nombre: 'Luz del Farero', nota: 'Tus hechizos vuelven 30 % más rápido.' }
+};
+/** Las formas se abren con la «???» de cada raza, igual que en el cuento. */
+export const FORMAS_RAZA = [{ pide: 0, nombre: '' }, { pide: 100, nombre: 'Segunda forma' }, { pide: 1000, nombre: 'Tercera forma' }] as const;
+export const formaDe = (don: number) => (don >= 1000 ? 2 : don >= 100 ? 1 : 0);
+export const ESQUIVES: Record<Personaje, string> = {
+	humano: 'Rueda. Tras 150 puntos en algo, lo aprende el doble de rápido.',
+	elfo: 'No rueda: desaparece y sale más allá, atravesando todo.',
+	brotal: 'No se aparta: se planta, aguanta todo y empuja a quien lo rodea.',
+	nacaro: 'Se desliza más lejos y deja agua que empapa.'
 };

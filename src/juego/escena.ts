@@ -2,9 +2,9 @@
 import { mezclar } from './pincel';
 import { ARMAS, ELEMENTOS, ELITES, GOLPES, PACTOS, MATERIALES, REACCIONES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
-import { armado, CARGA, DURA_TAJO, largoDe, LARGO_HAZ, nombreOficio, type Bicho, type Campo, type Heroe, type Partida } from '../nucleo/simulacion';
+import { armado, CARGA, DURA_TAJO, formaHeroe, largoDe, LARGO_HAZ, nombreOficio, type Bicho, type Campo, type Heroe, type Partida } from '../nucleo/simulacion';
 import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
-import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, encuentro, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ruido, veta } from './objetos';
+import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, encuentro, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ADENTRO, ruido, veta } from './objetos';
 import { lienzo, numero } from './sprites';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Vuela hacia el héroe. */ iman?: boolean }
@@ -14,8 +14,8 @@ interface Onda { x: number; y: number; r: number; vida: number; color: string; c
 interface Trazo { x: number; y: number; hx: number; hy: number; vida: number; color: string }
 interface Cono { x: number; y: number; dir: number; vida: number; color: string; claro: string }
 
-const NOCHE = ['26,30,62', '44,16,48', '24,24,66', '40,24,60'];
-const TIERRA = ['#406f6b', '#754a65', '#566488', '#406f6b'];
+const NOCHE = ['26,30,62', '44,16,48', '24,24,66', '40,24,60', '12,8,34'];
+const TIERRA = ['#406f6b', '#754a65', '#566488', '#406f6b', '#3d3766'];
 /** Redondea a medio punto del mundo: un píxel fino. */
 const px = (v: number) => Math.round(v * FINO) / FINO;
 
@@ -139,7 +139,7 @@ export class Escena {
 					this.golpes[e.h] = e.golpe;
 					const dura = especial ? 0.26 : e.golpe === 'tres' ? 0.2 : DURA_TAJO;
 					if (g.forma !== 'bala' && g.forma !== 'area') this.arcos.push({
-						h: e.h, dir: e.dir, vida: dura, dura, mano: e.mano, g, largo, grueso: especial ? 16 : e.golpe === 'tres' ? 12 : e.arma === 'dagas' ? 5 : 9,
+						h: e.h, dir: e.dir, vida: dura, dura, mano: e.mano, g, largo, grueso: especial ? 16 : e.golpe === 'tres' ? 12 : e.arma === 'dagas' || e.arma === 'punos' ? 5 : 9,
 						color: e.golpe === 'remate' ? '#a8e6e1' : e.golpe === 'carga' ? '#ffd34d' : '#ffb27a'
 					});
 					if (g.forma === 'area') {
@@ -201,6 +201,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 				}
 				case 'pica': this.explotar(e.x, e.y - 4, 7, { madera: '#c98d78', piedra: '#cfc8d6', hierba: '#a9dc8a' }[e.clase], 90); sacudir(1); break;
 				case 'material': if (e.h === this.yo) this.volar(e.x, e.y, Math.min(4, e.n + 1), MATERIALES[e.material].color); break;
+				case 'piso': this.explotar(p.heroes[0].x, p.heroes[0].y - 10, 50, e.bien ? '#ffd34d' : '#8f97a8', 160); break;
 				case 'pacto': this.explotar(p.heroes[0].x, p.heroes[0].y - 10, 60, PACTOS[e.cual].color, 160); sacudir(4); break;
 				case 'encuentro': this.explotar(e.x, e.y - 8, 40, e.bien ? '#ffd34d' : '#8f97a8', 150); sacudir(3); break;
 				case 'rafaga': this.viento = { dir: e.dir, vida: 0.9 }; break;
@@ -253,7 +254,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		this.camara.x = px(yo.x - ancho * this.foco.x + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		this.camara.y = px(yo.y - 8 - alto * this.foco.y + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		const cx = this.camara.x, cy = this.camara.y;
-		this.zona = p.lugar === 'pueblo' ? PUEBLO : zonaDe(p.ola);
+		this.zona = p.lugar === 'pueblo' ? PUEBLO : p.lugar === 'arma' ? ADENTRO : zonaDe(p.ola);
 		avanzarCola();
 		this.heroeEn = yo;
 		const altos = this.suelo(cx, cy);
@@ -361,7 +362,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			return c.vida > 0;
 		});
 
-		if (p.lugar === 'noche') this.penumbra(px(yo.x - cx), px(yo.y - 8 - cy));
+		if (p.lugar !== 'pueblo') this.penumbra(px(yo.x - cx), px(yo.y - 8 - cy));
 
 		if (p.freno > 0) {
 			// Esquive perfecto: el mundo se enfría mientras dura.
@@ -624,6 +625,15 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			}
 			return;
 		}
+		// Las formas de la «???»: un halo que crece con las vidas.
+		const don = formaHeroe(h);
+		if (don || h.ascendido) {
+			const c = h.ascendido ? '#fff2b0' : don > 1 ? '#ffd34d' : '#a8e6e1';
+			this.disco(x, y, 10 + don * 2, c, 0.22, 0.4);
+			ctx.fillStyle = c;
+			for (let k = 0; k < 2 + don * 2; k++) { const q = (p.tiempo * 0.6 + k * 0.23) % 1, a = k * 2.4; ctx.fillRect(px(x + Math.cos(a) * 9), px(y - q * 26), 1.5, 2 * (1 - q) + 0.5); }
+			if (h.ascendido) for (let k = 0; k < 9; k++) { const a = Math.PI + (k / 8) * Math.PI; ctx.fillRect(px(x + Math.cos(a) * 9 - 0.5), px(y - 25 + Math.sin(a) * 3.4), 1.5, 1.5); }
+		}
 		if (h.impulso > 0 && h.esquive <= 0) this.anillo(x, y - 6, 12, '#ffd34d', 0.7);
 		const guino = (p.tiempo + i * 1.3) % 3.4 < 0.12;
 
@@ -657,6 +667,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const empuje = pegando ? Math.sin(t * Math.PI) * (clase === 'uno' || clase === 'dos' ? 2 : 4) : 0;
 		const agacha = h.carga > 0 ? 0.1 * (h.carga / CARGA.llena) : 0;
 		this.poner((parpadea ? c.blanco : c.normal)[lado], h.x + Math.cos(h.mira) * empuje, h.y - brinco + Math.sin(h.mira) * empuje, 1 + agacha + empuje * 0.02, respira - agacha - empuje * 0.015, cx, cy);
+		if (h.personaje === 'brotal' && h.esquive > 0) { this.anillo(x, y - 9, 15, '#aed492', 0.9); this.disco(x, y - 9, 15, '#aed492', 0.25); }
 		if (!atras) armar();
 	}
 
