@@ -31,6 +31,11 @@
 			<div class="opciones" role="group" aria-labelledby="a-num">
 				{#each NUMEROS as n, i}<button aria-pressed={a.numeros === i} onclick={() => juego.ajustar({ numeros: i })}>{n}</button>{/each}
 			</div>
+			<span id="a-cuenta">Estadísticas anónimas</span>
+			<div class="opciones" role="group" aria-labelledby="a-cuenta">
+				<button aria-pressed={a.contar} onclick={() => juego.ajustar({ contar: true })}>Sumarme</button>
+				<button aria-pressed={!a.contar} onclick={() => juego.ajustar({ contar: false })}>No contarme</button>
+			</div>
 		</div>
 		<div class="solo-raton">
 			<h3>Teclas</h3>

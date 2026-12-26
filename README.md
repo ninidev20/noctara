@@ -33,6 +33,10 @@ bun run test && bun run check
 bun run build:cf && bunx vite preview --mode cloudflare   # como en producción
 ```
 
+## Estadísticas
+
+El juego suma totales anónimos por día en la base D1 `noctara-cuenta`: qué pasos alcanza la gente (`src/nucleo/pasos.ts`) y en qué olas cae. No hay identificadores. Se leen con `herramientas/numeros.sql`.
+
 ## Créditos
 
 Dirección: Ricardo Sanjur (NiniDev20). Arte de personajes, bichos y escenarios: Arais. Código, animación y diseño: Klarihel.

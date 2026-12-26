@@ -1,9 +1,11 @@
 // Worker de Noctara: entrega el juego, presenta a dos navegadores para que se conecten directo y
-// revisa claves de compra. No guarda nada de quien juega.
+// revisa claves de compra. De quien juega no guarda nada; solo suma totales por día.
 import { DurableObject } from 'cloudflare:workers';
+import { leerAviso } from '../src/nucleo/pasos';
 
 interface Entorno {
 	SALAS: DurableObjectNamespace<Sala>;
+	CUENTA: D1Database;
 	/** Se llenan al crear el producto en Polar; vacíos, la tienda está apagada. */
 	POLAR_ORG?: string;
 	POLAR_PAGO?: string;
@@ -12,8 +14,20 @@ interface Entorno {
 const BASE = '/noctara';
 const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { 'cache-control': 'no-store' } });
 
+/** Suma uno al total de hoy. Ni IP, ni navegador, ni hora: nada que apunte a una persona. */
+async function contar(env: Entorno, [paso, aparato]: [string, string]) {
+	const suma = () => env.CUENTA.prepare('INSERT INTO pasos (dia, paso, aparato, n) VALUES (?, ?, ?, 1) ON CONFLICT (dia, paso, aparato) DO UPDATE SET n = n + 1').bind(new Date().toISOString().slice(0, 10), paso, aparato).run();
+	try {
+		await suma();
+	} catch {
+		// La primera vez no hay tabla.
+		await env.CUENTA.prepare('CREATE TABLE IF NOT EXISTS pasos (dia TEXT NOT NULL, paso TEXT NOT NULL, aparato TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, paso, aparato))').run();
+		await suma();
+	}
+}
+
 export default {
-	async fetch(pedido: Request, env: Entorno): Promise<Response> {
+	async fetch(pedido: Request, env: Entorno, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(pedido.url);
 		if (url.pathname === BASE) return Response.redirect(`${url.origin}${BASE}/`, 301);
 		const ruta = url.pathname.replace(BASE, '');
@@ -24,6 +38,14 @@ export default {
 			if (pedido.headers.get('upgrade') !== 'websocket') return new Response('Se espera WebSocket', { status: 426 });
 			if (!mismo) return new Response('Origen no permitido', { status: 403 });
 			return env.SALAS.getByName(sala[1]).fetch(pedido);
+		}
+		if (ruta === '/cuenta' && pedido.method === 'POST') {
+			if (!mismo) return new Response(null, { status: 403 });
+			if (Number(pedido.headers.get('content-length') ?? 99) > 40) return new Response(null, { status: 400 });
+			const aviso = leerAviso(await pedido.text());
+			if (!aviso) return new Response(null, { status: 400 });
+			ctx.waitUntil(contar(env, aviso).catch((e) => console.error('cuenta', e)));
+			return new Response(null, { status: 204 });
 		}
 		if (ruta === '/tienda') return json(env.POLAR_ORG && env.POLAR_PAGO ? { pago: env.POLAR_PAGO, precio: env.PRECIO ?? '' } : {});
 		if (ruta === '/clave' && pedido.method === 'POST') {
