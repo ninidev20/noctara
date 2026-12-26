@@ -22,7 +22,7 @@
 			<p class="grande">Un ARPG de hordas sin fin en el mundo de Aevora.</p>
 			<div class="fila">
 				<button class="principal gigante" onclick={() => juego.elegir()}>{compra ? 'Jugar la demo' : 'Jugar ahora'}</button>
-				{#if compra}<a class="boton gigante" href={compra.pago}>Comprar {compra.precio}</a>{/if}
+				{#if compra}<a class="boton gigante" href={compra.pago} onclick={() => juego.contar('compra')}>Comprar {compra.precio}</a>{/if}
 				{#if juego.guardado.pendiente}<button class="gigante" onclick={() => juego.continuar()}>Seguir en la ola <span class="num">{juego.guardado.pendiente.ola}</span></button>{/if}
 			</div>
 			<p class="baja">Baja y mira cómo crece <span aria-hidden="true">▼</span></p>

@@ -1,5 +1,6 @@
 // El puente entre el motor (canvas) y la interfaz (Svelte): modos, bucle y lo que se enseña.
 import { Controles } from '../juego/controles';
+import { avisar as avisarCuenta } from '../juego/cuenta';
 import { Director } from '../juego/director';
 import { Escena } from '../juego/escena';
 import { arteListo } from '../juego/figuras';
@@ -9,6 +10,7 @@ import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
 import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
 import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
+import { caidaEn, type Paso } from '../nucleo/pasos';
 import {
 	armaCerca, armaInicial, formaHeroe, vidaMaxima, encuentroCerca, puertaCerca, ayudaDe, CARGA, DT, enPortal, moverHeroe, nombreOficio, nuevaPartida, nuevoHeroe, numeroDon, obedecer, OFICIOS, paso, QUIETO, recargaHechizo, sitioCerca, titulo,
 	type Arma, type Botin, type Entrada, type Evento, type Heroe, type Oferta, type Oficio, type Orden, type Partida, type Prenda
@@ -74,6 +76,14 @@ export class Juego {
 	get completa() { return !this.tienda || !!this.guardado.licencia; }
 	disponible(p: Personaje) { return this.guardado.abiertos.includes(p) && (this.completa || DEMO.personajes.includes(p)); }
 
+	/** Suma este navegador a los totales anónimos, una sola vez por paso. */
+	contar(paso: Paso) {
+		if (!this.guardado.ajustes.contar || this.guardado.contado.includes(paso)) return;
+		this.guardado = { ...this.guardado, contado: [...this.guardado.contado, paso] };
+		guardar(this.guardado);
+		avisarCuenta(paso);
+	}
+
 	arrancar(lienzo: HTMLCanvasElement) {
 		this.escena = new Escena(lienzo, calma);
 		this.controles.alPausar = () => (this.modo === 'pausa' ? this.seguir() : this.pausar());
@@ -81,6 +91,9 @@ export class Juego {
 		this.controles.alHoja = () => (this.modo === 'hoja' ? this.seguir() : this.abrirHoja());
 		this.aplicar();
 		if (this.invitacion) this.modo = 'elegir';
+		if (this.guardado.estreno && this.guardado.estreno !== hoy()) this.contar('vuelve');
+		if (!this.guardado.estreno) this.guardado = { ...this.guardado, estreno: hoy() };
+		this.contar('abre');
 		void buscarTienda().then((t) => (this.tienda = t));
 		addEventListener('scroll', () => this.leerScroll(), { passive: true });
 		addEventListener('resize', () => { this.escena.medir(); this.enfocar(); });
@@ -191,6 +204,7 @@ export class Juego {
 				const entra = (e.ola - 1) % OLAS_POR_ZONA === 0;
 				this.anunciar(`Ola ${e.ola}`, entra ? `${ZONAS[z].nombre}. ${ZONAS[z].aviso}` : this.partida.encuentro ? `Hay algo cerca: ${ENCUENTROS[this.partida.encuentro.clase].nombre.toLowerCase()}` : '');
 				this.guardarOla(e.ola);
+				for (const [ola, paso] of [[3, 'ola3'], [5, 'ola5'], [10, 'ola10'], [20, 'ola20']] as const) if (e.ola >= ola) this.contar(paso);
 				if (!this.completa && this.yo === 0 && e.ola > DEMO.ola) this.acabarDemo();
 			} else if (e.tipo === 'jefe') this.anunciar(RASGOS[e.especie].nombre, 'Jefe');
 			else if (e.tipo === 'jefeCae') this.anunciar(`Cayó ${RASGOS[e.especie].nombre.replace(/^E/, 'e').replace(/^L/, 'l')}`, 'Recoge lo que dejó');
@@ -210,7 +224,7 @@ export class Juego {
 			else if (e.tipo === 'portal') this.anunciar(this.partida.puertas.length ? 'Tres caminos' : 'Se abrió un portal', this.partida.puertas.length ? 'El pueblo, o dos puertas que dan y cobran' : 'Vuelve al pueblo o quédate por más');
 			else if (e.tipo === 'piso') this.anunciar(e.bien ? `Piso ${e.piso} vencido` : 'El arma se quedó adentro', e.bien ? 'Tu arma pega 16 % más. Sal, o sigue bajando.' : `Caíste en el piso ${e.piso}`);
 			else if (e.tipo === 'robo' && e.h === this.yo) this.avisar(`Te robaron ${e.oro} de oro. ¡Que no se escape!`, '#ffd34d');
-			else if (e.tipo === 'amanece') setTimeout(() => this.amanecer(), 2600);
+			else if (e.tipo === 'amanece') { this.contar('final'); setTimeout(() => this.amanecer(), 2600); }
 			else if (e.tipo === 'pacto') this.anunciar(PACTOS[e.cual].nombre, `Hasta el próximo jefe: ${PACTOS[e.cual].promete}, pero ${PACTOS[e.cual].cobra}`);
 			else if (e.tipo === 'encuentro') this.avisar(e.clase === 'cofre' ? '¡Era una trampa! Pero el premio es de verdad.' : e.clase === 'altar' ? 'El altar quedó satisfecho.' : e.bien ? 'Pues sí era buena persona.' : 'Salió corriendo con tu oro.', '#ffd34d');
 			else if (e.tipo === 'llega') {
@@ -284,6 +298,8 @@ export class Juego {
 		this.anuncio = null;
 		this.guia = null;
 		this.modo = 'jugando';
+		this.contar('empieza');
+		if (this.enLinea) this.contar('amigo');
 		this.enfocar();
 		this.mostrar();
 	}
@@ -372,6 +388,7 @@ export class Juego {
 	private terminar() {
 		if (!this.partida.terminada || !['jugando', 'grimorio', 'hoja', 'taller', 'pausa', 'ajustes'].includes(this.modo)) return;
 		this.cerrarVida();
+		if (!this.lazo && this.guardado.ajustes.contar) avisarCuenta(caidaEn(this.partida.olaMax));
 		this.modo = 'fin';
 	}
 	private cerrarVida(conservar = false) {
@@ -419,6 +436,7 @@ export class Juego {
 	private acabarDemo() {
 		// La partida queda guardada: con la clave se sigue desde aquí.
 		this.cerrarVida(true);
+		this.contar('finDemo');
 		this.modo = 'demo';
 	}
 	volver() {
@@ -487,7 +505,7 @@ export class Juego {
 	}
 	async usarClave(clave: string) {
 		const r = await revisarClave(clave);
-		if (r === 'si') { this.guardado = { ...this.guardado, licencia: clave.trim() }; guardar(this.guardado); }
+		if (r === 'si') { this.guardado = { ...this.guardado, licencia: clave.trim() }; guardar(this.guardado); this.contar('clave'); }
 		return r;
 	}
 	borrarMemoria() {

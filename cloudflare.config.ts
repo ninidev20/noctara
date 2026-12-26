@@ -14,6 +14,8 @@ export default defineConfig({
 		],
 		env: {
 			SALAS: bindings.durableObject({ worker: 'noctara', exportName: 'Sala' }),
+			// Totales anónimos por día. Sin id, el primer despliegue crea la base.
+			CUENTA: bindings.d1({ name: 'noctara-cuenta' }),
 			// Tienda: con POLAR_ORG y POLAR_PAGO vacíos el juego va completo y gratis. Ninguno es secreto.
 			POLAR_ORG: bindings.text(''),
 			POLAR_PAGO: bindings.text(''),

@@ -28,7 +28,8 @@
 			['Responsabilidad', ['Hasta donde la ley lo permita, nuestra responsabilidad se limita a lo que pagaste por el juego. Se aplica la ley de Panamá, sin quitarte la protección que te dé la de tu país.', 'Los reembolsos están en su propia página.']]
 		] },
 		privacidad: { titulo: 'Privacidad', partes: [
-			['Lo corto', ['No hay cuentas, anuncios ni medición de visitas. No vendemos datos.']],
+			['Lo corto', ['No hay cuentas de usuario, anuncios ni rastreo. No vendemos datos. Contamos totales anónimos, y puedes salirte.']],
+			['Lo que contamos', ['Cuántos navegadores llegan a cada paso: abrir el juego, volver otro día, empezar, pasar ciertas olas, jugar con un amigo, tocar «Comprar» o usar una clave. También en qué olas terminan las partidas, y si fue en teléfono o en computadora.', 'Son sumas por día. No guardamos tu dirección IP, tu país ni un número que te identifique, y no usamos cookies. Para no contarte dos veces, tu propio navegador recuerda qué pasos ya sumó.', 'Para salirte, elige «No contarme» en Ajustes. Si tu navegador pide que no te rastreen, no te contamos.']],
 			['Lo que se queda en tu equipo', ['Tu partida, tus marcas, tus ajustes y tu clave se guardan en el almacenamiento de tu navegador. Se borran cuando borras los datos del sitio.']],
 			['Al abrir la página', ['Cloudflare entrega el juego y Google Fonts entrega las letras. Como cualquier servidor, ambos reciben tu dirección IP y datos básicos del navegador.']],
 			['Al jugar con un amigo', ['Los dos navegadores se conectan directo entre sí, así que la dirección IP de cada uno queda visible para el otro. Invita solo a gente de confianza.', 'Nuestro servidor, en Cloudflare, los presenta y no guarda la partida.']],
@@ -58,7 +59,8 @@
 			['Liability', ['As far as the law allows, our liability is limited to what you paid for the game. Panamanian law applies, without removing the protection your own country gives you.', 'Refunds have their own page.']]
 		] },
 		privacidad: { titulo: 'Privacy', partes: [
-			['In short', ['No accounts, no ads, no visitor tracking. We do not sell data.']],
+			['In short', ['No user accounts, no ads, no tracking. We do not sell data. We count anonymous totals, and you can opt out.']],
+			['What we count', ['How many browsers reach each step: opening the game, returning another day, starting, passing certain waves, playing with a friend, pressing “Buy” or using a key. Also the waves where runs end, and whether it was a phone or a computer.', 'These are daily sums. We do not store your IP address, your country or any number that identifies you, and we use no cookies. To avoid counting you twice, your own browser remembers which steps it already added.', 'To opt out, choose “No contarme” in Ajustes (settings). If your browser asks not to be tracked, we do not count you.']],
 			['What stays on your device', ['Your run, records, settings and key are kept in your browser’s storage. They are removed when you clear the site’s data.']],
 			['When you open the page', ['Cloudflare delivers the game and Google Fonts delivers the typefaces. Like any server, both receive your IP address and basic browser details.']],
 			['When you play with a friend', ['Both browsers connect directly, so each player’s IP address is visible to the other. Only invite people you trust.', 'Our server, on Cloudflare, introduces them and does not store the match.']],

@@ -1,5 +1,6 @@
 // Todo queda en el dispositivo. Si el navegador no deja guardar, se juega igual.
 import { NOMBRES_PERSONAJE, TIPOS_ARMA, type NombreReaccion, type Personaje } from '../nucleo/datos';
+import type { Paso } from '../nucleo/pasos';
 import { nuevaPartida, nuevoHeroe, OFICIOS, puntosDe, vidaMaxima, type Heroe, type Marcas, type Oficio, type Partida } from '../nucleo/simulacion';
 
 const CLAVE = 'noctara.v1';
@@ -19,8 +20,10 @@ export interface Ajustes {
 	/** 0 sin números, 1 normales, 2 grandes. */
 	numeros: number;
 	teclas: Partial<Record<Accion, string>>;
+	/** Sumar sus pasos a los totales anónimos. */
+	contar: boolean;
 }
-const AJUSTES: Ajustes = { efectos: 0.8, musica: 0.6, temblor: 1, numeros: 1, teclas: {} };
+const AJUSTES: Ajustes = { efectos: 0.8, musica: 0.6, temblor: 1, numeros: 1, teclas: {}, contar: true };
 export const teclaDe = (a: Ajustes, x: Accion) => a.teclas[x] ?? ACCIONES[x].tecla;
 export const nombreTecla = (c: string) =>
 	({ Space: 'Espacio', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift der.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter' })[c] ?? c.replace(/^Key|^Digit|^Numpad/, '').replace(/^Arrow/, 'Flecha ');
@@ -42,8 +45,12 @@ export interface Guardado {
 	/** Venció a los tres jefes en una vida con la tercera forma: puede renacer recordándolo todo. */
 	ascenso: boolean;
 	licencia: string | null;
+	/** Pasos que ya sumó este navegador, para no contarlo dos veces. */
+	contado: Paso[];
+	/** Primer día que abrió el juego. */
+	estreno: string | null;
 }
-const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], ascenso: false, licencia: null };
+const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], ascenso: false, licencia: null, contado: [], estreno: null };
 
 /** Hasta la 0.9 eran personajes con nombre propio; cada uno pasó a ser la raza con su misma arma. */
 const RAZA_DE: Record<string, Personaje> = { brasa: 'humano', mole: 'brotal', bruja: 'elfo', zorro: 'nacaro' };

@@ -28,7 +28,7 @@
 			<div class="fila"><button class="principal" onclick={() => juego.seguir()}>Seguir en la noche</button></div>
 		{:else if r}
 			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Hasta aquí llega la demo' : r.titulo}</h2>
-			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo, con todas las razas y sin final.' : r.texto}</p>
+			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo: ocho razas, seis zonas y un amanecer al que casi nadie llega.' : r.texto}</p>
 			{#if r.reto}<p>Fue el reto de hoy: no gasta ni alimenta tu «???». <button class="simple" onclick={() => juego.compartirReto()}>{juego.copiado ? 'Copiado' : 'Compartir'}</button></p>
 			{:else if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
 			{#if r.record && juego.modo === 'fin'}<p class="oro">Es tu mejor ola.</p>{/if}
@@ -38,7 +38,7 @@
 				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>
 			{/each}
 			{#if juego.modo === 'demo' && juego.tienda}
-				<div class="fila"><a class="boton principal" href={juego.tienda.pago}>Comprar {juego.tienda.precio}</a><button onclick={() => juego.volver()}>Volver al inicio</button></div>
+				<div class="fila"><a class="boton principal" href={juego.tienda.pago} onclick={() => juego.contar('compra')}>Comprar {juego.tienda.precio}</a><button onclick={() => juego.volver()}>Volver al inicio</button></div>
 				<Clave {juego} />
 			{:else}
 				<div class="fila">
