@@ -10,7 +10,7 @@
 	const ES: Record<typeof pagina, Texto> = {
 		precio: { titulo: 'Un pago y es tuyo', partes: [
 			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tus marcas se guardan en tu navegador y siguen ahí si compras.']],
-			['Juego completo: 2.99 USD', ['Precio de lanzamiento, en un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
+			['Juego completo: 4.99 USD', ['Un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
 			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. Al pagar recibes una clave por correo; la escribes en el juego y se abre completo.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
 			['Hoy', ['La venta todavía no está abierta. Mientras el juego está en pruebas, se juega completo y gratis.']]
 		] },
@@ -40,7 +40,7 @@
 	const EN: Record<typeof pagina, Texto> = {
 		precio: { titulo: 'Pay once, keep it', partes: [
 			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your records stay in your browser and carry over if you buy.']],
-			['Full game: 2.99 USD', ['Launch price, one-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
+			['Full game: 4.99 USD', ['One-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
 			['Delivery', ['Noctara is a browser game for computers and phones. After paying you receive a key by email; enter it in the game to unlock the full version.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
 			['Today', ['Sales are not open yet. While the game is in testing, the full version is free to play.']]
 		] },
