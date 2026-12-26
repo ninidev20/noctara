@@ -47,6 +47,9 @@ export class Director {
 		h.arma.poder = poder * 1.4;
 		h.hechizos = HECHIZOS.map(([d, s]) => (a >= d ? s : null));
 		h.vidaMax = h.vida = vidaMaxima(h, this.nivel + 8);
+		// Con mucha horda un golpe puede tumbarlo: se levanta, o el fondo se quedaría quieto para siempre.
+		h.caido = false;
+		p.terminada = false;
 		p.botin = [];
 		// Lo que quedó muy lejos no debe trabar lo que sigue.
 		p.bichos = p.bichos.filter((b) => Math.hypot(b.x - h.x, b.y - h.y) < 300);
