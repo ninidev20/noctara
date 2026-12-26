@@ -1,18 +1,14 @@
-// Worker de Noctara: entrega el juego, presenta a dos navegadores para que se conecten directo y
-// revisa claves de compra. De quien juega no guarda nada; solo suma totales por día.
+// Worker de Noctara: entrega el juego, presenta a dos navegadores para que se conecten directo.
+// De quien juega no guarda nada; solo suma totales por día. Las cuentas y las compras viven en
+// ninidev20.dev/cuenta (repo ninidev20.dev).
 import { DurableObject } from 'cloudflare:workers';
 import { leerAviso } from '../src/nucleo/pasos';
 
 interface Entorno {
 	SALAS: DurableObjectNamespace<Sala>;
 	CUENTA: D1Database;
-	/** Se llenan al crear el producto en Polar; vacíos, la tienda está apagada. */
-	POLAR_ORG?: string;
-	POLAR_PAGO?: string;
-	PRECIO?: string;
 }
 const BASE = '/noctara';
-const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { 'cache-control': 'no-store' } });
 
 /** Suma uno al total de hoy. Ni IP, ni navegador, ni hora: nada que apunte a una persona. */
 async function contar(env: Entorno, [paso, aparato]: [string, string]) {
@@ -46,20 +42,6 @@ export default {
 			if (!aviso) return new Response(null, { status: 400 });
 			ctx.waitUntil(contar(env, aviso).catch((e) => console.error('cuenta', e)));
 			return new Response(null, { status: 204 });
-		}
-		if (ruta === '/tienda') return json(env.POLAR_ORG && env.POLAR_PAGO ? { pago: env.POLAR_PAGO, precio: env.PRECIO ?? '' } : {});
-		if (ruta === '/clave' && pedido.method === 'POST') {
-			if (!mismo || !env.POLAR_ORG) return json({ vale: false }, 403);
-			const cuerpo = (await pedido.json().catch(() => null)) as { clave?: unknown } | null;
-			if (typeof cuerpo?.clave !== 'string' || cuerpo.clave.length > 100) return json({ vale: false }, 400);
-			const r = await fetch('https://api.polar.sh/v1/customer-portal/license-keys/validate', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ key: cuerpo.clave.trim(), organization_id: env.POLAR_ORG })
-			});
-			if (r.status === 404) return json({ vale: false });
-			if (!r.ok) return json({ vale: false }, 502);
-			return json({ vale: ((await r.json()) as { status?: string }).status === 'granted' });
 		}
 		return new Response('No encontrado', { status: 404 });
 	}

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { corto } from '../nucleo/numeros';
+	import { COMPRAR, DEMO } from '../juego/tienda';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
 	const n = $derived(juego.landing);
-	const compra = $derived(juego.tienda && !juego.guardado.licencia ? juego.tienda : null);
+	const compra = $derived(juego.completa ? null : juego.tienda);
+	const sigue = $derived(juego.guardado.pendiente && (juego.completa || juego.guardado.pendiente.ola <= DEMO.ola) ? juego.guardado.pendiente.ola : 0);
 	let bajo = $state(false);
 </script>
 
@@ -21,9 +23,9 @@
 			<h1>Noctara</h1>
 			<p class="grande">Un ARPG de hordas sin fin en el mundo de Aevora.</p>
 			<div class="fila">
-				<button class="principal gigante" onclick={() => juego.elegir()}>{compra ? 'Jugar la demo' : 'Jugar ahora'}</button>
-				{#if compra}<a class="boton gigante" href={compra.pago} onclick={() => juego.contar('compra')}>Comprar {compra.precio}</a>{/if}
-				{#if juego.guardado.pendiente}<button class="gigante" onclick={() => juego.continuar()}>Seguir en la ola <span class="num">{juego.guardado.pendiente.ola}</span></button>{/if}
+				{#if sigue}<button class="principal gigante" onclick={() => juego.continuar()}>Seguir en la ola <span class="num">{sigue}</span></button>{/if}
+				<button class={{ principal: !sigue, gigante: true }} onclick={() => juego.elegir()}>{sigue ? 'Otra vida' : compra ? 'Jugar la demo' : 'Jugar ahora'}</button>
+				{#if compra}<a class="boton gigante" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {compra.precio}</a>{/if}
 			</div>
 			<p class="baja">Baja y mira cómo crece <span aria-hidden="true">▼</span></p>
 		</div>
@@ -53,7 +55,7 @@
 		<p>Empiezas de cero, con tu espadita y nada más.</p>
 		<div class="fila"><button class="principal gigante" onclick={() => juego.elegir()}>Tomar el control</button></div>
 		<p class="nota">Código abierto (AGPL) en <a href="https://github.com/ninidev20/noctara">GitHub</a>, un juego de <a href="https://ninidev20.dev">NiniDev20</a>.</p>
-		<nav class="nota" aria-label="Información"><a href="precio.html">Precio</a><a href="reembolsos.html">Reembolsos</a><a href="terminos.html">Términos</a><a href="privacidad.html">Privacidad</a></nav>
+		<nav class="nota" aria-label="Información">{#if juego.conCuentas}<a href="/cuenta">Tu cuenta</a>{/if}<a href="precio.html">Precio</a><a href="reembolsos.html">Reembolsos</a><a href="terminos.html">Términos</a><a href="privacidad.html">Privacidad</a></nav>
 	</div></section>
 </main>
 
