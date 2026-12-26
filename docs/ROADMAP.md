@@ -176,7 +176,7 @@ Lo que hay que resolver antes de programarla:
 
 - Dos semanas abierto a la comunidad, sin meter contenido nuevo. Solo arreglar y balancear.
 - Teléfonos modestos, controles reales y redes difíciles.
-- Compra real de principio a fin con Polar.
+- Compra real de principio a fin a 2.99 USD de lanzamiento, en un pago. Polar o Paddle, según cuál apruebe el juego. Paddle no trae claves de licencia: habría que entregarlas nosotros.
 
 ## De hoy a la 1.0
 

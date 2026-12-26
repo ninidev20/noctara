@@ -1,0 +1,112 @@
+<script lang="ts">
+	// Precio, reembolsos, términos y privacidad. Se convierten a HTML al compilar (vite.config.ts), así
+	// abren al instante y se leen sin JavaScript. Si cambia lo que el juego guarda o envía, cambia aquí.
+	let { pagina }: { pagina: 'precio' | 'reembolsos' | 'terminos' | 'privacidad' } = $props();
+	const CORREO = 'ninidev20@gmail.com';
+	const FECHA = { es: '26 de diciembre de 2026', en: 'December 26, 2026' };
+	type Texto = { titulo: string; partes: [string, string[]][] };
+	const NOMBRES = { precio: 'Precio', reembolsos: 'Reembolsos', terminos: 'Términos', privacidad: 'Privacidad' };
+	const NAMES = { precio: 'Pricing', reembolsos: 'Refunds', terminos: 'Terms', privacidad: 'Privacy' };
+	const ES: Record<typeof pagina, Texto> = {
+		precio: { titulo: 'Un pago y es tuyo', partes: [
+			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tus marcas se guardan en tu navegador y siguen ahí si compras.']],
+			['Juego completo: 2.99 USD', ['Precio de lanzamiento, en un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
+			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. Al pagar recibes una clave por correo; la escribes en el juego y se abre completo.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
+			['Hoy', ['La venta todavía no está abierta. Mientras el juego está en pruebas, se juega completo y gratis.']]
+		] },
+		reembolsos: { titulo: 'Reembolsos', partes: [
+			['Tienes 14 días', ['Si Noctara no te gustó, te devolvemos todo lo que pagaste durante los 14 días siguientes a la compra. No tienes que explicar por qué.', `Escribe a ${CORREO} con el correo que usaste al pagar, o responde al recibo.`]],
+			['Qué pasa después', ['El dinero vuelve al mismo medio de pago. El tiempo que tarda en verse depende de tu banco.', 'La clave deja de funcionar y puedes seguir con la demo.']],
+			['Después de 14 días', ['Si el juego no te funciona por un fallo nuestro, escríbenos igual. Los derechos que te dé la ley de tu país se mantienen siempre.']]
+		] },
+		terminos: { titulo: 'Términos', partes: [
+			['Quién vende', [`Noctara es un juego de Ricardo Sanjur, desarrollador individual en Panamá, publicado con el nombre NiniDev20. Contacto: ${CORREO}.`, 'El cobro lo hace una empresa de pagos que actúa como vendedor registrado: ella cobra, calcula los impuestos y emite el recibo. Su nombre aparece al pagar.']],
+			['Qué compras', ['Acceso personal al juego completo, con una clave que puedes usar en tus propios equipos. No la revendas ni la publiques.', 'El código de Noctara es abierto, bajo la licencia AGPL-3.0-or-later. Comprar no te quita ninguno de los derechos que da esa licencia.']],
+			['Edad', ['Noctara es para público general y no está dirigido a niños. Para comprar debes ser mayor de edad donde vives, o que compre tu madre, tu padre o tu tutor.']],
+			['Cómo jugar en paz', ['No uses el servicio para atacarlo, saturarlo o molestar a otras personas. Podemos bloquear a quien lo haga.']],
+			['Lo que puede cambiar', ['El juego sigue en desarrollo: habrá ajustes, y puede fallar o estar fuera de línea algún rato.', 'Tu progreso vive en tu navegador. Si borras sus datos, se pierde y no podemos recuperarlo.', 'Si cambiamos estos términos, cambiará la fecha de arriba. Los cambios no te quitan lo que ya compraste.']],
+			['Responsabilidad', ['Hasta donde la ley lo permita, nuestra responsabilidad se limita a lo que pagaste por el juego. Se aplica la ley de Panamá, sin quitarte la protección que te dé la de tu país.', 'Los reembolsos están en su propia página.']]
+		] },
+		privacidad: { titulo: 'Privacidad', partes: [
+			['Lo corto', ['No hay cuentas, anuncios ni medición de visitas. No vendemos datos.']],
+			['Lo que se queda en tu equipo', ['Tu partida, tus marcas, tus ajustes y tu clave se guardan en el almacenamiento de tu navegador. Se borran cuando borras los datos del sitio.']],
+			['Al abrir la página', ['Cloudflare entrega el juego y Google Fonts entrega las letras. Como cualquier servidor, ambos reciben tu dirección IP y datos básicos del navegador.']],
+			['Al jugar con un amigo', ['Los dos navegadores se conectan directo entre sí, así que la dirección IP de cada uno queda visible para el otro. Invita solo a gente de confianza.', 'Nuestro servidor, en Cloudflare, los presenta y no guarda la partida.']],
+			['Al comprar', ['La empresa de pagos recibe tus datos de pago y los trata según su propia política. Nosotros no vemos tu tarjeta. Sí podemos ver tu correo, tu país y la compra, para entregarte la clave, ayudarte y llevar cuentas.', 'Al escribir tu clave, nuestro servidor la consulta con esa empresa para saber si es válida.']],
+			['Menores', ['Noctara no está dirigido a menores de 13 años y no les pide datos a sabiendas.']],
+			['Tus derechos', [`Para ver, corregir o borrar lo que tengamos de ti, escribe a ${CORREO}. Si nos escribes, guardamos el mensaje mientras haga falta para responderte.`]]
+		] }
+	};
+	const EN: Record<typeof pagina, Texto> = {
+		precio: { titulo: 'Pay once, keep it', partes: [
+			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your records stay in your browser and carry over if you buy.']],
+			['Full game: 2.99 USD', ['Launch price, one-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
+			['Delivery', ['Noctara is a browser game for computers and phones. After paying you receive a key by email; enter it in the game to unlock the full version.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
+			['Today', ['Sales are not open yet. While the game is in testing, the full version is free to play.']]
+		] },
+		reembolsos: { titulo: 'Refunds', partes: [
+			['You have 14 days', ['If you did not enjoy Noctara, we refund everything you paid within 14 days of purchase. No reason needed.', `Write to ${CORREO} from the email you used to pay, or reply to your receipt.`]],
+			['What happens next', ['The money returns to the same payment method. How long it takes to appear depends on your bank.', 'The key stops working and you can keep playing the demo.']],
+			['After 14 days', ['If the game does not work because of a fault on our side, write to us anyway. Your rights under local law always apply.']]
+		] },
+		terminos: { titulo: 'Terms', partes: [
+			['Who sells it', [`Noctara is a game by Ricardo Sanjur, an individual developer in Panama, published under the name NiniDev20. Contact: ${CORREO}.`, 'Payments are handled by a payment company acting as merchant of record: it charges you, calculates tax and issues the receipt. Its name is shown at checkout.']],
+			['What you buy', ['Personal access to the full game, through a key you can use on your own devices. Do not resell or publish it.', 'Noctara’s code is open source under AGPL-3.0-or-later. Buying does not remove any right that license gives you.']],
+			['Age', ['Noctara is made for a general audience and is not directed at children. To buy, you must be of legal age where you live, or have a parent or guardian buy it.']],
+			['Fair play', ['Do not use the service to attack it, overload it or harass others. We may block anyone who does.']],
+			['What may change', ['The game is in development: it will be adjusted, and it may fail or be offline at times.', 'Your progress lives in your browser. If you clear its data, it is lost and we cannot recover it.', 'If these terms change, the date above will change. Changes do not take away what you already bought.']],
+			['Liability', ['As far as the law allows, our liability is limited to what you paid for the game. Panamanian law applies, without removing the protection your own country gives you.', 'Refunds have their own page.']]
+		] },
+		privacidad: { titulo: 'Privacy', partes: [
+			['In short', ['No accounts, no ads, no visitor tracking. We do not sell data.']],
+			['What stays on your device', ['Your run, records, settings and key are kept in your browser’s storage. They are removed when you clear the site’s data.']],
+			['When you open the page', ['Cloudflare delivers the game and Google Fonts delivers the typefaces. Like any server, both receive your IP address and basic browser details.']],
+			['When you play with a friend', ['Both browsers connect directly, so each player’s IP address is visible to the other. Only invite people you trust.', 'Our server, on Cloudflare, introduces them and does not store the match.']],
+			['When you buy', ['The payment company receives your payment details and handles them under its own policy. We never see your card. We can see your email, country and purchase, to deliver your key, help you and keep accounts.', 'When you enter your key, our server checks with that company that it is valid.']],
+			['Minors', ['Noctara is not directed at children under 13 and does not knowingly ask them for data.']],
+			['Your rights', [`To see, correct or delete what we hold about you, write to ${CORREO}. If you write to us, we keep the message for as long as needed to help you.`]]
+		] }
+	};
+	const orden = Object.keys(NOMBRES) as (typeof pagina)[];
+</script>
+
+<svelte:head>
+	<title>{NOMBRES[pagina]} · Noctara</title>
+</svelte:head>
+
+{#snippet texto(t: Texto, idioma: 'es' | 'en')}
+	<article lang={idioma} id={idioma}>
+		<h1>{t.titulo}</h1>
+		<p class="fecha">{idioma === 'es' ? 'Vigente desde el' : 'In effect since'} {FECHA[idioma]}. <a href="#{idioma === 'es' ? 'en' : 'es'}">{idioma === 'es' ? 'Read in English' : 'Leer en español'}</a></p>
+		{#each t.partes as [titulo, parrafos] (titulo)}
+			<h2>{titulo}</h2>
+			{#each parrafos as p (p)}<p>{p}</p>{/each}
+		{/each}
+	</article>
+{/snippet}
+
+<div class="pagina">
+	<nav aria-label="Páginas">
+		<a class="marca" href="./">Noctara</a>
+		{#each orden as o (o)}<a href="{o}.html" aria-current={o === pagina ? 'page' : undefined}>{NOMBRES[o]}<small lang="en">{NAMES[o]}</small></a>{/each}
+	</nav>
+	{@render texto(ES[pagina], 'es')}
+	{@render texto(EN[pagina], 'en')}
+</div>
+
+<style>
+	.pagina { max-width: 720px; margin: 0 auto; padding: 20px 18px 72px; }
+	nav { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; }
+	nav a { display: inline-grid; align-content: center; min-height: 44px; line-height: 1.25; color: var(--hueso); }
+	nav a[aria-current] { color: var(--oro); }
+	nav small { font-size: 14px; color: #b9cbc4; }
+	nav .marca { font: 700 28px var(--pixel); text-decoration: none; margin-inline-end: auto; }
+	article { padding-top: 44px; }
+	article + article { margin-top: 56px; border-top: 3px solid #29494d; }
+	h1 { font-size: clamp(38px, 9vw, 56px); line-height: 1; margin: 0 0 12px; text-wrap: balance; }
+	h2 { font-size: 26px; margin: 32px 0 8px; }
+	p + p { margin-top: 10px; }
+	p { overflow-wrap: anywhere; }
+	.fecha { color: #b9cbc4; }
+	@media (max-width: 480px) { nav .marca { flex-basis: 100%; } }
+</style>
