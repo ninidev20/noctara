@@ -1,16 +1,17 @@
 <script lang="ts">
-	import { cuadro } from '../juego/figuras';
+	import { arteListo, cuadro, figuraDe, hay } from '../juego/figuras';
 	import type { Personaje } from '../nucleo/datos';
-	let { personaje, oculto = false }: { personaje: Personaje; oculto?: boolean } = $props();
+	let { personaje, oculto = false, forma = 0 }: { personaje: Personaje; oculto?: boolean; forma?: number } = $props();
 	const pintar = (c: HTMLCanvasElement) => {
 		const x = c.getContext('2d')!;
 		let vivo = true, antes = -1;
 		const dibujar = (ms: number) => {
 			if (!vivo) return;
-			const n = Math.floor(ms / 250);
+			const n = Math.floor(ms / 250), k = figuraDe(personaje, forma);
+			if (!hay(k)) return void arteListo.then(() => dibujar(0));
 			if (n !== antes) {
 				antes = n;
-				const img = cuadro(personaje, { t: (n % 8) / 8, anda: false, a: 0, ojos: n % 13 !== 0 }).normal[0];
+				const img = cuadro(k, { t: (n % 8) / 8, anda: false, a: 0, ojos: n % 13 !== 0 }).normal[0];
 				c.width = img.width;
 				c.height = img.height;
 				x.drawImage(img, 0, 0);

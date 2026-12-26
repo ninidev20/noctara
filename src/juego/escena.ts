@@ -1,10 +1,10 @@
 // Dibuja una partida en un lienzo de baja resolución que el CSS agranda con píxeles nítidos.
 import { mezclar } from './pincel';
-import { ARMAS, ELEMENTOS, ELITES, GOLPES, PACTOS, MATERIALES, REACCIONES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
+import { ARMAS, ELEMENTOS, ELITES, GOLPES, PACTOS, MATERIALES, REACCIONES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, jefeDe, zonaDe, type Pacto, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import { armado, CARGA, DURA_TAJO, formaHeroe, largoDe, LARGO_HAZ, nombreOficio, type Bicho, type Campo, type Heroe, type Partida } from '../nucleo/simulacion';
-import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
-import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, encuentro, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ADENTRO, ruido, veta } from './objetos';
+import { type Lamina, figuraDe, avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
+import { adorno, alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, pieza, prenda, PUEBLO, ADENTRO, ruido, veta } from './objetos';
 import { lienzo, numero } from './sprites';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Vuela hacia el héroe. */ iman?: boolean }
@@ -14,8 +14,11 @@ interface Onda { x: number; y: number; r: number; vida: number; color: string; c
 interface Trazo { x: number; y: number; hx: number; hy: number; vida: number; color: string }
 interface Cono { x: number; y: number; dir: number; vida: number; color: string; claro: string }
 
-const NOCHE = ['26,30,62', '44,16,48', '24,24,66', '40,24,60', '12,8,34'];
-const TIERRA = ['#406f6b', '#754a65', '#566488', '#406f6b', '#3d3766'];
+const NOCHE = ['26,30,62', '44,16,48', '24,24,66', '10,10,34', '34,44,60', '30,34,84', '40,24,60', '12,8,34'];
+const TIERRA = ['#406f6b', '#754a65', '#566488', '#363c69', '#4b5966', '#4e5f8c', '#8f6d5f', '#3d3766'];
+const PUERTA: Record<Pacto, Lamina> = { furia: 'pFuria', enjambre: 'pEnjambre', nobleza: 'pNobleza', cristal: 'pCristal', acero: 'pAcero', cosecha: 'pCosecha' };
+/** Lo que decora el pueblo: pieza, lugar. */
+const PLAZA: [Lamina, number, number][] = [['casaLila', -168, -92], ['casaCupula', 172, -88], ['farola', -44, -44], ['farola', 46, -44], ['pozo', 20, 74], ['barril', -128, -12], ['cajas', -118, 66], ['letrero', -34, 92], ['cerca', -170, 24], ['cerca', -136, 24], ['cerca', 150, 20], ['cerca', 184, 20], ['farola', -116, 96], ['barril', 128, -8]];
 /** Redondea a medio punto del mundo: un píxel fino. */
 const px = (v: number) => Math.round(v * FINO) / FINO;
 
@@ -39,6 +42,8 @@ function discoHecho(r: number, color: string, chato: number): HTMLCanvasElement 
 
 const COLOR_MUERTE: Record<string, string> = {
 	murmullo: '#5c9c9c', zarpa: '#d5513f', saltarin: '#f0a93c', mole: '#93944a', polilla: '#c79ac4', escupidor: '#a06cb0', hinchado: '#ea5a5a',
+	topo: '#93944a', bostezo: '#8fd0b0', tejedor: '#b775b5', copion: '#f0b63c', racimo: '#8fd0b0', campanero: '#f0b63c', ladron: '#953b50', cangrejo: '#d2434f', medusa: '#ffe777', curandero: '#d98445',
+	erizo: '#ffe3b8', vela: '#ffd34d', cometa: '#92d9c8', cascara: '#8f7090', reina: '#8c2648', sapo: '#b8a0b8', abuela: '#8db8d2', relojero: '#d98c44', noche: '#c8433f',
 	escudero: '#4f8a80', llamador: '#ffb52e', sombra: '#7a3f86', rey: '#c8453f', madre: '#6fae93', farero: '#fbc46c'
 };
 
@@ -55,6 +60,9 @@ export class Escena {
 	/** Para que dos letreros seguidos no se encimen. */
 	private letrero = 0;
 	private viento = { dir: 0, vida: 0 };
+	private abierto = { x: 0, y: 0, vida: 0 };
+	/** Segundos de amanecer tras vencer a La Noche. */
+	private alba = 0;
 	private heroeEn = { x: 0, y: 0 };
 	/** Héroe que sigue la cámara. */
 	yo = 0;
@@ -177,7 +185,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 					if (e.h === this.yo) { sacudir(4); pausa = Math.max(pausa, 0.05); }
 					break;
 				case 'ola':
-					precalentar([...new Set(p.porNacer), ...(e.ola % OLAS_POR_ZONA === OLAS_POR_ZONA - 1 ? [ZONAS[zonaDe(e.ola)].jefe] : [])]);
+					precalentar([...new Set(p.porNacer), ...(e.ola % OLAS_POR_ZONA === OLAS_POR_ZONA - 1 ? [jefeDe(e.ola + 1, p.ruta)] : [])]);
 					break;
 				case 'cura': this.explotar(e.x, e.y - 8, 5, '#8fd68a', 50); break;
 				case 'burla':
@@ -203,7 +211,9 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 				case 'material': if (e.h === this.yo) this.volar(e.x, e.y, Math.min(4, e.n + 1), MATERIALES[e.material].color); break;
 				case 'piso': this.explotar(p.heroes[0].x, p.heroes[0].y - 10, 50, e.bien ? '#ffd34d' : '#8f97a8', 160); break;
 				case 'pacto': this.explotar(p.heroes[0].x, p.heroes[0].y - 10, 60, PACTOS[e.cual].color, 160); sacudir(4); break;
-				case 'encuentro': this.explotar(e.x, e.y - 8, 40, e.bien ? '#ffd34d' : '#8f97a8', 150); sacudir(3); break;
+				case 'amanece': this.alba = 6; this.explotar(p.heroes[0].x, p.heroes[0].y - 10, 120, '#fff2b0', 220); sacudir(9); break;
+				case 'robo': this.cifras.push({ x: e.x, y: e.y - 30, texto: `-${e.oro} ORO`, vida: 1.1, color: '#ffd34d', tam: 1.5 }); this.explotar(e.x, e.y - 8, 14, '#ffd34d', 130); break;
+				case 'encuentro': if (e.clase === 'cofre') this.abierto = { x: e.x, y: e.y, vida: 1.6 }; this.explotar(e.x, e.y - 8, 40, e.bien ? '#ffd34d' : '#8f97a8', 150); sacudir(3); break;
 				case 'rafaga': this.viento = { dir: e.dir, vida: 0.9 }; break;
 				case 'portal': this.explotar(e.x, e.y - 14, 60, '#c79af0', 130); this.ondas.push({ x: e.x, y: e.y - 10, r: 44, vida: 0.3, color: '#c79af0', claro: '#ffffff' }); break;
 				case 'llega': this.limpiar(); break;
@@ -254,7 +264,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		this.camara.x = px(yo.x - ancho * this.foco.x + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		this.camara.y = px(yo.y - 8 - alto * this.foco.y + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		const cx = this.camara.x, cy = this.camara.y;
-		this.zona = p.lugar === 'pueblo' ? PUEBLO : p.lugar === 'arma' ? ADENTRO : zonaDe(p.ola);
+		this.zona = p.lugar === 'pueblo' ? PUEBLO : p.lugar === 'arma' ? ADENTRO : zonaDe(p.ola, p.ruta);
 		avanzarCola();
 		this.heroeEn = yo;
 		const altos = this.suelo(cx, cy);
@@ -285,7 +295,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		for (const h of p.heroes) if (h.esquive > 0) this.estela.push({ x: h.x, y: h.y, vida: 0.18, lado: Math.cos(h.mira) < 0 ? 1 : 0, h });
 		for (const s of this.estela) {
 			ctx.globalAlpha = s.vida * 2.5;
-			this.poner(cuadro(s.h.personaje, { t: 0.75, anda: true, a: 0, ojos: true }).blanco[s.lado], s.x, s.y, 1, 1, cx, cy);
+			this.poner(cuadro(figuraDe(s.h.personaje, formaHeroe(s.h)), { t: 0.75, anda: true, a: 0, ojos: true }).blanco[s.lado], s.x, s.y, 1, 1, cx, cy);
 		}
 		ctx.globalAlpha = 1;
 
@@ -300,15 +310,19 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			const t = (p.tiempo * 0.7 + v.id * 0.37) % 1;
 			if (t < 0.3) { const n = t < 0.15 ? 3 : 2; ctx.fillStyle = '#fffbe8'; ctx.fillRect(px(x + 4 - n), px(y - h * 0.7), n * 2, 1); ctx.fillRect(px(x + 3.5), px(y - h * 0.7 - n + 0.5), 1, n * 2); }
 		} });
-		for (const q of p.puertas) cosas.push({ y: q.y, pinta: () => this.portal(q.x - cx, q.y - cy, p.tiempo, PACTOS[q.pacto].color) });
+		for (const q of p.puertas) cosas.push({ y: q.y, pinta: () => this.portal(q.x - cx, q.y - cy, p.tiempo, PUERTA[q.pacto], PACTOS[q.pacto].color) });
 		if (p.encuentro) { const q = p.encuentro; cosas.push({ y: q.y, pinta: () => {
-			const img = encuentro(q.clase), w = img.width / FINO, h = img.height / FINO, x = q.x - cx, y = q.y - cy;
+			const img = pieza(q.clase), w = img.width / FINO, h = img.height / FINO, x = q.x - cx, y = q.y - cy;
 			this.pie(x, y, w * 0.42, 3);
 			ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
 			this.ctx.fillStyle = '#ffd34d';
 			ctx.fillRect(px(x - 1), px(y - h - 9 + Math.sin(p.tiempo * 5) * 1.5), 2, 5);
 			ctx.fillRect(px(x - 1), px(y - h - 2.5 + Math.sin(p.tiempo * 5) * 1.5), 2, 2);
 		} }); }
+		if ((this.abierto.vida -= dt) > 0) {
+			const q = this.abierto, img = pieza('cofreAbierto'), w = img.width / FINO, h = img.height / FINO, salta = Math.max(0, Math.sin((1.6 - q.vida) * 9)) * 5 * Math.max(0, q.vida - 0.8);
+			cosas.push({ y: q.y, pinta: () => { ctx.globalAlpha = Math.min(1, q.vida * 2.5); ctx.drawImage(img, px(q.x - cx - w / 2), px(q.y - cy - h + 2 - salta), w, h); ctx.globalAlpha = 1; } });
+		}
 		if (p.portal) cosas.push({ y: p.portal.y, pinta: () => this.portal(p.portal!.x - cx, p.portal!.y - cy, p.tiempo) });
 		if (p.lugar === 'pueblo') this.pueblo(p, cosas, cx, cy);
 		cosas.sort((a, b) => a.y - b.y).forEach((c) => c.pinta());
@@ -364,6 +378,12 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 
 		if (p.lugar !== 'pueblo') this.penumbra(px(yo.x - cx), px(yo.y - 8 - cy));
 
+		if (this.zona === 4) for (let k = 0; k < 9; k++) {
+			// Bancos de bruma que pasan por encima.
+			const vx = ruido(k, 41) * 14 + 5, w = ancho + 260, x = ((ruido(k, 42) * w + p.tiempo * vx - cx * 0.9) % w + w) % w - 130, y = ((ruido(k, 43) * (alto + 120) - cy * 0.9) % (alto + 120) + alto + 120) % (alto + 120) - 60;
+			for (let j = 0; j < 7; j++) this.disco(x + (j - 3) * 19, y + Math.sin(j * 2 + k) * 7, 34 - Math.abs(j - 3) * 6, '#cdbfe0', 0.085, 0.4);
+		}
+		if (this.alba > 0) { this.alba -= dt; ctx.fillStyle = `rgba(255,214,140,${Math.min(0.55, this.alba * 0.14)})`; ctx.fillRect(0, 0, ancho, alto); }
 		if (p.freno > 0) {
 			// Esquive perfecto: el mundo se enfría mientras dura.
 			ctx.fillStyle = `rgba(120,215,230,${Math.min(0.16, p.freno * 0.4)})`;
@@ -394,14 +414,14 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const { radio: r, jefe, aviso } = RASGOS[b.especie];
 		const x = b.x - cx, y = b.y - cy;
 		const salto = b.fase === 'salta' ? Math.sin(Math.min(1, b.reloj / 0.7) * Math.PI) * (jefe ? 60 : 34) : 0;
-		const vuelo = b.especie === 'polilla' ? 9 + Math.sin(p.tiempo * 9 + b.id) * 2 : b.especie === 'sombra' || b.especie === 'llamador' ? 2 + Math.sin(p.tiempo * 4 + b.id) : 0;
+		const vuelo = b.especie === 'polilla' || b.especie === 'cometa' || b.especie === 'medusa' ? 9 + Math.sin(p.tiempo * 9 + b.id) * 2 : b.especie === 'sombra' || b.especie === 'llamador' ? 2 + Math.sin(p.tiempo * 4 + b.id) : 0;
 		this.pie(x, y, r * 1.15, jefe ? 6 : r * 0.36);
 		const quieto = b.aturdido > 0;
 		const anda = b.fase === 'camina' && !quieto;
-		const ritmo = (b.especie === 'zarpa' ? 2.6 : b.especie === 'polilla' ? 3.4 : jefe ? 1.1 : 1.7) * (b.lento > 0 ? 0.45 : 1);
-		const a = b.fase === 'avisa' ? 1 - b.reloj / aviso : b.fase === 'embiste' ? 1 : b.fase === 'salta' ? 0.35 : 0;
+		const ritmo = (b.especie === 'zarpa' ? 2.6 : b.especie === 'polilla' || b.especie === 'cometa' ? 3.4 : jefe ? 1.1 : 1.7) * (b.lento > 0 ? 0.45 : 1);
+		const a = b.fase === 'avisa' ? 1 - b.reloj / aviso : b.aspira > 0 ? 1 : b.fase === 'embiste' ? 1 : b.fase === 'salta' ? 0.35 : 0;
 		const c = cuadro(b.especie, { t: quieto ? 0 : p.tiempo * (anda ? ritmo : 0.7) + b.id * 0.37, anda, a: Math.max(0, a), ojos: !quieto && (p.tiempo + b.id * 0.7) % 3.1 > 0.12 });
-		const img = (b.destello > 0 ? c.blanco : c.normal)[(b.especie === 'escudero' ? Math.cos(b.dir) < 0 : p.heroes[this.yo].x < b.x) ? 1 : 0];
+		const img = (b.destello > 0 ? c.blanco : c.normal)[(b.especie === 'escudero' ? Math.cos(b.dir) < 0 : b.especie === 'ladron' && b.turno ? p.heroes[this.yo].x > b.x : p.heroes[this.yo].x < b.x) ? 1 : 0];
 		const ancho = img.width / FINO, altura = img.height / FINO;
 		if (b.fase === 'nace') {
 			// Brota: solo se ve la parte que ya salió del suelo.
@@ -411,12 +431,25 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			for (let k = 0; k < 5; k++) this.disco(x + Math.cos(k * 1.3 + b.id) * (r + 1), y + Math.sin(k * 2.1) * 1.5 - Math.abs(Math.sin(p.tiempo * 20 + k)) * 3, 1.5, TIERRA[this.zona], 1);
 			return;
 		}
+		if (b.fase === 'salta' && (b.especie === 'topo' || b.especie === 'reina')) {
+			// Va bajo tierra: solo se ve el montón que avanza.
+			for (let k = 0; k < 7; k++) this.disco(x + Math.cos(k * 0.9) * r * 0.7, y + Math.sin(k * 1.7) * 2 - Math.abs(Math.sin(p.tiempo * 16 + k)) * (jefe ? 6 : 3), jefe ? 5 : 2.6, TIERRA[this.zona], 1);
+			return;
+		}
+		if (b.aspira > 0) for (let k = 0; k < 16; k++) {
+			const q = (p.tiempo * 1.8 + k / 16) % 1, a = k * 2.4 + q, d = (1 - q) * (jefe ? 150 : 100) + r;
+			ctx.globalAlpha = q;
+			ctx.fillStyle = k % 2 ? '#cfeee0' : '#ffffff';
+			ctx.fillRect(px(x + Math.cos(a) * d), px(y - 10 + Math.sin(a) * d * 0.7), 2, 2);
+			ctx.globalAlpha = 1;
+		}
+		if (b.prisa > 0) { ctx.fillStyle = '#ffd34d'; for (let k = 0; k < 3; k++) ctx.fillRect(px(x + (p.heroes[this.yo].x < b.x ? r + 3 : -r - 7) ), px(y - 6 - k * 5 + Math.sin(p.tiempo * 20 + k)), 4, 1); }
 		// Los hinchados se inflan antes de reventar.
 		const hincha = b.especie === 'hinchado' && b.fase === 'avisa' ? 1 + (1 - b.reloj / 0.65) * 0.3 : 0;
 		const aplasta = hincha || (b.fase === 'avisa' ? 0.92 : b.fase === 'embiste' ? 1.08 : 1);
 		const brinco = anda && ['murmullo', 'escupidor', 'saltarin', 'hinchado'].includes(b.especie) ? Math.abs(Math.sin(p.tiempo * 8 + b.id)) * 3 : 0;
 		if (b.especie === 'sombra' && b.fase === 'camina') ctx.globalAlpha = 0.72;
-		if (b.especie === 'escudero' && !quieto) this.guardia(x, y, r, b.dir);
+		if ((b.especie === 'escudero' || b.especie === 'cangrejo') && !quieto) this.guardia(x, y, r, b.dir);
 		if (b.elite.length) {
 			// Aro y destellos con el color de cada rasgo: se sabe qué trae antes de pegarle.
 			b.elite.forEach((e, k) => {
@@ -430,7 +463,13 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const vuela = Math.min(1, Math.hypot(b.ex, b.ey) / 260), tirita = quieto && b.aturdido < 0.6 ? Math.sin(p.tiempo * 70) * 1.5 : 0;
 		const respira = jefe && !quieto ? Math.sin(p.tiempo * 3.2) * 0.02 : 0;
 		const talla = b.elite.includes('gigante') ? 1.5 : b.elite.length ? 1.15 : 1;
-		this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, ((hincha || 2 - aplasta) + vuela * 0.25 - respira) * talla, (aplasta - vuela * 0.18 + respira) * talla, cx, cy);
+		if (b.especie === 'erizo' && b.fase === 'embiste') {
+			ctx.save();
+			ctx.translate(px(x), px(y - 8));
+			ctx.rotate(Math.round(p.tiempo * 16) * (Math.PI / 4) * (Math.cos(b.dir) < 0 ? -1 : 1));
+			ctx.drawImage(img, -ancho / 2, -altura / 2 - 1, ancho, altura);
+			ctx.restore();
+		} else this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, ((hincha || 2 - aplasta) + vuela * 0.25 - respira) * talla, (aplasta - vuela * 0.18 + respira) * talla, cx, cy);
 		ctx.globalAlpha = 1;
 		const alto = altura - 4 + salto + vuelo;
 		if (b.lento > 0) { ctx.fillStyle = ELEMENTOS.hielo.color; ctx.fillRect(px(x - r), px(y), r * 2, 1); }
@@ -481,40 +520,50 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			this.ctx.globalAlpha = 1;
 		}
 	}
-	private portal(x: number, y: number, t: number, color?: string) {
-		const img = arcoPortal(), w = img.width / FINO, h = img.height / FINO;
-		this.pie(x, y, 17, 4);
-		for (let k = 0; k < 5; k++) this.disco(x + Math.cos(t * 2 + k) * k * 0.5, y - 17 + Math.sin(t * 2.4 + k) * k * 0.5, 11 - k * 2, color ? [mezclar(color, '#1b1030', 0.7), mezclar(color, '#1b1030', 0.4), color, mezclar(color, '#ffffff', 0.4), '#ffffff'][k] : ['#4b2a78', '#6f42ab', '#9a68d6', '#c79af0', '#f0dcff'][k], 1, 1.35);
+	private portal(x: number, y: number, t: number, marco: Lamina = 'pPueblo', color?: string) {
+		const img = pieza(marco), w = img.width / FINO, h = img.height / FINO;
+		this.pie(x, y, 19, 4);
+		for (let k = 0; k < 5; k++) this.disco(x + Math.cos(t * 2 + k) * k * 0.5, y - 17 + Math.sin(t * 2.4 + k) * k * 0.5, 12 - k * 2, color ? [mezclar(color, '#1b1030', 0.7), mezclar(color, '#1b1030', 0.4), color, mezclar(color, '#ffffff', 0.4), '#ffffff'][k] : ['#4b2a78', '#6f42ab', '#9a68d6', '#c79af0', '#f0dcff'][k], 1, 1.35);
 		this.ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
 		this.ctx.fillStyle = color ?? '#e8c9ff';
 		for (let k = 0; k < 8; k++) { const q = (t * 0.5 + k / 8) % 1, a = k * 2.4; this.ctx.fillRect(px(x + Math.cos(a) * 20 * (1 - q)), px(y - 17 + Math.sin(a) * 24 * (1 - q)), 1.5, 1.5); }
 	}
-	/** Los puestos, quien atiende cada uno y la fogata del centro. */
+	/** Los puestos, quien atiende cada uno, las casas y la fogata del centro. */
 	private pueblo(p: Partida, cosas: { y: number; pinta: () => void }[], cx: number, cy: number) {
-		for (const k of Object.keys(SITIOS) as Sitio[]) {
-			const s = SITIOS[k], x = s.x - cx, y = s.y - cy;
-			if (k === 'salida') { cosas.push({ y: s.y, pinta: () => this.portal(x, y, p.tiempo) }); continue; }
-			const img = puesto(k), w = img.width / FINO, h = img.height / FINO, lado = p.heroes[this.yo].x < s.x ? 1 : 0;
-			// Quien atiende va detrás del mostrador.
-			cosas.push({ y: s.y, pinta: () => {
-				this.pie(x, y, 21, 4);
+		const { ctx } = this, yo = p.heroes[this.yo];
+		const poner = (n: Lamina, wx: number, wy: number, mas?: (x: number, y: number) => void) => {
+			if (wx < cx - 100 || wx > cx + this.ancho + 100) return;
+			cosas.push({ y: wy, pinta: () => {
+				const img = pieza(n), w = img.width / FINO, h = img.height / FINO, x = wx - cx, y = wy - cy;
+				this.pie(x, y, w * 0.42, 4);
+				// Se transparenta cuando tapa al que juega.
+				ctx.globalAlpha = yo.y < wy && yo.y > wy - h + 4 && Math.abs(yo.x - wx) < w / 2 ? 0.55 : 1;
 				ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
-				const c = cuadro(s.quien!, { t: p.tiempo * 0.5 + s.x, anda: false, a: 0, ojos: (p.tiempo + s.x) % 3.3 > 0.12 }).normal[lado], q = 30;
-				ctx.drawImage(c, 0, 0, c.width, q, px(x + 15 - c.width / FINO / 2), px(y - 34), c.width / FINO, q / FINO);
+				ctx.globalAlpha = 1;
+				mas?.(x, y);
+			} });
+		};
+		for (const [n, x, y] of PLAZA) poner(n, x, y);
+		for (const k of Object.keys(SITIOS) as Sitio[]) {
+			const s = SITIOS[k];
+			if (k === 'salida') { cosas.push({ y: s.y, pinta: () => this.portal(s.x - cx, s.y - cy, p.tiempo) }); continue; }
+			poner(k, s.x, s.y);
+			// Quien atiende espera a un lado, y te sigue con la mirada.
+			const gx = s.x + (s.x > 40 ? -36 : 36), gy = s.y + 3;
+			cosas.push({ y: gy, pinta: () => {
+				this.pie(gx - cx, gy - cy, 8, 2.8);
+				this.poner(cuadro(s.quien!, { t: p.tiempo * 0.5 + s.x, anda: false, a: 0, ojos: (p.tiempo + s.x) % 3.3 > 0.12 }).normal[yo.x < gx ? 1 : 0], gx, gy, 1, 1, cx, cy);
 			} });
 		}
-		const { ctx } = this;
-		cosas.push({ y: 0, pinta: () => {
-			const x = -cx, y = -cy, t = p.tiempo;
-			this.disco(x, y - 2, 46 + Math.sin(t * 9) * 1.5, '#ffb35c', 0.1, 0.6);
-			this.disco(x, y - 2, 28 + Math.sin(t * 11) * 1.5, '#ffd08a', 0.12, 0.6);
-			this.pie(x, y, 10, 3);
-			for (const [a, c] of [[-1, '#7a4751'], [1, '#5e2e3e']] as const) { ctx.fillStyle = c; for (let k = -7; k <= 7; k++) ctx.fillRect(px(x + k), px(y - 1 + a * k * 0.28), 1.5, 3); }
+		poner('fogata', 0, 0, (x, y) => {
+			const t = p.tiempo;
+			this.disco(x, y - 4, 58 + Math.sin(t * 9) * 1.5, '#ffb35c', 0.1, 0.6);
+			this.disco(x, y - 4, 34 + Math.sin(t * 11) * 1.5, '#ffd08a', 0.12, 0.6);
 			for (let k = 0; k < 9; k++) {
-				const q = (t * 1.5 + k / 9) % 1;
-				this.disco(x + Math.sin(t * 6 + k * 2) * 3.4 * (1 - q), y - 3 - q * 15, 4.6 * (1 - q) + 0.5, q < 0.35 ? '#fff3c0' : q < 0.65 ? '#ffb24a' : '#f0603a', 1);
+				const q = (t * 1.4 + k / 9) % 1;
+				this.disco(x + Math.sin(t * 6 + k * 2) * 3.2 * (1 - q), y - 11 - q * 17, 5 * (1 - q) + 0.5, q < 0.35 ? '#fff3c0' : q < 0.65 ? '#ffb24a' : '#f0603a', 1);
 			}
-		} });
+		});
 	}
 	private botin(b: Partida['botin'][number], t: number, cx: number, cy: number) {
 		const { ctx } = this;
@@ -529,7 +578,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		} else if (b.prenda) {
 			const { color } = RAREZAS[b.prenda.rareza];
 			this.disco(x, y - 2, 10 + Math.sin(t * 4) * 1.5, color, 0.28);
-			suelta(prenda(b.prenda.clase, b.prenda.rareza));
+			suelta(prenda(b.prenda.clase));
 		} else if (b.arma) {
 			const { color } = RAREZAS[b.arma.rareza], largo = 16 + b.arma.rareza * 8;
 			for (const [w, al] of [[7, 0.1], [4, 0.14], [1.5, 0.3]] as const) {
@@ -603,7 +652,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 
 	private heroe(p: Partida, i: number, dt: number, cx: number, cy: number) {
 		const h = p.heroes[i], { ctx } = this;
-		const quien: Cual = h.personaje;
+		const quien: Cual = figuraDe(h.personaje, formaHeroe(h));
 		const lado = Math.cos(h.mira) < 0 ? 1 : 0;
 		const v = Math.hypot(h.vx, h.vy);
 		const paso = (this.pasos[i] = v > 12 ? this.pasos[i] + dt * v * 0.11 : 0);
@@ -634,6 +683,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			for (let k = 0; k < 2 + don * 2; k++) { const q = (p.tiempo * 0.6 + k * 0.23) % 1, a = k * 2.4; ctx.fillRect(px(x + Math.cos(a) * 9), px(y - q * 26), 1.5, 2 * (1 - q) + 0.5); }
 			if (h.ascendido) for (let k = 0; k < 9; k++) { const a = Math.PI + (k / 8) * Math.PI; ctx.fillRect(px(x + Math.cos(a) * 9 - 0.5), px(y - 25 + Math.sin(a) * 3.4), 1.5, 1.5); }
 		}
+		if (h.pegado > 0) { ctx.fillStyle = '#e6d8f0'; for (let k = 0; k < 6; k++) ctx.fillRect(px(x - 7 + k * 2.6), px(y - 1 + Math.sin(k * 2) * 1.5), 2, 1.5); }
 		if (h.impulso > 0 && h.esquive <= 0) this.anillo(x, y - 6, 12, '#ffd34d', 0.7);
 		const guino = (p.tiempo + i * 1.3) % 3.4 < 0.12;
 
@@ -666,7 +716,18 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		// El cuerpo acompaña: se lanza al pegar, se agacha al cargar.
 		const empuje = pegando ? Math.sin(t * Math.PI) * (clase === 'uno' || clase === 'dos' ? 2 : 4) : 0;
 		const agacha = h.carga > 0 ? 0.1 * (h.carga / CARGA.llena) : 0;
-		this.poner((parpadea ? c.blanco : c.normal)[lado], h.x + Math.cos(h.mira) * empuje, h.y - brinco + Math.sin(h.mira) * empuje, 1 + agacha + empuje * 0.02, respira - agacha - empuje * 0.015, cx, cy);
+		if (h.personaje === 'humo' && h.esquive > 0) ctx.globalAlpha = 0.35;
+		if (h.personaje === 'rata' && h.esquive > 0) {
+			ctx.save();
+			ctx.translate(x, y - 5);
+			ctx.rotate(Math.PI / 2);
+			ctx.drawImage(c.normal[0], -c.normal[0].width / FINO / 2, -c.normal[0].height / FINO / 2, c.normal[0].width / FINO, c.normal[0].height / FINO);
+			ctx.restore();
+			return;
+		}
+		const planea = h.personaje === 'ave' && h.esquive > 0 ? Math.sin((h.esquive / 0.48) * Math.PI) * 16 : 0;
+		this.poner((parpadea ? c.blanco : c.normal)[lado], h.x + Math.cos(h.mira) * empuje, h.y - brinco - planea + Math.sin(h.mira) * empuje, 1 + agacha + empuje * 0.02, respira - agacha - empuje * 0.015, cx, cy);
+		ctx.globalAlpha = 1;
 		if (h.personaje === 'brotal' && h.esquive > 0) { this.anillo(x, y - 9, 15, '#aed492', 0.9); this.disco(x, y - 9, 15, '#aed492', 0.25); }
 		if (!atras) armar();
 	}
@@ -732,10 +793,10 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			const [c, x] = lienzo(lado, lado);
 			const base = Math.max(this.ancho, this.alto);
 			for (let k = 0; k < 14; k++) {
-				x.fillStyle = `rgba(${NOCHE[this.zona]},.04)`;
+				x.fillStyle = `rgba(${NOCHE[this.zona]},${this.zona === 3 ? 0.105 : 0.04})`;
 				x.beginPath();
 				x.rect(0, 0, lado, lado);
-				x.arc(lado / 2, lado / 2, base * (0.22 + k * 0.034), 0, Math.PI * 2, true);
+				x.arc(lado / 2, lado / 2, base * ((this.zona === 3 ? 0.13 : 0.22) + k * (this.zona === 3 ? 0.02 : 0.034)), 0, Math.PI * 2, true);
 				x.fill();
 			}
 			this.sombra = c;

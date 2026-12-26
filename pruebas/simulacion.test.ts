@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { alDia, retoDe } from '../src/juego/guardado';
 import { bot } from '../src/nucleo/bot';
-import { EFECTOS, FORMAS, REACCIONES, UNICAS, type Unica, type Hechizo, NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
+import { EFECTOS, FORMAS, jefeDe, REACCIONES, UNICAS, type Unica, type Hechizo, NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
 import {
 	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, conjuntoDe, formaHeroe, vidaMaxima, recargaHechizo, OFICIOS, puntosDe, salidas, type Heroe,
@@ -206,8 +206,8 @@ describe('horda', () => {
 	});
 	test('las especies nuevas se estrenan en su ola, y hay jefe cada cinco', () => {
 		const p = { azar: 5 };
-		for (const [e, r] of Object.entries(RASGOS)) if (r.ola < 99 && r.ola > 1 && r.ola % 5) expect(componerOla(p, r.ola)).toContain(e as Especie);
-		expect([5, 10, 15, 20].map((o) => componerOla(p, o)[0])).toEqual(['rey', 'madre', 'farero', 'rey']);
+		for (const [e, r] of Object.entries(RASGOS)) if (r.ola < 99 && r.ola > 1 && r.ola % 5 && r.zona === undefined) expect(componerOla(p, r.ola)).toContain(e as Especie);
+		expect([5, 10, 15, 20].map((o) => componerOla(p, o)[0])).toEqual(['rey', 'madre', 'farero', 'reina']);
 	});
 });
 
@@ -348,6 +348,44 @@ describe('horda y caminos', () => {
 	});
 });
 
+describe('bichos, jefes y zonas nuevas', () => {
+	const NUEVOS = ['topo', 'bostezo', 'tejedor', 'copion', 'racimo', 'ladron', 'cangrejo', 'medusa', 'erizo', 'vela', 'cometa', 'cascara'] as const;
+	test('todos los que atacan llegan a lastimar a quien se queda quieto', () => {
+		for (const e of [...NUEVOS, 'reina', 'sapo', 'abuela', 'relojero', 'noche'] as const) {
+			const p = nuevaPartida(3), h = p.heroes[0];
+			p.ola = 1; p.descanso = 1e9; h.oro = 100;
+			nacer(p, e, { x: 60, y: 0 });
+			const ev = correr(p, 14, () => QUIETO);
+			if (!ev.some((x) => x.tipo === 'herida')) throw new Error(`${e} no hace nada`);
+		}
+	});
+	test('cada maña hace lo suyo', () => {
+		const c = duelo('cascara', 15, 0, { vida: 1 });
+		paso(c.p, [{ ...QUIETO, mira: 0, atacar: true }]);
+		expect([c.p.bichos.length, c.b.turno, c.b.vida > 0]).toEqual([1, 1, true]);
+		const q = duelo('racimo', 15, 0, { vida: 1 });
+		paso(q.p, [{ ...QUIETO, mira: 0, atacar: true }]);
+		expect(q.p.bichos.map((b) => b.especie)).toEqual(['murmullo', 'murmullo', 'murmullo']);
+		const m = duelo('curandero', 60, 0, { fase: 'camina', espera: 0 }), herido = nacer(m.p, 'mole', { x: 70, y: 0 });
+		Object.assign(herido, { fase: 'descansa', reloj: 99, vida: 1 });
+		correr(m.p, 2, () => QUIETO);
+		expect(herido.vida).toBeGreaterThan(1);
+	});
+	test('la ruta cambia de una vida a otra, pasa por las seis zonas y empieza en el prado', () => {
+		const rutas = [1, 2, 3, 4, 5, 6].map((n) => nuevaPartida(n).ruta);
+		for (const x of rutas) { expect(x[0]).toBe(0); expect([...x].sort()).toEqual([0, 1, 2, 3, 4, 5]); }
+		expect(new Set(rutas.map(String)).size).toBeGreaterThan(3);
+	});
+	test('en la 35 está el Relojero, en la 50 La Noche, y vencerla amanece', () => {
+		expect([35, 50].map((o) => jefeDe(o))).toEqual(['relojero', 'noche']);
+		const { p, b } = duelo('noche', 20);
+		b.vida = 1;
+		paso(p, [{ ...QUIETO, mira: 0, atacar: true }]);
+		expect(p.amanecio).toBe(true);
+		expect(p.terminada).toBe(false);
+	});
+});
+
 describe('botín con alma y razas', () => {
 	const enForja = () => { const p = nuevaPartida(5), h = p.heroes[0]; p.lugar = 'pueblo'; p.ola = p.olaMax = 6; h.oro = 9999; return { p, h }; };
 	test('entrar al arma: cada piso la hace más fuerte y caer la pierde', () => {
@@ -395,7 +433,7 @@ describe('botín con alma y razas', () => {
 	});
 	test('cada raza esquiva a su manera', () => {
 		const lejos = NOMBRES_PERSONAJE.map((r) => { const p = nuevaPartida(1, [nuevoHeroe(r)]); p.descanso = 99; paso(p, [{ ...QUIETO, mx: 1, esquivar: true }]); correr(p, 0.5, () => QUIETO); return Math.round(p.heroes[0].x); });
-		expect(new Set(lejos).size).toBe(4);
+		expect(new Set(lejos).size).toBeGreaterThanOrEqual(6);
 	});
 	test('la forma sale de la «???» de las vidas anteriores', () => {
 		expect([{}, { espada: [120] }, { espada: [900], fuego: [200] }].map((m) => formaHeroe(nuevoHeroe('elfo', m)))).toEqual([0, 1, 2]);

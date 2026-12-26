@@ -221,7 +221,7 @@ export const nombreArcano = (h: Hechizo) => `${h.m ? `${MODIFICADORES[h.m].raiz}
 
 // ── Razas ─────────────────────────────────────────────────────────────────
 /** La raza en la que renaces. */
-export type Personaje = 'humano' | 'brotal' | 'elfo' | 'nacaro';
+export type Personaje = 'humano' | 'brotal' | 'elfo' | 'nacaro' | 'rata' | 'petreo' | 'ave' | 'humo';
 export interface FichaPersonaje {
 	nombre: string;
 	arma: TipoArma;
@@ -235,13 +235,19 @@ export const PERSONAJES: Record<Personaje, FichaPersonaje> = {
 	humano: { nombre: 'Humano', arma: 'espada', hechizo: { e: 'fuego', f: 'cono', x: 'quema' }, vida: 0.95, velocidad: 1, mana: 'Tras esquivar, pega el doble por un segundo.', comoSeAbre: '' },
 	brotal: { nombre: 'Brotal', arma: 'martillo', hechizo: { e: 'luz', f: 'circulo', x: 'empuja' }, vida: 1.5, velocidad: 0.88, mana: 'Cuando lo hieren, manda a volar a los de cerca.', comoSeAbre: 'Vence a un jefe.' },
 	elfo: { nombre: 'Elfo', arma: 'varita', hechizo: { e: 'hielo', f: 'proyectil', x: 'salta' }, vida: 0.8, velocidad: 1, mana: 'Sus hechizos recargan un 35 % más rápido.', comoSeAbre: 'Conoce 8 piezas de hechizo en una partida.' },
-	nacaro: { nombre: 'Nácaro', arma: 'dagas', hechizo: { e: 'sombra', f: 'proyectil', x: 'drena' }, vida: 0.85, velocidad: 1.15, mana: 'Corre más y sus críticos salen el doble.', comoSeAbre: 'Atraviesa 15 embestidas en una partida.' }
+	nacaro: { nombre: 'Nácaro', arma: 'dagas', hechizo: { e: 'sombra', f: 'proyectil', x: 'drena' }, vida: 0.85, velocidad: 1.15, mana: 'Corre más y sus críticos salen el doble.', comoSeAbre: 'Atraviesa 15 embestidas en una partida.' },
+	rata: { nombre: 'Rata', arma: 'punos', hechizo: { e: 'niebla', f: 'cono', x: 'empuja' }, vida: 0.75, velocidad: 1.1, mana: 'Cada golpe que recibe le enseña el doble.', comoSeAbre: 'Muere antes de la ola 3.' },
+	petreo: { nombre: 'Pétreo', arma: 'campana', hechizo: { e: 'piedra', f: 'circulo', x: 'empuja' }, vida: 1.6, velocidad: 0.8, mana: 'Aguanta: todo le duele un 25 % menos.', comoSeAbre: 'Recibe 50 golpes en una vida.' },
+	ave: { nombre: 'Ave', arma: 'arco', hechizo: { e: 'viento', f: 'proyectil', x: 'empuja' }, vida: 0.8, velocidad: 1.12, mana: 'El monte le rinde el doble.', comoSeAbre: 'Suma 30 de Recolección en una vida.' },
+	humo: { nombre: 'Humo', arma: 'guadana', hechizo: { e: 'sombra', f: 'orbe', x: 'drena' }, vida: 0.75, velocidad: 1.05, mana: 'Cada esquive le devuelve un segundo de recarga.', comoSeAbre: 'Descubre 5 reacciones.' }
 };
 export const NOMBRES_PERSONAJE = Object.keys(PERSONAJES) as Personaje[];
 
 // ── Bichos ─────────────────────────────────────────────────────────────────────
 export type Especie =
 	| 'murmullo' | 'zarpa' | 'mole' | 'escupidor' | 'saltarin' | 'hinchado' | 'escudero' | 'polilla' | 'llamador' | 'sombra'
+	| 'topo' | 'bostezo' | 'tejedor' | 'copion' | 'racimo' | 'campanero' | 'ladron' | 'cangrejo' | 'medusa' | 'curandero' | 'erizo' | 'vela' | 'cometa' | 'cascara'
+	| 'reina' | 'sapo' | 'abuela' | 'relojero' | 'noche'
 	| 'rey' | 'madre' | 'farero';
 export interface Rasgos {
 	nombre: string;
@@ -256,6 +262,8 @@ export interface Rasgos {
 	ola: number;
 	comun: number;
 	jefe?: boolean;
+	/** Vive solo en esta zona; más allá de la ola 30 aparece en cualquiera. */
+	zona?: number;
 }
 export const RASGOS: Record<Especie, Rasgos> = {
 	murmullo: { nombre: 'Murmullo', vida: 1, dano: 1, velocidad: 46, radio: 6, peso: 1, aviso: 0.45, ola: 1, comun: 10 },
@@ -268,20 +276,48 @@ export const RASGOS: Record<Especie, Rasgos> = {
 	polilla: { nombre: 'Polilla', vida: 0.5, dano: 0.8, velocidad: 92, radio: 5, peso: 0.6, aviso: 0.3, ola: 8, comun: 3 },
 	llamador: { nombre: 'Llamador', vida: 2, dano: 0, velocidad: 44, radio: 7, peso: 1.2, aviso: 1, ola: 11, comun: 0.9 },
 	sombra: { nombre: 'Sombra', vida: 1.1, dano: 1.5, velocidad: 52, radio: 6, peso: 1, aviso: 0.45, ola: 12, comun: 2.5 },
+	racimo: { nombre: 'Racimo', vida: 2.4, dano: 1, velocidad: 38, radio: 9, peso: 2, aviso: 0.5, ola: 3, comun: 2.5, zona: 0 },
+	erizo: { nombre: 'Erizo', vida: 1.1, dano: 1.3, velocidad: 36, radio: 7, peso: 1.2, aviso: 0.65, ola: 4, comun: 2.5, zona: 0 },
+	vela: { nombre: 'Vela', vida: 1.3, dano: 1, velocidad: 40, radio: 7, peso: 1.2, aviso: 0.5, ola: 6, comun: 3, zona: 1 },
+	cascara: { nombre: 'Cáscara', vida: 1.7, dano: 1.3, velocidad: 40, radio: 8, peso: 2, aviso: 0.45, ola: 6, comun: 3, zona: 1 },
+	cangrejo: { nombre: 'Cangrejo', vida: 2, dano: 1.3, velocidad: 54, radio: 9, peso: 2.4, aviso: 0.45, ola: 6, comun: 3, zona: 2 },
+	ladron: { nombre: 'Ladrón', vida: 1.2, dano: 0.5, velocidad: 96, radio: 8, peso: 1.1, aviso: 0.25, ola: 6, comun: 1.8, zona: 2 },
+	topo: { nombre: 'Topo', vida: 1.8, dano: 1.4, velocidad: 40, radio: 10, peso: 2.4, aviso: 0.5, ola: 6, comun: 3.2, zona: 3 },
+	tejedor: { nombre: 'Tejedor', vida: 1.3, dano: 0.8, velocidad: 46, radio: 9, peso: 1.3, aviso: 0.55, ola: 6, comun: 3, zona: 3 },
+	bostezo: { nombre: 'Bostezo', vida: 2.4, dano: 1.1, velocidad: 34, radio: 10, peso: 2.6, aviso: 0.6, ola: 6, comun: 2.4, zona: 4 },
+	medusa: { nombre: 'Medusa', vida: 1, dano: 1, velocidad: 30, radio: 8, peso: 0.8, aviso: 0.5, ola: 6, comun: 3, zona: 4 },
+	curandero: { nombre: 'Curandero', vida: 1.5, dano: 0, velocidad: 42, radio: 8, peso: 1.2, aviso: 0.8, ola: 6, comun: 1.4, zona: 4 },
+	cometa: { nombre: 'Cometa', vida: 0.9, dano: 1.4, velocidad: 70, radio: 7, peso: 0.7, aviso: 0.4, ola: 6, comun: 3, zona: 5 },
+	campanero: { nombre: 'Campanero', vida: 1.7, dano: 0, velocidad: 40, radio: 9, peso: 1.6, aviso: 0.8, ola: 6, comun: 1.4, zona: 5 },
+	copion: { nombre: 'Copión', vida: 1.7, dano: 1.2, velocidad: 48, radio: 9, peso: 1.5, aviso: 0.5, ola: 6, comun: 2.6, zona: 5 },
 	rey: { nombre: 'El Rey Murmullo', vida: 46, dano: 1.8, velocidad: 34, radio: 21, peso: 30, aviso: 0.7, ola: 99, comun: 0, jefe: true },
 	madre: { nombre: 'La Madre Zarpa', vida: 52, dano: 1.8, velocidad: 56, radio: 20, peso: 30, aviso: 0.55, ola: 99, comun: 0, jefe: true },
-	farero: { nombre: 'El Farero Apagado', vida: 60, dano: 1.8, velocidad: 28, radio: 20, peso: 40, aviso: 0.65, ola: 99, comun: 0, jefe: true }
+	farero: { nombre: 'El Farero Apagado', vida: 60, dano: 1.8, velocidad: 28, radio: 20, peso: 40, aviso: 0.65, ola: 99, comun: 0, jefe: true },
+	reina: { nombre: 'La Reina Topo', vida: 54, dano: 1.9, velocidad: 30, radio: 22, peso: 40, aviso: 0.65, ola: 99, comun: 0, jefe: true },
+	sapo: { nombre: 'El Sapo de Niebla', vida: 56, dano: 1.8, velocidad: 34, radio: 21, peso: 36, aviso: 0.6, ola: 99, comun: 0, jefe: true },
+	abuela: { nombre: 'La Abuela Viento', vida: 48, dano: 1.8, velocidad: 48, radio: 17, peso: 24, aviso: 0.55, ola: 99, comun: 0, jefe: true },
+	relojero: { nombre: 'El Relojero', vida: 66, dano: 1.9, velocidad: 34, radio: 22, peso: 36, aviso: 0.5, ola: 99, comun: 0, jefe: true },
+	noche: { nombre: 'La Noche', vida: 120, dano: 2.1, velocidad: 40, radio: 30, peso: 60, aviso: 0.5, ola: 99, comun: 0, jefe: true }
 };
 export const ESPECIES = Object.keys(RASGOS) as Especie[];
 
 // ── Zonas ──────────────────────────────────────────────────────────────────────
 export const OLAS_POR_ZONA = 5;
-export const ZONAS: { nombre: string; arcano: string; jefe: Especie }[] = [
-	{ nombre: 'Prado de la noche', arcano: 'arun', jefe: 'rey' },
-	{ nombre: 'Bosque de ceniza', arcano: 'faiven tulen', jefe: 'madre' },
-	{ nombre: 'Orilla del faro', arcano: 'orelan koveli', jefe: 'farero' }
+export const ZONAS: { nombre: string; arcano: string; jefe: Especie; aviso: string }[] = [
+	{ nombre: 'Prado de la noche', arcano: 'arun', jefe: 'rey', aviso: '' },
+	{ nombre: 'Bosque de ceniza', arcano: 'faiven tulen', jefe: 'madre', aviso: 'Caen brasas, y no distinguen bandos.' },
+	{ nombre: 'Orilla del faro', arcano: 'orelan koveli', jefe: 'farero', aviso: 'La marea entra y arrastra a todos.' },
+	{ nombre: 'Cueva sin luz', arcano: 'domen', jefe: 'reina', aviso: 'No se ve lejos, y el techo se cae.' },
+	{ nombre: 'Pantano de niebla', arcano: 'vash', jefe: 'sapo', aviso: 'La bruma tapa, y el lodo agarra.' },
+	{ nombre: 'Cumbre del viento', arcano: 'shorun', jefe: 'abuela', aviso: 'El viento empuja a todos.' }
 ];
-export const zonaDe = (ola: number) => Math.floor((Math.max(1, ola) - 1) / OLAS_POR_ZONA) % ZONAS.length;
+/** Orden de las zonas de una vida. Cada quien empieza en el prado; lo demás se baraja. */
+export type Ruta = readonly number[];
+const RUTA_FIJA: Ruta = [0, 1, 2, 3, 4, 5];
+export const zonaDe = (ola: number, ruta: Ruta = RUTA_FIJA) => ruta[Math.floor((Math.max(1, ola) - 1) / OLAS_POR_ZONA) % ruta.length];
+/** En la ola 35 espera el Relojero, y en la 50, La Noche. */
+export const OLA_FINAL = 50;
+export const jefeDe = (ola: number, ruta: Ruta = RUTA_FIJA): Especie => (ola % OLA_FINAL === 0 ? 'noche' : ola % 35 === 0 ? 'relojero' : ZONAS[zonaDe(ola, ruta)].jefe);
 export const esOlaDeJefe = (ola: number) => ola % OLAS_POR_ZONA === 0;
 
 // ── Materiales, prendas y pueblo ───────────────────────────────────────────────
@@ -293,14 +329,16 @@ export const MATERIALES: Record<Material, { nombre: string; color: string; de: s
 	cuerno: { nombre: 'Cuerno rizado', color: '#7cc0bd', de: 'De los murmullos.', valor: 2 },
 	colmillo: { nombre: 'Colmillo', color: '#f7e2b4', de: 'De las zarpas y los saltarines.', valor: 3 },
 	esencia: { nombre: 'Esencia', color: '#d9a8f0', de: 'De polillas, llamadores y sombras.', valor: 4 },
-	corona: { nombre: 'Corona del Rey', color: '#ffd34d', de: 'Del Rey Murmullo.', valor: 60 },
-	melena: { nombre: 'Melena de la Madre', color: '#ff7a5a', de: 'De la Madre Zarpa.', valor: 90 },
-	farol: { nombre: 'Farol apagado', color: '#ffc870', de: 'Del Farero.', valor: 120 }
+	corona: { nombre: 'Corona del Rey', color: '#ffd34d', de: 'Del Rey Murmullo, la Reina Topo y La Noche.', valor: 60 },
+	melena: { nombre: 'Melena de la Madre', color: '#ff7a5a', de: 'De la Madre Zarpa y la Abuela Viento.', valor: 90 },
+	farol: { nombre: 'Farol apagado', color: '#ffc870', de: 'Del Farero, el Sapo y el Relojero.', valor: 120 }
 };
 export const TROFEOS: Material[] = ['corona', 'melena', 'farol'];
 export const SUELTA: Record<Especie, Material> = {
 	murmullo: 'cuerno', zarpa: 'colmillo', escupidor: 'hierba', saltarin: 'colmillo', mole: 'piedra', hinchado: 'hierba', escudero: 'madera',
-	polilla: 'esencia', llamador: 'esencia', sombra: 'esencia', rey: 'corona', madre: 'melena', farero: 'farol'
+	polilla: 'esencia', llamador: 'esencia', sombra: 'esencia', rey: 'corona', madre: 'melena', farero: 'farol',
+	topo: 'piedra', bostezo: 'cuerno', tejedor: 'hierba', copion: 'esencia', racimo: 'hierba', campanero: 'esencia', ladron: 'colmillo', cangrejo: 'piedra', medusa: 'esencia',
+	curandero: 'hierba', erizo: 'colmillo', vela: 'esencia', cometa: 'cuerno', cascara: 'piedra', reina: 'corona', abuela: 'melena', sapo: 'farol', relojero: 'farol', noche: 'corona'
 };
 export type ClasePrenda = 'armadura' | 'anillo' | 'collar';
 export const PRENDAS: Record<ClasePrenda, { nombre: string; femenino: boolean; hace: string }> = {
@@ -370,5 +408,9 @@ export const ESQUIVES: Record<Personaje, string> = {
 	humano: 'Rueda. Tras 150 puntos en algo, lo aprende el doble de rápido.',
 	elfo: 'No rueda: desaparece y sale más allá, atravesando todo.',
 	brotal: 'No se aparta: se planta, aguanta todo y empuja a quien lo rodea.',
-	nacaro: 'Se desliza más lejos y deja agua que empapa.'
+	nacaro: 'Se desliza más lejos y deja agua que empapa.',
+	rata: 'Se hace la muerta: nada la toca y la horda se queda confundida.',
+	petreo: 'Embiste de frente y se lleva por delante a quien encuentre.',
+	ave: 'Planea por encima de todos, bien lejos.',
+	humo: 'Se deshace un momento y deja niebla donde estaba.'
 };

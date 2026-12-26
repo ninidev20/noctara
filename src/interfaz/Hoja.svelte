@@ -3,6 +3,7 @@
 	import { corto } from '../nucleo/numeros';
 	import { ayudaDe, nombreOficio, numeroDon, OFICIOS } from '../nucleo/simulacion';
 	import Bolsa from './Bolsa.svelte';
+	import Pieza from './Pieza.svelte';
 	import Cosa from './Cosa.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
@@ -15,9 +16,7 @@
 		<h2 id="h-titulo">Tus cosas</h2>
 		<div class="equipo">
 			<Cosa cosa={v.heroe.arma} />
-			<Cosa cosa={v.heroe.equipo.armadura} vacio="Sin armadura" />
-			<Cosa cosa={v.heroe.equipo.anillo} vacio="Sin anillo" />
-			<Cosa cosa={v.heroe.equipo.collar} vacio="Sin collar" />
+			{#each ['armadura', 'anillo', 'collar'] as const as k (k)}<div class="prenda"><Pieza nombre={k} alto={44} /><Cosa cosa={v.heroe.equipo[k]} vacio="Sin {k}" /></div>{/each}
 		</div>
 		<Bolsa oro={v.heroe.oro} materiales={v.heroe.materiales} />
 		<dl>
@@ -34,6 +33,8 @@
 	.hoja { width: min(680px, 100%); }
 	.equipo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.equipo > :global(*) { padding: 10px 12px; background: #12262b; align-content: start; }
+	.prenda { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; justify-items: center; }
+	.prenda > :global(.cosa) { justify-self: stretch; }
 	dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 28px; }
 	dl div { display: flex; justify-content: space-between; border-bottom: 2px solid #12262b; }
 	dt { font-family: var(--pixel); font-size: 18px; }

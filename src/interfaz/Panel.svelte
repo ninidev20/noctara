@@ -20,6 +20,12 @@
 				<button onclick={() => juego.abrirAjustes()}>Ajustes</button>
 				<button onclick={() => juego.volver()}>Salir</button>
 			</div>
+		{:else if juego.modo === 'amanece'}
+			<h2 id="p-titulo">Amanece</h2>
+			<p>La Noche se deshace en hilos: una corona, un reloj, una melena, un farol. Todo lo que se había llevado vuelve a ser de alguien.</p>
+			<p>Por primera vez en mucho tiempo se ve el camino al pueblo. Alguien dejó pan en la puerta.</p>
+			<p class="oro">Mañana habrá otra noche. Pero ya sabe quién eres.</p>
+			<div class="fila"><button class="principal" onclick={() => juego.seguir()}>Seguir en la noche</button></div>
 		{:else if r}
 			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Hasta aquí llega la demo' : r.titulo}</h2>
 			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo, con todas las razas y sin final.' : r.texto}</p>

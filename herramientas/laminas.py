@@ -5,6 +5,8 @@ contorno, que es lo que da la silueta) y escribe src/juego/laminas.ts.
 
     python3 herramientas/laminas.py CARPETA_DE_LAMINAS
 """
+import json
+import os
 import sys
 import numpy as np
 from PIL import Image
@@ -127,8 +129,56 @@ ADORNOS = {
     'arbol': ((536, 0, 722, 234), [(2, 20), (6, 13), (12, 11), (15, 5), (22, 3), (30, 1), (44, 1), (53, 5), (60, 10), (61, 18), (58, 26), (50, 30), (44, 34), (44, 50), (47, 62), (54, 67), (52, 70), (40, 70), (28, 73), (31, 64), (32, 50), (25, 38), (14, 36), (4, 30)])
 }
 
+# ── Segunda entrega: fondo liso y recortes medidos por Arais en recortes.json ──
+# lámina: (colores, [(nombre, alto final) en el orden de la lámina])
+SEGUNDA = {
+    '01-Pueblo.png': (16, [('forja', 104), ('telar', 99), ('joyas', 104), ('mercado', 92), ('fogata', 60), ('casaLila', 122), ('casaCupula', 122), ('farola', 72), ('pozo', 62), ('barril', 46), ('cajas', 48), ('letrero', 54), ('cerca', 44)]),
+    '02-Portales.png': (16, [('pPueblo', 82), ('pFuria', 82), ('pEnjambre', 82), ('pNobleza', 86), ('pCristal', 84), ('pAcero', 86), ('pCosecha', 86)]),
+    '03-Encuentros.png': (12, [('cofre', 38), ('cofreAbierto', 44), ('altar', 50), ('mercader', 46), ('madera', 20), ('piedra', 20), ('hierba', 22), ('cuerno', 21), ('colmillo', 20), ('esencia', 22), ('corona', 18), ('melena', 21), ('farol', 24), ('armadura', 24), ('anillo', 22), ('collar', 24)]),
+    '04-Topo.png': (9, [('topo', 38), ('bostezo', 42), ('tejedor', 37), ('copion', 41), ('racimo', 42)]),
+    '05-Campanero.png': (9, [('campanero', 42), ('ladron', 38), ('cangrejo', 40), ('medusa', 43), ('curandero', 45)]),
+    '06-Erizo.png': (8, [('erizo', 31), ('vela', 40), ('cometa', 38), ('cascara', 42)]),
+    '07-Jefes-I.png': (20, [('reina', 94), ('sapo', 98), ('abuela', 104)]),
+    '08-Jefes-II.png': (22, [('relojero', 104), ('noche', 136)]),
+    '10-Adornos.png': (10, [('cristales', 50), ('setas', 52), ('estalagmitas', 52), ('cristal', 24), ('seta', 20), ('guijarro', 11), ('sauce', 72), ('arcoRaices', 62), ('juncos', 54), ('farolito', 32), ('nenufar', 14), ('junquitos', 24), ('pino', 74), ('banderin', 68), ('apiladas', 46), ('pasto', 32), ('piedrita', 19), ('pluma', 24)]),
+    '11-Razas.png': (10, [('rata', 41), ('roca2', 52), ('ave', 42), ('humo', 46)]),
+    '12-Formas.png': (13, [('humano2', 47), ('elfo2', 42), ('brotal2', 45), ('nacaro2', 43), ('humano3', 48), ('elfo3', 43), ('brotal3', 46), ('nacaro3', 44)]),
+}
+RENOMBRA = {'roca2': 'petreo'}
+
+def pelar(s, p):
+    """Todo lleva contorno oscuro: un píxel claro que da al vacío es resto del fondo."""
+    luz = p @ [0.3, 0.59, 0.11]
+    q = np.pad(s, 1, constant_values=-1)
+    vacio, oscuro = np.zeros_like(q, bool), np.zeros_like(q, bool)
+    for a, e in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        v = np.roll(q, e, a)
+        vacio |= v < 0
+        oscuro |= (v >= 0) & (luz[np.maximum(v, 0)] < 60)
+    q[(q >= 0) & (luz[np.maximum(q, 0)] > 105) & vacio & oscuro] = -1
+    return q[1:-1, 1:-1]
+
+def segunda(D):
+    recortes = json.load(open(D + 'recortes.json'))['laminas']
+    sale = []
+    for lam, (k, figs) in SEGUNDA.items():
+        for (n, alto), c in zip(figs, recortes[lam], strict=True):
+            m = 6
+            s, p = figura(D + lam, (c['x'] - m, c['y'] - m, c['x'] + c['w'] + m, c['y'] + c['h'] + m), alto, k, fondo=16, por_tinta=True, oscuro=0.42, huecos=0 if n == 'abuela' else 60)
+            if lam == '02-Portales.png':
+                # El morado liso del centro es el hueco: la luz la pone el juego.
+                for i, v in enumerate(p):
+                    if abs(v[0] - 0x94) < 26 and abs(v[1] - 0x50) < 26 and abs(v[2] - 0xad) < 30: s[s == i] = -1
+            sale.append(escribir(RENOMBRA.get(n, n), pelar(s, p), p))
+    return sale
+
 if __name__ == '__main__':
     D = sys.argv[1].rstrip('/') + '/'
+    if os.path.exists(D + 'recortes.json'):
+        sale = segunda(D)
+        open('src/juego/laminas2.ts', 'w').write('// Generado por herramientas/laminas.py a partir de la segunda entrega de Arais. No se edita a mano.\n// Va en un archivo aparte porque se descarga después de que el juego ya se puede usar.\nexport const LAMINAS2 = {\n' + ',\n'.join(sale) + '\n} as const;\n')
+        print(len(sale), 'láminas')
+        sys.exit()
     sale = []
     for n, (f, caja, alto, k, quita) in FIGURAS.items():
         s, p = figura(D + f, caja, alto, k)

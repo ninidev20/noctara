@@ -122,7 +122,7 @@ export function empacar(p: Partida, eventos: Evento[]) {
 		bichos: p.bichos.map((b) => [
 			b.id, ESPECIES.indexOf(b.especie), r1(b.x), r1(b.y), r2(b.vida / b.vidaMax), FASES.indexOf(b.fase), r2(b.reloj), r2(b.dir),
 			(b.destello > 0 ? 1 : 0) | (b.lento > 0 ? 2 : 0) | (b.aturdido > 0 ? 4 : 0) | (b.ardor > 0 ? 8 : 0) | (b.auraReloj > 0 && b.aura ? (AURAS.indexOf(b.aura) + 1) << 4 : 0),
-			b.elite.map((e) => RASGOS_ELITE.indexOf(e)).reduce((n, k) => n | (1 << k), 0)
+			b.elite.map((e) => RASGOS_ELITE.indexOf(e)).reduce((n, k) => n | (1 << k), 0), r1(b.aspira)
 		]),
 		balas: p.balas.map((b) => ({ ...b, x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), tocados: [] })),
 		marcas: p.marcas.map((m) => ({ ...m, x: r1(m.x), y: r1(m.y), reloj: r2(m.reloj) }))
@@ -131,9 +131,9 @@ export function empacar(p: Partida, eventos: Evento[]) {
 export function desempacar(q: ReturnType<typeof empacar>): Partida {
 	return {
 		...q,
-		bichos: q.bichos.map(([id, e, x, y, vida, f, reloj, dir, x4, el]): Bicho => ({
+		bichos: q.bichos.map(([id, e, x, y, vida, f, reloj, dir, x4, el, asp]): Bicho => ({
 			id, especie: ESPECIES[e], x, y, ex: 0, ey: 0, vida, vidaMax: 1, fase: FASES[f], reloj, dir,
-			destello: x4 & 1, lento: x4 & 2, aturdido: x4 & 4, ardor: x4 & 8, aura: AURAS[(x4 >> 4) - 1] ?? null, auraReloj: x4 >> 4, elite: RASGOS_ELITE.filter((_, k) => el & (1 << k)), ardorDano: 0, yaPego: false, espera: 0, turno: 0, lanzado: 0, lanzadoPor: -1, postura: 0
+			destello: x4 & 1, lento: x4 & 2, aturdido: x4 & 4, ardor: x4 & 8, aura: AURAS[(x4 >> 4) - 1] ?? null, auraReloj: x4 >> 4, aspira: asp, prisa: 0, elite: RASGOS_ELITE.filter((_, k) => el & (1 << k)), ardorDano: 0, yaPego: false, espera: 0, turno: 0, lanzado: 0, lanzadoPor: -1, postura: 0
 		}))
 	};
 }

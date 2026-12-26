@@ -5,11 +5,11 @@ ARPG de hordas sin fin en el universo de Aevora, hecho en abierto por [NiniDev20
 ## Qué hay
 
 - **Landing jugable**: el fondo es una partida de verdad que crece mientras bajas.
-- **Diez clases de bichos y tres jefes**, cada uno con su manera de atacar, en tres zonas.
+- **Veinticuatro bichos y ocho jefes**, cada uno con su maña, en seis zonas que cambian de orden en cada vida. En la ola 50 espera un final.
 - **Golpes con peso**: cadena de tres, golpe cargado, esquive perfecto con cámara lenta y remate, distintos en cada arma.
 - **Nueve tipos de arma y seis únicas** que caen de los bichos, con rarezas y números absurdos. Se empieza con una espadita regalada.
 - **Más de dos mil hechizos** que arma cada quien: 9 elementos × 8 formas × 8 efectos × 3 modificadores, con nombres del diccionario arcano de Aevora. **Quince reacciones** entre elementos, por descubrir.
-- **Cuatro razas** en las que renacer (Humano, Elfo, Brotal y Nácaro), sin clases cerradas: el arma y la magia que usas son las que mejoran.
+- **Ocho razas** en las que renacer, cada una esquiva a su manera, sin clases cerradas: el arma y la magia que usas son las que mejoran.
 - **Sin niveles**: cada cosa que haces suma un punto a su estadística. Al morir pierdes todo menos la **«???»**, que multiplica lo que ya habías hecho.
 - **Un pueblo** al que volver por el portal: recolectas peleando y fabricas y mejoras armas, armaduras, anillos y collares.
 - **Élites, puertas que dan y cobran, encuentros, un mundo adentro de cada arma y un reto diario igual para todos.**
@@ -22,7 +22,7 @@ El plan está en [docs/ROADMAP.md](docs/ROADMAP.md) y los pasos para desplegar e
 
 - `src/nucleo/`: las reglas, sin pantalla y con azar repetible. **Para agregar un arma, una pieza de hechizo o un bicho se empieza por `datos.ts`.**
 - `src/juego/`: motor en canvas 2D, controles, sonido, red y guardado.
-- **El arte viaja dentro del código.** `herramientas/laminas.py` convierte las láminas de Arais en `laminas.ts`, a su tamaño real; `figuras.ts` las anima como títeres y `objetos.ts` arma el suelo, las armas y el botín. No se descarga ninguna imagen.
+- **El arte viaja dentro del código.** `herramientas/laminas.py` convierte las láminas de Arais en `laminas.ts` y `laminas2.ts`, a su tamaño real; la segunda se descarga cuando el juego ya se puede usar; `figuras.ts` las anima como títeres y `objetos.ts` arma el suelo, las armas y el botín. No se descarga ninguna imagen.
 - `src/interfaz/`: todo lo demás que se ve, en Svelte 5.
 - `servidor/`: un Worker que presenta a los dos amigos y revisa claves de compra. La partida nunca pasa por él.
 

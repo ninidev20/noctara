@@ -3,6 +3,7 @@
 	import { alcanza, costoHacer, costoMejorar, nombreOficio, precioEntrar, oficioDe, rarezaSegura, salidas } from '../nucleo/simulacion';
 	import Bolsa from './Bolsa.svelte';
 	import Cosa from './Cosa.svelte';
+	import Pieza from './Pieza.svelte';
 	import Costo from './Costo.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v, sitio }: { juego: Juego; v: Vista; sitio: Sitio } = $props();
@@ -48,7 +49,7 @@
 			{#if tengo.length}
 				<fieldset>
 					<legend>Usar un trofeo: sale Épica o Absurda</legend>
-					{#each tengo as t (t)}<button aria-pressed={trofeo === t} onclick={() => (elegido = trofeo === t ? null : t)}>{MATERIALES[t].nombre}</button>{/each}
+					{#each tengo as t (t)}<button aria-pressed={trofeo === t} onclick={() => (elegido = trofeo === t ? null : t)}><Pieza nombre={t} alto={24} /> {MATERIALES[t].nombre}</button>{/each}
 				</fieldset>
 			{/if}
 			<ul>
@@ -68,7 +69,7 @@
 					<legend>Vender</legend>
 					{#each vendibles as m (m)}
 						{const n = $derived(TROFEOS.includes(m) ? 1 : Math.min(5, v.heroe.materiales[m]))}
-						<button onclick={() => juego.pedir({ vender: m })}>{n} {MATERIALES[m].nombre}<small>+{n * MATERIALES[m].valor} de oro</small></button>
+						<button onclick={() => juego.pedir({ vender: m })}><Pieza nombre={m} alto={22} /> {n} {MATERIALES[m].nombre}<small>+{n * MATERIALES[m].valor} de oro</small></button>
 					{/each}
 				</fieldset>
 			{/if}
@@ -76,7 +77,7 @@
 			<p>¿Hasta dónde sales esta noche? Los sitios de antes son más fáciles y sirven para juntar materiales.</p>
 			<ul>
 				{#each salidas(v) as ola, i (ola)}
-					{const z = $derived(ZONAS[zonaDe(ola)])}
+					{const z = $derived(ZONAS[zonaDe(ola, v.ruta)])}
 					<li><button class={{ principal: !i }} onclick={() => { juego.pedir({ salir: ola }); juego.seguir(); }}><b>{i ? z.nombre : 'Seguir donde ibas'}</b><small>{i ? '' : `${z.nombre} · `}Ola <span class="num">{ola}</span>{i ? ` a la ${ola + OLAS_POR_ZONA - 1}` : ''}</small></button></li>
 				{/each}
 			</ul>

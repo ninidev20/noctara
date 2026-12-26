@@ -17,7 +17,7 @@
 		<div class="fichas" role="radiogroup" aria-label="Raza">
 			{#each NOMBRES_PERSONAJE as p (p)}
 				<button role="radio" aria-checked={quien === p} class={{ elegido: quien === p }} disabled={cerrado(p)} onclick={() => (quien = p)}>
-					<Figura personaje={p} oculto={cerrado(p)} />
+					<Figura personaje={p} oculto={cerrado(p)} forma={formaDe(numeroDon(juego.guardado.marcas[p] ?? {}))} />
 					<b>{PERSONAJES[p].nombre}</b>
 					{#if !juego.guardado.abiertos.includes(p)}<span>{PERSONAJES[p].comoSeAbre}</span>
 					{:else if cerrado(p)}<span>En el juego completo.</span>
