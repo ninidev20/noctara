@@ -4,8 +4,9 @@ import { ARMAS, ELEMENTOS, ELITES, GOLPES, PACTOS, MATERIALES, REACCIONES, SITIO
 import { corto } from '../nucleo/numeros';
 import { armado, CARGA, DURA_TAJO, formaHeroe, largoDe, LARGO_HAZ, nombreOficio, type Bicho, type Campo, type Heroe, type Partida } from '../nucleo/simulacion';
 import { type Lamina, figuraDe, avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
-import { adorno, alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, pieza, prenda, PUEBLO, ADENTRO, ruido, veta } from './objetos';
-import { lienzo, numero } from './sprites';
+import { alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, pieza, prenda, PUEBLO, ADENTRO, ruido, veta } from './objetos';
+import { almacen, apartar, lienzo, numero, pegar, type Recorte } from './sprites';
+import { Suelo } from './suelo';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Vuela hacia el héroe. */ iman?: boolean }
 interface Cifra { x: number; y: number; texto: string; vida: number; color: string; tam: number }
@@ -22,21 +23,19 @@ const PLAZA: [Lamina, number, number][] = [['casaLila', -168, -92], ['casaCupula
 /** Redondea a medio punto del mundo: un píxel fino. */
 const px = (v: number) => Math.round(v * FINO) / FINO;
 
-const discos = new Map<string, HTMLCanvasElement>();
+const discos = almacen<Recorte>();
 /** Los discos se repiten muchísimo: se pintan una vez y luego se estampan. */
-function discoHecho(r: number, color: string, chato: number): HTMLCanvasElement {
-	const ry = Math.max(0.5, px(r * chato)), k = `${r}|${ry}|${color}`;
+function discoHecho(r: number, color: string, chato: number): Recorte {
+	const w = Math.max(1, Math.round(r * FINO)), h = Math.max(1, Math.round(r * chato * FINO)), k = `${w}|${h}|${color}`;
 	let c = discos.get(k);
 	if (c) return c;
-	if (discos.size > 900) discos.clear();
-	const w = Math.max(1, Math.round(r * FINO)), h = Math.max(1, Math.round(ry * FINO));
-	const [cv, x] = lienzo(w * 2, h * 2);
+	const [q, x] = apartar(w * 2, h * 2);
 	x.fillStyle = color;
 	for (let j = 0; j < h * 2; j++) {
 		const m = Math.round(w * Math.sqrt(1 - ((j + 0.5 - h) / h) ** 2));
-		x.fillRect(w - m, j, m * 2, 1);
+		x.fillRect(q.sx + w - m, q.sy + j, m * 2, 1);
 	}
-	discos.set(k, (c = cv));
+	discos.set(k, (c = q));
 	return c;
 }
 
@@ -68,6 +67,10 @@ export class Escena {
 	yo = 0;
 	private sombra: HTMLCanvasElement | null = null;
 	private zonaSombra = -1;
+	private piso = new Suelo();
+	/** Qué hay en cada celda de árboles, para no volver a sortearlo. */
+	private arboles = new Map<number, { x: number; y: number; n: number } | null>();
+	private zonaArboles = -1;
 	private temblor = 0;
 	private pasos = [0, 0];
 	/** Último golpe de cada héroe: decide cómo se mueve el arma. */
@@ -306,7 +309,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		for (const v of p.vetas) cosas.push({ y: v.y, pinta: () => {
 			const img = veta(v.clase), w = img.width / FINO, h = img.height / FINO, x = v.x - cx, y = v.y - cy;
 			this.pie(x, y, w * 0.42, 2.6);
-			ctx.drawImage(img, px(x - w / 2 + (v.golpe > 0 ? Math.sin(p.tiempo * 90) * 1.5 : 0)), px(y - h + 2), w, h);
+			pegar(ctx, img, px(x - w / 2 + (v.golpe > 0 ? Math.sin(p.tiempo * 90) * 1.5 : 0)), px(y - h + 2), w, h);
 			// Un brillo que lo separa de los adornos.
 			const t = (p.tiempo * 0.7 + v.id * 0.37) % 1;
 			if (t < 0.3) { const n = t < 0.15 ? 3 : 2; ctx.fillStyle = '#fffbe8'; ctx.fillRect(px(x + 4 - n), px(y - h * 0.7), n * 2, 1); ctx.fillRect(px(x + 3.5), px(y - h * 0.7 - n + 0.5), 1, n * 2); }
@@ -315,14 +318,14 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		if (p.encuentro) { const q = p.encuentro; cosas.push({ y: q.y, pinta: () => {
 			const img = pieza(q.clase), w = img.width / FINO, h = img.height / FINO, x = q.x - cx, y = q.y - cy;
 			this.pie(x, y, w * 0.42, 3);
-			ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
+			pegar(ctx, img, px(x - w / 2), px(y - h + 2), w, h);
 			this.ctx.fillStyle = '#ffd34d';
 			ctx.fillRect(px(x - 1), px(y - h - 9 + Math.sin(p.tiempo * 5) * 1.5), 2, 5);
 			ctx.fillRect(px(x - 1), px(y - h - 2.5 + Math.sin(p.tiempo * 5) * 1.5), 2, 2);
 		} }); }
 		if ((this.abierto.vida -= dt) > 0) {
 			const q = this.abierto, img = pieza('cofreAbierto'), w = img.width / FINO, h = img.height / FINO, salta = Math.max(0, Math.sin((1.6 - q.vida) * 9)) * 5 * Math.max(0, q.vida - 0.8);
-			cosas.push({ y: q.y, pinta: () => { ctx.globalAlpha = Math.min(1, q.vida * 2.5); ctx.drawImage(img, px(q.x - cx - w / 2), px(q.y - cy - h + 2 - salta), w, h); ctx.globalAlpha = 1; } });
+			cosas.push({ y: q.y, pinta: () => { ctx.globalAlpha = Math.min(1, q.vida * 2.5); pegar(ctx, img, px(q.x - cx - w / 2), px(q.y - cy - h + 2 - salta), w, h); ctx.globalAlpha = 1; } });
 		}
 		if (p.portal) cosas.push({ y: p.portal.y, pinta: () => this.portal(p.portal!.x - cx, p.portal!.y - cy, p.tiempo) });
 		if (p.lugar === 'pueblo') this.pueblo(p, cosas, cx, cy);
@@ -427,7 +430,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		if (b.fase === 'nace') {
 			// Brota: solo se ve la parte que ya salió del suelo.
 			const ver = Math.max(1, Math.min(img.height - 4, Math.round((img.height - 4) * (1 - b.reloj / (jefe ? 1.4 : 0.7)))));
-			ctx.drawImage(img, 0, 0, img.width, ver, px(x - ancho / 2), px(y - ver / FINO), ancho, ver / FINO);
+			ctx.drawImage(img.cv, img.sx, img.sy, img.width, ver, px(x - ancho / 2), px(y - ver / FINO), ancho, ver / FINO);
 			this.disco(x, y + 0.5, r + 2, TIERRA[this.zona], 1, 0.3);
 			for (let k = 0; k < 5; k++) this.disco(x + Math.cos(k * 1.3 + b.id) * (r + 1), y + Math.sin(k * 2.1) * 1.5 - Math.abs(Math.sin(p.tiempo * 20 + k)) * 3, 1.5, TIERRA[this.zona], 1);
 			return;
@@ -468,7 +471,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			ctx.save();
 			ctx.translate(px(x), px(y - 8));
 			ctx.rotate(Math.round(p.tiempo * 16) * (Math.PI / 4) * (Math.cos(b.dir) < 0 ? -1 : 1));
-			ctx.drawImage(img, -ancho / 2, -altura / 2 - 1, ancho, altura);
+			pegar(ctx, img, -ancho / 2, -altura / 2 - 1, ancho, altura);
 			ctx.restore();
 		} else this.poner(img, b.x + tirita, b.y - brinco - salto - vuelo, ((hincha || 2 - aplasta) + vuela * 0.25 - respira) * talla, (aplasta - vuela * 0.18 + respira) * talla, cx, cy);
 		ctx.globalAlpha = 1;
@@ -525,7 +528,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const img = pieza(marco), w = img.width / FINO, h = img.height / FINO;
 		this.pie(x, y, 19, 4);
 		for (let k = 0; k < 5; k++) this.disco(x + Math.cos(t * 2 + k) * k * 0.5, y - 17 + Math.sin(t * 2.4 + k) * k * 0.5, 12 - k * 2, color ? [mezclar(color, '#1b1030', 0.7), mezclar(color, '#1b1030', 0.4), color, mezclar(color, '#ffffff', 0.4), '#ffffff'][k] : ['#4b2a78', '#6f42ab', '#9a68d6', '#c79af0', '#f0dcff'][k], 1, 1.35);
-		this.ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
+		pegar(this.ctx, img, px(x - w / 2), px(y - h + 2), w, h);
 		this.ctx.fillStyle = color ?? '#e8c9ff';
 		for (let k = 0; k < 8; k++) { const q = (t * 0.5 + k / 8) % 1, a = k * 2.4; this.ctx.fillRect(px(x + Math.cos(a) * 20 * (1 - q)), px(y - 17 + Math.sin(a) * 24 * (1 - q)), 1.5, 1.5); }
 	}
@@ -539,7 +542,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 				this.pie(x, y, w * 0.42, 4);
 				// Se transparenta cuando tapa al que juega.
 				ctx.globalAlpha = yo.y < wy && yo.y > wy - h + 4 && Math.abs(yo.x - wx) < w / 2 ? 0.55 : 1;
-				ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
+				pegar(ctx, img, px(x - w / 2), px(y - h + 2), w, h);
 				ctx.globalAlpha = 1;
 				mas?.(x, y);
 			} });
@@ -571,7 +574,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		const x = px(b.x - cx), y = px(b.y - cy - 4 - Math.abs(Math.sin(t * 3 + b.id)) * 3);
 		ctx.fillStyle = 'rgba(8,14,20,.45)';
 		ctx.fillRect(x - 4, px(b.y - cy), 8, 2);
-		const suelta = (img: HTMLCanvasElement) => ctx.drawImage(img, px(x - img.width / FINO / 2), px(y - img.height / FINO / 2 - 2), img.width / FINO, img.height / FINO);
+		const suelta = (img: Recorte) => pegar(ctx, img, px(x - img.width / FINO / 2), px(y - img.height / FINO / 2 - 2), img.width / FINO, img.height / FINO);
 		if (b.cura) suelta(corazon());
 		else if (b.pieza) {
 			this.disco(x, y - 2, 9 + Math.sin(t * 4) * 1.5, b.pieza in ELEMENTOS ? ELEMENTOS[b.pieza as Elemento].color : '#e08bff', 0.25);
@@ -623,7 +626,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		if (r < 0.5 || alfa <= 0) return;
 		const img = discoHecho(px(r), color, chato), w = img.width / FINO, h = img.height / FINO;
 		this.ctx.globalAlpha = Math.min(1, alfa);
-		this.ctx.drawImage(img, px(x) - w / 2, px(y) - h / 2, w, h);
+		pegar(this.ctx, img, px(x) - w / 2, px(y) - h / 2, w, h);
 		this.ctx.globalAlpha = 1;
 	}
 	private pie(x: number, y: number, rx: number, ry: number) {
@@ -642,13 +645,13 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 
 	private arma(tipo: TipoArma, x: number, y: number, ang: number, rareza: number) {
 		const img = armaGirada(tipo, rareza, ang);
-		this.ctx.drawImage(img, px(x - CENTRO_ARMA), px(y - CENTRO_ARMA), img.width / FINO, img.height / FINO);
+		pegar(this.ctx, img, px(x - CENTRO_ARMA), px(y - CENTRO_ARMA), img.width / FINO, img.height / FINO);
 	}
 
 	/** Pone una figura con los pies en (x, y). El lienzo deja 4 píxeles finos bajo los pies. */
-	private poner(img: HTMLCanvasElement, x: number, y: number, ex: number, ey: number, cx: number, cy: number) {
+	private poner(img: Recorte, x: number, y: number, ex: number, ey: number, cx: number, cy: number) {
 		const w = px((img.width / FINO) * ex), h = px((img.height / FINO) * ey);
-		this.ctx.drawImage(img, px(x - w / 2 - cx), px(y - h + 4 / FINO - cy), w, h);
+		pegar(this.ctx, img, px(x - w / 2 - cx), px(y - h + 4 / FINO - cy), w, h);
 	}
 
 	private heroe(p: Partida, i: number, dt: number, cx: number, cy: number) {
@@ -664,7 +667,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			ctx.translate(x, y);
 			ctx.rotate(Math.PI / 2);
 			const img = cuadro(quien, { t: 0, anda: false, a: 0, ojos: false }).normal[0];
-			ctx.drawImage(img, -img.width / FINO / 2, -img.height / FINO / 2, img.width / FINO, img.height / FINO);
+			pegar(ctx, img, -img.width / FINO / 2, -img.height / FINO / 2, img.width / FINO, img.height / FINO);
 			ctx.restore();
 			if (p.heroes.length > 1) {
 				this.anillo(x, y, 24, '#8fd68a', 0.5);
@@ -722,7 +725,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			ctx.save();
 			ctx.translate(x, y - 5);
 			ctx.rotate(Math.PI / 2);
-			ctx.drawImage(c.normal[0], -c.normal[0].width / FINO / 2, -c.normal[0].height / FINO / 2, c.normal[0].width / FINO, c.normal[0].height / FINO);
+			pegar(ctx, c.normal[0], -c.normal[0].width / FINO / 2, -c.normal[0].height / FINO / 2, c.normal[0].width / FINO, c.normal[0].height / FINO);
 			ctx.restore();
 			return;
 		}
@@ -764,24 +767,25 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 	private suelo(cx: number, cy: number) {
 		const { ctx, zona } = this;
 		const altos: { y: number; pinta: () => void }[] = [];
+		if (this.zonaArboles !== zona || this.arboles.size > 3000) { this.zonaArboles = zona; this.arboles.clear(); }
 		const celdas = (n: number, f: (i: number, j: number) => void) => {
 			for (let j = Math.floor(cy / n) - 1; j <= Math.floor((cy + this.alto) / n) + 1; j++) for (let i = Math.floor(cx / n) - 1; i <= Math.floor((cx + this.ancho) / n) + 1; i++) f(i, j);
 		};
-		celdas(LOSA, (i, j) => ctx.drawImage(losa(zona, i, j), i * LOSA - cx, j * LOSA - cy, LOSA, LOSA));
-		celdas(22, (i, j) => {
-			const n = ruido(i + 999 + zona * 31, j - 77), x = i * 22 + ruido(i, j + 5) * 12, y = j * 22 + ruido(i + 5, j) * 12;
-			if (n > espesura(x, y, zona) * 0.5 + 0.012) return;
-			const img = adorno(zona, Math.floor(ruido(i + 7, j + 91) * 6));
-			ctx.drawImage(img, px(x - img.width / FINO / 2 - cx), px(y - img.height / FINO / 2 - cy), img.width / FINO, img.height / FINO);
-		});
+		this.piso.pintar(ctx, zona, cx, cy, this.ancho, this.alto);
 		const yo = this.heroeEn;
 		celdas(46, (i, j) => {
-			const x = i * 46 + ruido(i, j + 41) * 26, y = j * 46 + ruido(i + 41, j) * 26;
-			if (ruido(i - 311, j + 173 + zona * 17) > (espesura(x, y, zona) - 0.35) * 1.3) return;
-			const img = alto(zona, Math.floor(ruido(i + 57, j - 19) * 6)), w = img.width / FINO, h = img.height / FINO;
+			const k = (i + 4096) * 8192 + j + 4096;
+			let a = this.arboles.get(k);
+			if (a === undefined) {
+				const x = i * 46 + ruido(i, j + 41) * 26, y = j * 46 + ruido(i + 41, j) * 26;
+				a = ruido(i - 311, j + 173 + zona * 17) > (espesura(x, y, zona) - 0.35) * 1.3 ? null : { x, y, n: Math.floor(ruido(i + 57, j - 19) * 6) };
+				this.arboles.set(k, a);
+			}
+			if (!a) return;
+			const { x, y } = a, img = alto(zona, a.n), w = img.width / FINO, h = img.height / FINO;
 			// Se transparenta cuando tapa al que juega.
 			const tapa = yo.y < y && yo.y > y - h && Math.abs(yo.x - x) < w / 2 + 6;
-			altos.push({ y, pinta: () => { this.pie(x - cx, y - cy, w * 0.42, 3); ctx.globalAlpha = tapa ? 0.4 : 1; ctx.drawImage(img, px(x - cx - w / 2), px(y - cy - h + 2), w, h); ctx.globalAlpha = 1; } });
+			altos.push({ y, pinta: () => { this.pie(x - cx, y - cy, w * 0.42, 3); ctx.globalAlpha = tapa ? 0.4 : 1; pegar(ctx, img, px(x - cx - w / 2), px(y - cy - h + 2), w, h); ctx.globalAlpha = 1; } });
 		});
 		return altos;
 	}
