@@ -126,7 +126,7 @@ export interface Heroe {
 	invulnerable: number;
 	burlados: number[];
 	burlas: number;
-	/** Ventana de golpe doble de Vera. */
+	/** Ventana de golpe doble del Humano. */
 	impulso: number;
 	/** Golpe de la cadena que toca, y cuánto queda para no perderla. */
 	combo: number;
@@ -315,7 +315,7 @@ export function nuevoHeroe(personaje: Personaje, marcas: Heroe['marcas'] = {}): 
 	return h;
 }
 
-export function nuevaPartida(semilla = 1, heroes: Heroe[] = [nuevoHeroe('brasa')]): Partida {
+export function nuevaPartida(semilla = 1, heroes: Heroe[] = [nuevoHeroe('humano')]): Partida {
 	heroes.forEach((h, i) => (h.x = heroes.length > 1 ? (i ? 14 : -14) : 0));
 	return {
 		tiempo: 0, azar: semilla >>> 0 || 1, heroes,
@@ -445,7 +445,7 @@ function reventar(p: Partida, b: Bicho, en: number) {
 	p.marcas.push({ x: b.x, y: b.y, r: 40, reloj: en, total: en, dano: danoBicho(p.ola) * RASGOS.hinchado.dano, de: -1, hechizo: null, aTodos: true });
 }
 
-const criticoDe = (h: Heroe) => (0.1 + extra(h.arma, 'critico') / 100) * (h.personaje === 'zorro' ? 2 : 1);
+const criticoDe = (h: Heroe) => (0.1 + extra(h.arma, 'critico') / 100) * (h.personaje === 'nacaro' ? 2 : 1);
 
 /** Encadena uno, dos y tres. Tras un esquive perfecto, el siguiente golpe es el remate. */
 function atacar(p: Partida, i: number) {
@@ -520,7 +520,7 @@ function barrer(p: Partida, i: number, g: Golpe, dano: number, largo: number): n
 
 // ── Hechizos ───────────────────────────────────────────────────────────────────
 
-export const recargaHechizo = (h: Heroe, s: Hechizo) => FORMAS[s.f].recarga * (h.personaje === 'bruja' ? 0.65 : 1);
+export const recargaHechizo = (h: Heroe, s: Hechizo) => FORMAS[s.f].recarga * (h.personaje === 'elfo' ? 0.65 : 1);
 
 function tocarConHechizo(p: Partida, i: number, b: Bicho, s: Hechizo, dano: number, dir: number, salto = true) {
 	const h = p.heroes[i];
@@ -608,7 +608,7 @@ function alcanzar(p: Partida, i: number, dano: number, origen: number): boolean 
 	h.vida -= d;
 	h.invulnerable = 0.55;
 	p.eventos.push({ tipo: 'herida', h: i, x: h.x, y: h.y, dano: d });
-	if (h.personaje === 'mole') {
+	if (h.personaje === 'brotal') {
 		for (const b of p.bichos) {
 			const q = Math.hypot(b.x - h.x, b.y - h.y) || 1;
 			if (q < 60) { b.ex += ((b.x - h.x) / q) * 320 / RASGOS[b.especie].peso; b.ey += ((b.y - h.y) / q) * 320 / RASGOS[b.especie].peso; }
@@ -1005,7 +1005,7 @@ function actuar(p: Partida, i: number, e: Entrada) {
 		h.esquiveDir = largo > 0.2 ? Math.atan2(e.my, e.mx) : h.mira;
 		h.recargaEsquive = recargaEsquive(h.practica.esquive.nivel);
 		h.burlados = [];
-		if (h.personaje === 'brasa') h.impulso = 1.2;
+		if (h.personaje === 'humano') h.impulso = 1.2;
 		p.eventos.push({ tipo: 'esquive', x: h.x, y: h.y });
 	}
 	moverHeroe(h, e);

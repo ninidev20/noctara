@@ -10,7 +10,7 @@
 			const n = Math.floor(ms / 250);
 			if (n !== antes) {
 				antes = n;
-				const img = cuadro(`h-${personaje}`, { t: (n % 8) / 8, anda: false, a: 0, ojos: n % 13 !== 0 }).normal[0];
+				const img = cuadro(personaje, { t: (n % 8) / 8, anda: false, a: 0, ojos: n % 13 !== 0 }).normal[0];
 				c.width = img.width;
 				c.height = img.height;
 				x.drawImage(img, 0, 0);
@@ -25,6 +25,6 @@
 <canvas {@attach pintar} class={{ oculto }} aria-hidden="true"></canvas>
 
 <style>
-	canvas { image-rendering: pixelated; height: 104px; width: 96px; object-fit: contain; object-position: bottom; }
+	canvas { image-rendering: pixelated; height: 124px; width: 124px; margin-top: -14px; object-fit: contain; object-position: bottom; }
 	.oculto { filter: brightness(0) opacity(.6); }
 </style>

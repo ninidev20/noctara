@@ -3,7 +3,7 @@
 import type { Personaje } from '../nucleo/datos';
 
 export interface Tienda { pago: string; precio: string }
-export const DEMO = { ola: 10, personajes: ['brasa'] as Personaje[] };
+export const DEMO = { ola: 10, personajes: ['humano'] as Personaje[] };
 
 const ruta = (r: string) => new URL(r, new URL(import.meta.env.BASE_URL, location.href));
 

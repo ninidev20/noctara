@@ -4,15 +4,15 @@
 	import Figura from './Figura.svelte';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
-	let quien = $state<Personaje>('brasa');
+	let quien = $state<Personaje>('humano');
 	const invitado = $derived(!!juego.invitacion);
 	const cerrado = (p: Personaje) => !juego.disponible(p);
 </script>
 
 <div class="fondo">
 	<div class="hoja">
-		<h2>{invitado ? 'Te invitaron a jugar' : '¿Quién sale esta noche?'}</h2>
-		<div class="fichas" role="radiogroup" aria-label="Personaje">
+		<h2>{invitado ? 'Te invitaron a jugar' : '¿En qué renaces esta noche?'}</h2>
+		<div class="fichas" role="radiogroup" aria-label="Raza">
 			{#each NOMBRES_PERSONAJE as p (p)}
 				<button role="radio" aria-checked={quien === p} class={{ elegido: quien === p }} disabled={cerrado(p)} onclick={() => (quien = p)}>
 					<Figura personaje={p} oculto={cerrado(p)} />
@@ -39,7 +39,7 @@
 			<button class="simple" onclick={() => juego.volver()}>Volver</button>
 		</div>
 		{#if !juego.completa && !invitado}
-			<p class="nota">En la demo juegas a solas con Vera, hasta la ola 10.</p>
+			<p class="nota">En la demo juegas a solas y como Humano, hasta la ola 10.</p>
 			<Clave {juego} />
 		{/if}
 		{#if juego.guardado.mejorOla}<p class="nota">Tu mejor ola: {juego.guardado.mejorOla}</p>{/if}
@@ -60,7 +60,7 @@
 	@media (max-width: 720px) {
 		.fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 		.fichas button { padding: 8px 8px 10px; }
-		.fichas :global(canvas) { height: 57px; }
+		.fichas :global(canvas) { height: 76px; width: 100px; margin-top: -8px; }
 		span { font-size: 14px; }
 	}
 </style>

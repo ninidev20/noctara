@@ -136,8 +136,9 @@ export const nombrePieza = (p: Pieza) =>
 	p in ELEMENTOS ? ELEMENTOS[p as Elemento].nombre : p in FORMAS ? FORMAS[p as Forma].nombre : EFECTOS[p as Efecto].nombre;
 export const nombreArcano = (h: Hechizo) => `${ELEMENTOS[h.e].raiz} ${FORMAS[h.f].raiz} ${EFECTOS[h.x].raiz}`;
 
-// ── Personajes ─────────────────────────────────────────────────────────────────
-export type Personaje = 'brasa' | 'mole' | 'bruja' | 'zorro';
+// ── Razas ─────────────────────────────────────────────────────────────────
+/** La raza en la que renaces. */
+export type Personaje = 'humano' | 'brotal' | 'elfo' | 'nacaro';
 export interface FichaPersonaje {
 	nombre: string;
 	arma: TipoArma;
@@ -148,10 +149,10 @@ export interface FichaPersonaje {
 	comoSeAbre: string;
 }
 export const PERSONAJES: Record<Personaje, FichaPersonaje> = {
-	brasa: { nombre: 'Vera', arma: 'espada', hechizo: { e: 'fuego', f: 'cono', x: 'quema' }, vida: 1, velocidad: 1, mana: 'Tras esquivar, pega el doble por un segundo.', comoSeAbre: '' },
-	mole: { nombre: 'Olmo', arma: 'martillo', hechizo: { e: 'luz', f: 'circulo', x: 'empuja' }, vida: 1.5, velocidad: 0.88, mana: 'Cuando lo hieren, manda a volar a los de cerca.', comoSeAbre: 'Vence a un jefe.' },
-	bruja: { nombre: 'Iria', arma: 'varita', hechizo: { e: 'hielo', f: 'proyectil', x: 'salta' }, vida: 0.8, velocidad: 1, mana: 'Sus hechizos recargan un 35 % más rápido.', comoSeAbre: 'Conoce 8 piezas de hechizo en una partida.' },
-	zorro: { nombre: 'Tizo', arma: 'dagas', hechizo: { e: 'sombra', f: 'proyectil', x: 'drena' }, vida: 0.85, velocidad: 1.15, mana: 'Corre más y sus críticos salen el doble.', comoSeAbre: 'Atraviesa 15 embestidas en una partida.' }
+	humano: { nombre: 'Humano', arma: 'espada', hechizo: { e: 'fuego', f: 'cono', x: 'quema' }, vida: 1, velocidad: 1, mana: 'Tras esquivar, pega el doble por un segundo.', comoSeAbre: '' },
+	brotal: { nombre: 'Brotal', arma: 'martillo', hechizo: { e: 'luz', f: 'circulo', x: 'empuja' }, vida: 1.5, velocidad: 0.88, mana: 'Cuando lo hieren, manda a volar a los de cerca.', comoSeAbre: 'Vence a un jefe.' },
+	elfo: { nombre: 'Elfo', arma: 'varita', hechizo: { e: 'hielo', f: 'proyectil', x: 'salta' }, vida: 0.8, velocidad: 1, mana: 'Sus hechizos recargan un 35 % más rápido.', comoSeAbre: 'Conoce 8 piezas de hechizo en una partida.' },
+	nacaro: { nombre: 'Nácaro', arma: 'dagas', hechizo: { e: 'sombra', f: 'proyectil', x: 'drena' }, vida: 0.85, velocidad: 1.15, mana: 'Corre más y sus críticos salen el doble.', comoSeAbre: 'Atraviesa 15 embestidas en una partida.' }
 };
 export const NOMBRES_PERSONAJE = Object.keys(PERSONAJES) as Personaje[];
 

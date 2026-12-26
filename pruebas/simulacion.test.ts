@@ -53,7 +53,7 @@ describe('héroe', () => {
 	});
 	test('«???»: lo que ya se supo en otra vida vuelve más rápido', () => {
 		const xp = (marcas: object) => {
-			const p = nuevaPartida(1, [nuevoHeroe('brasa', marcas)]);
+			const p = nuevaPartida(1, [nuevoHeroe('humano', marcas)]);
 			p.ola = 1;
 			Object.assign(nacer(p, 'mole', { x: 25, y: 0 }), { fase: 'descansa', reloj: 99 });
 			paso(p, [{ ...QUIETO, mira: 0, atacar: true }]);
@@ -211,7 +211,7 @@ describe('horda', () => {
 });
 
 describe('dos héroes', () => {
-	const pareja = () => nuevaPartida(8, [nuevoHeroe('brasa'), nuevoHeroe('bruja')]);
+	const pareja = () => nuevaPartida(8, [nuevoHeroe('humano'), nuevoHeroe('elfo')]);
 	test('uno caído no termina la partida y el otro lo levanta', () => {
 		const p = pareja();
 		p.ola = 1;

@@ -7,9 +7,8 @@ type Punto = readonly [number, number];
 interface Muestra { nx: number; ny: number; dentro: boolean }
 
 const LUZ = (() => { const v = [-0.5, -0.72, 0.48], l = Math.hypot(...v); return v.map((x) => x / l); })();
-// Trama 4 × 4 suave: rompe el borde entre dos tonos sin ensuciar.
-const TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((x) => (x / 15 - 0.5) * 0.09);
-export const TINTA = '#0d141c';
+/** El contorno ciruela de los dibujos de Arais. */
+export const TINTA = '#3d1033';
 
 const FUERA: Muestra = { nx: 0, ny: 0, dentro: false };
 export interface Forma { caja: [number, number, number, number]; mira: (x: number, y: number) => Muestra }
@@ -79,21 +78,15 @@ interface Opciones {
 
 export class Pincel {
 	private color: (string | null)[];
-	private pieza: Int16Array;
-	private oscuro: string[] = [];
-	private n = 0;
 	/** `arriba` agrega aire sobre el dibujo para puntas, saltos y alas. */
 	constructor(readonly ancho: number, readonly alto: number, private arriba = 0) {
 		this.alto = alto += arriba;
 		this.color = new Array(ancho * alto).fill(null);
-		this.pieza = new Int16Array(ancho * alto).fill(-1);
 	}
 	pinta(f: Forma, rampa: Rampa, { luz = 0, tono, suave = false, encima = false }: Opciones = {}): this {
 		const { ancho, alto } = this;
 		const { arriba } = this;
 		const [x0, y0, x1, y1] = [f.caja[0], f.caja[1] + arriba, f.caja[2], f.caja[3] + arriba];
-		const id = this.n++;
-		this.oscuro[id] = rampa[0];
 		const puestos: number[] = [];
 		for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(alto - 1, Math.ceil(y1)); y++) {
 			for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(ancho - 1, Math.ceil(x1)); x++) {
@@ -104,8 +97,9 @@ export class Pincel {
 				let k = tono ?? -1;
 				if (k < 0) {
 					const nz = Math.sqrt(Math.max(0, 1 - m.nx * m.nx - m.ny * m.ny));
-					const v = (m.nx * LUZ[0] + m.ny * LUZ[1] + nz * LUZ[2]) * 0.52 + 0.36 + luz + TRAMA[(y & 3) * 4 + (x & 3)];
-					k = Math.max(0, Math.min(rampa.length - 1, Math.floor(v * rampa.length)));
+					const v = (m.nx * LUZ[0] + m.ny * LUZ[1] + nz * LUZ[2]) * 0.52 + 0.36 + luz;
+					// Pocos tonos: la sombra más honda y el brillo más alto no se usan.
+					k = Math.max(Math.min(1, rampa.length - 1), Math.min(Math.max(1, rampa.length - 2), Math.floor(v * rampa.length)));
 				}
 				puestos.push(i, k);
 			}
@@ -116,24 +110,22 @@ export class Pincel {
 			const i = puestos[j];
 			let k = puestos[j + 1];
 			// Donde tapa a otra pieza, su borde de abajo y de la derecha se oscurece: separa sin línea negra.
-			if (!suave && this.color[i] && (!dentro.has(i + 1) || !dentro.has(i + ancho)) && tono === undefined) k = Math.max(0, k - 2);
+			if (!suave && this.color[i] && (!dentro.has(i + 1) || !dentro.has(i + ancho)) && tono === undefined) k = Math.max(0, k - 1);
 			this.color[i] = rampa[k];
 		}
-		for (let j = 0; j < puestos.length; j += 2) this.pieza[puestos[j]] = id;
 		return this;
 	}
 	/** Píxeles sueltos: ojos, dientes, brillos. */
 	punto(x: number, y: number, color: string, w = 1, h = 1): this {
 		for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
 			const a = Math.round(x) + i, b = Math.round(y) + j + this.arriba;
-			if (a >= 0 && b >= 0 && a < this.ancho && b < this.alto) { this.color[b * this.ancho + a] = color; this.pieza[b * this.ancho + a] = this.n; }
+			if (a >= 0 && b >= 0 && a < this.ancho && b < this.alto) this.color[b * this.ancho + a] = color;
 		}
-		this.oscuro[this.n] = TINTA;
 		return this;
 	}
-	/** Contorno exterior: oscuro, pero teñido por la pieza que rodea. */
+	/** Contorno exterior, de un solo color. */
 	private contorno(): (string | null)[] {
-		const { ancho, alto, color, pieza } = this;
+		const { ancho, alto, color } = this;
 		const c = color.slice();
 		for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
 			const i = y * ancho + x;
@@ -142,7 +134,7 @@ export class Pincel {
 				const a = x + dx, b = y + dy;
 				if (a < 0 || b < 0 || a >= ancho || b >= alto) continue;
 				const j = b * ancho + a;
-				if (color[j]) { c[i] = mezclar(this.oscuro[pieza[j]] ?? TINTA, TINTA, 0.72); break; }
+				if (color[j]) { c[i] = TINTA; break; }
 			}
 		}
 		return c;

@@ -20,10 +20,10 @@
 			</div>
 		{:else if r}
 			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Hasta aquí llega la demo' : r.titulo}</h2>
-			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo, con todos los personajes y sin final.' : r.texto}</p>
+			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo, con todas las razas y sin final.' : r.texto}</p>
 			{#if r.record && juego.modo === 'fin'}<p class="oro">Es tu mejor ola.</p>{/if}
 			{#each r.abiertos as p (p)}
-				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} se une.</b> {PERSONAJES[p].mana}</p></div>
+				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>
 			{/each}
 			{#if juego.modo === 'demo' && juego.tienda}
 				<div class="fila"><a class="boton principal" href={juego.tienda.pago}>Comprar {juego.tienda.precio}</a><button onclick={() => juego.volver()}>Volver al inicio</button></div>
@@ -32,7 +32,7 @@
 				<div class="fila">
 					{#if juego.esperaAnfitrion}<p class="oro" role="status">Tu amigo decide si van otra vez.</p>
 					{:else}<button class="principal" onclick={() => juego.otraVez()}>Otra vez</button>{/if}
-					{#if !juego.enLinea}<button onclick={() => juego.elegir()}>Cambiar personaje</button>{/if}
+					{#if !juego.enLinea}<button onclick={() => juego.elegir()}>Cambiar de raza</button>{/if}
 					<button onclick={() => juego.volver()}>Volver al inicio</button>
 				</div>
 			{/if}

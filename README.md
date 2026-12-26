@@ -9,8 +9,8 @@ ARPG de hordas sin fin en el universo de Aevora, hecho en abierto por [NiniDev20
 - **Golpes con peso**: cadena de tres, golpe cargado, esquive perfecto con cámara lenta y remate, distintos en cada arma.
 - **Seis tipos de arma** que caen de los bichos, con rarezas y números absurdos. Se empieza con una espadita regalada.
 - **Ochenta hechizos** que arma cada quien: elemento + forma + efecto. Sus nombres salen del diccionario arcano de Aevora.
-- **Cuatro personajes**, sin clases cerradas: el arma y la magia que usas son las que mejoran.
-- **«???»**: lo que un personaje aprendió en una vida vuelve más rápido en la siguiente.
+- **Cuatro razas** en las que renacer (Humano, Elfo, Brotal y Nácaro), sin clases cerradas: el arma y la magia que usas son las que mejoran.
+- **«???»**: lo que una raza aprendió en una vida vuelve más rápido en la siguiente.
 - **Con un amigo por enlace**, directo entre los dos navegadores y sin registro.
 - Teclado y ratón, pantalla táctil o control de consola. Todo se guarda en el dispositivo.
 
@@ -20,7 +20,7 @@ El plan está en [docs/ROADMAP.md](docs/ROADMAP.md) y los pasos para desplegar e
 
 - `src/nucleo/`: las reglas, sin pantalla y con azar repetible. **Para agregar un arma, una pieza de hechizo o un bicho se empieza por `datos.ts`.**
 - `src/juego/`: motor en canvas 2D, controles, sonido, red y guardado.
-- **El arte también es código.** `pincel.ts` modela volúmenes con luz y paleta y los convierte en píxeles; `figuras.ts` tiene una receta por personaje, donde cambiar la pose da otro cuadro, y `objetos.ts` las armas, el botín y el suelo. No se descarga ninguna imagen.
+- **El arte viaja dentro del código.** `herramientas/laminas.py` convierte las láminas de Arais en `laminas.ts`, a su tamaño real; `figuras.ts` las anima como títeres y `objetos.ts` arma el suelo, las armas y el botín. No se descarga ninguna imagen.
 - `src/interfaz/`: todo lo demás que se ve, en Svelte 5.
 - `servidor/`: un Worker que presenta a los dos amigos y revisa claves de compra. La partida nunca pasa por él.
 
@@ -30,6 +30,10 @@ bun run dev            # sin servidor: todo menos jugar con un amigo
 bun run test && bun run check
 bun run build:cf && bunx vite preview --mode cloudflare   # como en producción
 ```
+
+## Créditos
+
+Dirección: Ricardo Sanjur (NiniDev20). Arte de personajes, bichos y escenarios: Arais. Código, animación y diseño: Klarihel.
 
 ## Licencia
 
