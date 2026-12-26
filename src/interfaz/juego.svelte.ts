@@ -9,7 +9,7 @@ import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
 import { nombrePieza, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Personaje } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import {
-	armaCerca, CARGA, DT, moverHeroe, nuevaPartida, nuevoHeroe, OFICIOS, paso, QUIETO, recargaHechizo, titulo, xpPara,
+	armaCerca, CARGA, DT, moverHeroe, nuevaPartida, nuevoHeroe, OFICIOS, paso, QUIETO, recargaHechizo, titulo, xpNivel, xpPara,
 	type Arma, type Entrada, type Evento, type Heroe, type Oficio, type Partida
 } from '../nucleo/simulacion';
 
@@ -18,6 +18,7 @@ export interface Vista {
 	vida: number; vidaMax: number; ola: number; bichos: number; caido: boolean;
 	arma: Arma; cerca: Arma | null;
 	hechizos: (Hechizo | null)[]; recargas: number[]; esquive: number; carga: number; piezas: Heroe['piezas'];
+	nivel: number; xp: number;
 	oficios: { oficio: Oficio; nivel: number; avance: number }[];
 	jefe: { nombre: string; vida: number } | null;
 	amigo: { nombre: string; vida: number; caido: boolean } | null;
@@ -213,6 +214,7 @@ export class Juego {
 			arma: h.arma, cerca: armaCerca(p, this.yo)?.arma ?? null,
 			hechizos: h.hechizos, recargas: h.recargas.map((r, i) => (h.hechizos[i] ? Math.min(1, r / recargaHechizo(h, h.hechizos[i]!)) : 0)),
 			esquive: Math.min(1, h.recargaEsquive / 0.85), carga: Math.min(1, h.carga / CARGA.llena), piezas: h.piezas,
+			nivel: h.nivel, xp: h.xp / xpNivel(h.nivel),
 			oficios: usados.map((x) => ({ oficio: x, nivel: h.practica[x].nivel, avance: h.practica[x].xp / xpPara(x, h.practica[x].nivel) })),
 			jefe: j ? { nombre: RASGOS[j.especie].nombre, vida: j.vida / j.vidaMax } : null,
 			amigo: o ? { nombre: PERSONAJES[o.personaje].nombre, vida: o.vida / o.vidaMax, caido: o.caido } : null
@@ -316,7 +318,7 @@ export class Juego {
 		const m = Math.floor(p.tiempo / 60), s = Math.floor(p.tiempo % 60);
 		this.resumen = {
 			titulo: titulo(h), abiertos, record,
-			texto: `Eso fue lo que practicaste. Llegaste a la ola ${p.ola} en ${m ? `${m} min ` : ''}${s} s, con ${p.bajas} bajas y un golpe máximo de ${corto(p.mayorGolpe)}.`
+			texto: `Eso fue lo que practicaste. Llegaste a la ola ${p.ola} y al nivel ${h.nivel} en ${m ? `${m} min ` : ''}${s} s, con ${p.bajas} bajas y un golpe máximo de ${corto(p.mayorGolpe)}.`
 		};
 	}
 	private guardarOla(ola: number) {

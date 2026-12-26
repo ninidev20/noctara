@@ -1,12 +1,12 @@
 // Dibuja una partida en un lienzo de baja resolución que el CSS agranda con píxeles nítidos.
 import { ARMAS, ELEMENTOS, GOLPES, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
-import { CARGA, DURA_TAJO, largoDe, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
+import { CARGA, DURA_TAJO, largoDe, nombreOficio, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
 import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
 import { adorno, alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, ruido } from './objetos';
 import { lienzo, numero } from './sprites';
 
-interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string }
+interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Experiencia: vuela hacia el héroe. */ xp?: boolean }
 interface Cifra { x: number; y: number; texto: string; vida: number; color: string; tam: number }
 interface Arco { h: number; dir: number; vida: number; dura: number; mano: number; g: Golpe; largo: number; grueso: number; color: string }
 interface Onda { x: number; y: number; r: number; vida: number; color: string; claro: string }
@@ -51,6 +51,8 @@ export class Escena {
 	private trazos: Trazo[] = [];
 	private conos: Cono[] = [];
 	private zona = 0;
+	/** Para que dos letreros seguidos no se encimen. */
+	private letrero = 0;
 	private heroeEn = { x: 0, y: 0 };
 	/** Héroe que sigue la cámara. */
 	yo = 0;
@@ -155,6 +157,7 @@ export class Escena {
 				case 'muerte': {
 					const jefe = RASGOS[e.especie].jefe;
 					this.explotar(e.x, e.y - 5, jefe ? 120 : e.especie === 'mole' ? 40 : 11, COLOR_MUERTE[e.especie] ?? '#a65d97', jefe ? 190 : 110);
+					for (let k = 0; k < (jefe ? 24 : 3) && this.chispas.length < 400; k++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 90; this.chispas.push({ x: e.x, y: e.y - 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1.6, color: '#ffd34d', xp: true }); }
 					if (jefe) { sacudir(9); pausa = 0.25; } else if (e.especie === 'mole') { sacudir(5); pausa = Math.max(pausa, 0.07); }
 					break;
 				}
@@ -179,7 +182,15 @@ export class Escena {
 					sacudir(8);
 					pausa = 0.14;
 					break;
-				case 'nivel': this.explotar(e.x, e.y - 10, 18, '#ffd34d', 120); break;
+				case 'nivel':
+					this.explotar(e.x, e.y - 10, 10, '#ffe9a0', 100);
+					if (e.h === this.yo) this.cifras.push({ x: e.x, y: e.y - 34 - (this.letrero = (this.letrero + 9) % 27), texto: `${nombreOficio(e.oficio)} ${e.nivel}`, vida: 1.1, color: '#ffe9a0', tam: 1 });
+					break;
+				case 'sube':
+					this.explotar(e.x, e.y - 10, 34, '#ffd34d', 150);
+					this.ondas.push({ x: e.x, y: e.y - 4, r: 30, vida: 0.3, color: '#ffd34d', claro: '#fffbe8' });
+					if (e.h === this.yo) this.cifras.push({ x: e.x, y: e.y - 48, texto: `NIVEL ${e.nivel}`, vida: 1.3, color: '#ffd34d', tam: 2 });
+					break;
 				case 'levanta': this.explotar(p.heroes[e.h].x, p.heroes[e.h].y - 8, 40, '#fff2b0', 150); break;
 				case 'cae': if (e.de === this.yo && e.rareza >= 2) this.explotar(e.x, e.y, 14 * e.rareza, RAREZAS[e.rareza].color, 60 + e.rareza * 30); break;
 				case 'cadena': this.trazos.push({ x: e.x, y: e.y - 5, hx: e.hx, hy: e.hy - 5, vida: 0.18, color: ELEMENTOS[e.e].claro }); break;
@@ -288,6 +299,11 @@ export class Escena {
 
 		this.chispas = this.chispas.filter((c) => {
 			c.vida -= dt;
+			if (c.xp && c.vida < 1.35) {
+				const dx = yo.x - c.x, dy = yo.y - 10 - c.y, d = Math.hypot(dx, dy) || 1, v = 160 + (1.35 - c.vida) * 420;
+				if (d < 9) return false;
+				c.vx = (dx / d) * v; c.vy = (dy / d) * v;
+			}
 			c.x += c.vx * dt;
 			c.y += c.vy * dt;
 			c.vx *= 0.92;

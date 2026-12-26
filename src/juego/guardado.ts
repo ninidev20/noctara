@@ -1,6 +1,6 @@
 // Todo queda en el dispositivo. Si el navegador no deja guardar, se juega igual.
 import { NOMBRES_PERSONAJE, type Personaje } from '../nucleo/datos';
-import { nuevoHeroe, OFICIOS, type Heroe, type Partida } from '../nucleo/simulacion';
+import { nuevoHeroe, OFICIOS, vidaMaxima, type Heroe, type Partida } from '../nucleo/simulacion';
 
 const CLAVE = 'noctara.v1';
 
@@ -67,11 +67,20 @@ export function guardar(g: Guardado) {
 
 /** Una partida guardada por una versión anterior recibe los campos que no tenía. */
 export function alDia(p: Partida): Partida {
+	const heroes = p.heroes.map((h) => {
+		const n = { ...nuevoHeroe(raza(h.personaje)), ...h, personaje: raza(h.personaje) };
+		// Hasta la 0.9.2 no había nivel: se le reconoce lo que ya había practicado.
+		n.nivel = h.nivel ?? 1 + Math.round(OFICIOS.reduce((s, o) => s + h.practica[o].nivel - 1, 0) * 0.5);
+		return n;
+	});
+	// Y todo pegaba cien veces más: se baja la partida entera a la escala de ahora.
+	const e = p.heroes[0].nivel === undefined ? 0.01 : 1;
+	if (e < 1) for (const h of heroes) { const parte = h.vida / h.vidaMax; h.vidaMax = vidaMaxima(h, p.ola); h.vida = h.vidaMax * parte; }
 	return {
-		...p, freno: p.freno ?? 0,
-		heroes: p.heroes.map((h) => ({ ...nuevoHeroe(raza(h.personaje)), ...h, personaje: raza(h.personaje) })),
-		bichos: p.bichos.map((b) => ({ ...b, lanzado: b.lanzado ?? 0, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0 })),
-		balas: p.balas.map((b) => ({ ...b, golpe: b.golpe ?? null }))
+		...p, freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e,
+		marcas: p.marcas.map((m) => ({ ...m, dano: m.dano * e })),
+		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0 })),
+		balas: p.balas.map((b) => ({ ...b, dano: b.dano * e, golpe: b.golpe ?? null }))
 	};
 }
 

@@ -4,7 +4,7 @@ import { bot } from '../src/nucleo/bot';
 import { NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
 import {
-	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo,
+	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, vidaMaxima,
 	type Bicho, type Entrada, type Evento, type Partida
 } from '../src/nucleo/simulacion';
 
@@ -234,6 +234,27 @@ test('misma semilla y mismas entradas dan la misma partida', () => {
 	correr(a, 60, bot);
 	correr(b, 60, bot);
 	expect(a).toEqual(b);
+});
+test('se empieza pegando poquito y con cien de vida', () => {
+	const { p, h } = duelo('mole', 25);
+	paso(p, [{ ...QUIETO, mira: 0, atacar: true }]);
+	const g = p.eventos.find((e) => e.tipo === 'golpe');
+	expect(g?.tipo === 'golpe' && g.dano / (g.critico ? 3 : 1)).toBeLessThan(25);
+	expect(h.vidaMax).toBe(100);
+});
+test('derrotar bichos da experiencia, sube de nivel y hace más fuerte', () => {
+	const p = nuevaPartida(3), h = p.heroes[0];
+	const ev = correr(p, 40, bot);
+	expect(ev.some((e) => e.tipo === 'sube')).toBe(true);
+	expect(h.nivel).toBeGreaterThan(1);
+	expect(vidaMaxima({ ...h, nivel: h.nivel + 5 }, 1)).toBeGreaterThan(vidaMaxima(h, 1));
+});
+test('una partida guardada con los números viejos se pasa a la escala nueva', () => {
+	const p = nuevaPartida(3), h = p.heroes[0] as Partial<typeof p.heroes[0]>;
+	h.vida = 5000; h.vidaMax = 10000; delete h.nivel; delete h.xp;
+	const q = alDia(p);
+	expect([q.heroes[0].vida, q.heroes[0].vidaMax, q.heroes[0].nivel]).toEqual([50, 100, 1]);
+	expect(alDia(q)).toEqual(q);
 });
 test('los números se leen cortos', () => {
 	expect([950, 1000, 12345, 999999, 4.2e9].map(corto)).toEqual(['950', '1.00K', '12.3K', '1.00M', '4.20B']);

@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { ARMAS, ELEMENTOS, EXTRAS, FORMAS, RAREZAS, type Elemento, type TipoArma } from '../nucleo/datos';
+	import { ARMAS, ELEMENTOS, EXTRAS, FORMAS, RAREZAS } from '../nucleo/datos';
 	import { corto } from '../nucleo/numeros';
-	import { danoDe, type Arma, type Oficio } from '../nucleo/simulacion';
+	import { danoDe, nombreOficio, type Arma } from '../nucleo/simulacion';
 	import Guia from './Guia.svelte';
 	import Icono from './Icono.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
 	const TECLAS = $derived((['h0', 'h1', 'h2', 'h3'] as const).map((a) => juego.tecla(a)));
-	const nombre = (o: Oficio) => (o in ARMAS ? ARMAS[o as TipoArma].nombre : o in ELEMENTOS ? ELEMENTOS[o as Elemento].nombre : o === 'esquive' ? 'Esquive' : 'Aguante');
 	const ritmo = (a: Arma) => danoDe(a) / ARMAS[a.tipo].cadencia;
 	const mejora = $derived(v.cerca ? Math.round((ritmo(v.cerca) / ritmo(v.arma) - 1) * 100) : 0);
 	const sinPiezas = $derived(v.hechizos.filter(Boolean).length < 2 && v.piezas.length > 3);
@@ -18,6 +17,7 @@
 	<header>
 		<div class="izq">
 			<div class="barra vida" role="img" aria-label="Vida"><i style:transform="scaleX({v.vida / v.vidaMax})"></i><span>{corto(v.vida)} / {corto(v.vidaMax)}</span></div>
+			<div class="barra xp" role="img" aria-label="Nivel {v.nivel}, {Math.floor(v.xp * 100)} % para el siguiente"><i style:transform="scaleX({v.xp})"></i>{#key v.nivel}<span>Nivel {v.nivel}</span>{/key}</div>
 			{#if v.amigo}<div class="barra amigo" role="img" aria-label="Vida de {v.amigo.nombre}"><i style:transform="scaleX({v.amigo.vida})"></i><span>{v.amigo.caido ? `${v.amigo.nombre} cayó` : v.amigo.nombre}</span></div>{/if}
 		</div>
 		<p class="ola">Ola <span class="num">{v.ola}</span></p>
@@ -28,7 +28,7 @@
 	</header>
 	<ul class="oficios">
 		{#each v.oficios as o (o.oficio)}
-			<li class={{ magia: o.oficio in ELEMENTOS }}><span>{nombre(o.oficio)}</span><b class="num">{o.nivel}</b><i style:--x={o.avance.toFixed(2)}></i></li>
+			<li class={{ magia: o.oficio in ELEMENTOS }}><span>{nombreOficio(o.oficio)}</span>{#key o.nivel}<b class="num">{o.nivel}</b>{/key}<i style:--x={o.avance.toFixed(2)}></i></li>
 		{/each}
 	</ul>
 	{#if v.jefe}<div class="jefe"><p>{v.jefe.nombre}</p><div class="barra"><i style:transform="scaleX({Math.max(0, v.jefe.vida)})"></i></div></div>{/if}
@@ -37,11 +37,11 @@
 	<div class="avisos" aria-live="polite">{#each juego.avisos as a (a.id)}<p style:color={a.color}>{a.texto}</p>{/each}</div>
 
 	{#if v.cerca && !v.caido}
-		<button class="cerca" style:--r={RAREZAS[v.cerca.rareza].color} onclick={() => juego.controles.pedirArma()}>
+		<button class="cerca" style:--r={RAREZAS[v.cerca.rareza].color} onpointerdown={(e) => { e.preventDefault(); juego.controles.pedirArma(); }} onclick={(e) => e.detail || juego.controles.pedirArma()}>
 			<b>{v.cerca.nombre}</b>
 			<span>{RAREZAS[v.cerca.rareza].nombre} · {corto(danoDe(v.cerca))} por golpe <strong class={{ peor: mejora < 0 }}>{mejora >= 0 ? '+' : ''}{mejora > 999 ? '999' : mejora} %</strong></span>
 			{#if v.cerca.extras.length && mejora > -25}<span>{v.cerca.extras.map((e) => `+${e.valor}${EXTRAS[e.clase].texto}`).join(', ')}</span>{/if}
-			<em><span class="solo-raton">{juego.tecla('tomar')} para cambiar</span><span class="solo-tacto">Toca para cambiar</span></em>
+			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para cambiar</span><span class="solo-tacto">Toca el cuadro para cambiar</span></em>
 		</button>
 	{/if}
 
@@ -77,11 +77,17 @@
 	.barra { position: relative; height: 28px; background: #2a1a2c; border: 3px solid var(--borde); overflow: hidden; }
 	.barra i { position: absolute; inset: 0; background: var(--brasa); box-shadow: inset 0 -6px 0 #a93535; transform-origin: 0 0; }
 	.barra span { position: absolute; inset: 0; text-align: center; font: 600 15px/21px Figtree, system-ui, sans-serif; text-shadow: 0 1px 0 var(--borde), 0 0 3px var(--borde); }
+	.xp { height: 21px; }
+	.xp i { background: #c98a1f; box-shadow: inset 0 -4px 0 #96631a; }
+	.xp span { font-size: 13px; line-height: 15px; }
+	.xp span, .oficios b { animation: sube .5s; }
+	@keyframes sube { 0% { scale: 1.7; color: var(--oro); } }
+	.oficios b { transform-origin: 100% 50%; }
 	.amigo { height: 22px; }
 	.amigo i { background: #4f9a62; box-shadow: inset 0 -5px 0 #35704a; }
 	.amigo span { font-size: 13px; line-height: 16px; }
 	.ola { font-size: 26px; font-weight: 700; line-height: 1.2; text-shadow: 0 2px 0 var(--borde); white-space: nowrap; }
-	.oficios { position: absolute; left: 12px; top: 74px; margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; width: 122px; pointer-events: none; font-size: 15px; line-height: 1.15; text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
+	.oficios { position: absolute; left: 12px; top: 98px; margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; width: 122px; pointer-events: none; font-size: 15px; line-height: 1.15; text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
 	.oficios li { display: flex; flex-wrap: wrap; justify-content: space-between; }
 	.oficios i { flex: 0 0 100%; height: 4px; background: linear-gradient(var(--oro) 0 0) 0 / calc(var(--x) * 100%) no-repeat var(--borde); }
 	.jefe { position: absolute; inset: 54px 0 auto; margin-inline: auto; width: min(440px, 52vw); text-align: center; pointer-events: none; }
@@ -93,7 +99,7 @@
 	@keyframes asoma { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 1; } }
 	.avisos { position: absolute; inset: 34% 16px auto; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 	.avisos p { padding: 4px 12px; font-size: 18px; text-align: center; background: #10191fd9; }
-	.cerca { position: absolute; left: 50%; bottom: 128px; translate: -50% 0; display: grid; gap: 2px; width: max-content; max-width: min(340px, 92vw); padding: 8px 14px 10px; background: #10191ff2; border-color: var(--r); box-shadow: none; text-align: center; }
+	.cerca { touch-action: none; position: absolute; left: 50%; bottom: 128px; translate: -50% 0; display: grid; gap: 2px; width: max-content; max-width: min(340px, 92vw); padding: 8px 14px 10px; background: #10191ff2; border-color: var(--r); box-shadow: none; text-align: center; }
 	.cerca b { font-size: 20px; line-height: 1.1; color: var(--r); }
 	.cerca span { font: 15px/1.35 Figtree, system-ui, sans-serif; }
 	.cerca strong { color: #8fd68a; } .cerca .peor { color: #ff8a78; }
@@ -131,5 +137,5 @@
 		.jefe p { font-size: 16px; }
 		.avisos p { font-size: 16px; }
 	}
-	@media (prefers-reduced-motion: reduce) { .anuncio { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .anuncio, .xp span, .oficios b { animation: none; } }
 </style>
