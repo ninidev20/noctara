@@ -64,6 +64,13 @@ export function musica(zona: number, jefe: boolean) {
 	}
 }
 
+/** Un logro: cuatro notas que suben y una que se queda. */
+export function fanfarria() {
+	if (!ctx || !volumen.efectos) return;
+	const t = ctx.currentTime;
+	[0, 4, 7, 12].forEach((n, i) => nota(tono(n), tono(n), i === 3 ? 0.5 : 0.14, 0.07, 'square', t + i * 0.09));
+	nota(tono(16), tono(16), 0.5, 0.04, 'triangle', t + 0.27);
+}
 export function sonar(eventos: Evento[], yo: number) {
 	if (!ctx || !volumen.efectos) return;
 	const ahora = ctx.currentTime;
