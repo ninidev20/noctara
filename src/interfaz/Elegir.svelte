@@ -3,6 +3,7 @@
 	import { LOGROS } from '../juego/guardado';
 	import { numeroDon } from '../nucleo/simulacion';
 	import Figura from './Figura.svelte';
+	import Trofeo from './Trofeo.svelte';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
 	let quien = $state<Personaje>('humano');
@@ -35,7 +36,7 @@
 			</section>
 			<details>
 				<summary>Logros <span class="num">{juego.guardado.logros.length}/{Object.keys(LOGROS).length}</span></summary>
-				<ul>{#each logros as { k, l, hecho } (k)}<li class={{ hecho }}><svg viewBox="0 0 12 12" aria-hidden="true"><path d={hecho ? 'M2 1h8v1h2v3h-2v1H9v1H7v2h2v2H3V9h2V7H3V6H2V5H0V2h2zM1 3v1h1V3zM10 3v1h1V3z' : 'M4 1h4v1h1v3h1v6H2V5h1V2h1zM5 3v2h2V3z'} /></svg><div><b>{l.nombre}</b><span>{l.nota}</span></div><em>{hecho ? 'Logrado' : 'Falta'}</em></li>{/each}</ul>
+				<ul>{#each logros as { k, l, hecho } (k)}<li class={{ hecho }}><Trofeo {hecho} /><div><b>{l.nombre}</b><span>{l.nota}</span></div><em>{hecho ? 'Logrado' : 'Falta'}</em></li>{/each}</ul>
 			</details>
 		{/if}
 		<details>
@@ -79,11 +80,11 @@
 	li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; background: #16282d; color: #9db1ac; border: 2px dashed #35525a; }
 	li div { display: grid; gap: 2px; }
 	li b { font-size: 18px; }
-	li svg { width: 30px; height: 30px; fill: #5d7a80; fill-rule: evenodd; shape-rendering: crispEdges; }
+	li :global(svg) { width: 30px; height: 30px; color: #5d7a80; }
 	li em { font: 600 14px/1 Figtree, system-ui, sans-serif; color: #9db1ac; }
 	.hecho { background: #4a3a1c; border: 2px solid var(--oro); color: var(--hueso); }
 	.hecho b, .hecho em { color: var(--oro); }
-	.hecho svg { fill: var(--oro); }
+	.hecho :global(svg) { color: var(--oro); }
 	summary { cursor: pointer; min-height: 32px; }
 	details p { font-size: 16px; max-width: 62ch; }
 	@media (max-width: 720px) {

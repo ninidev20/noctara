@@ -6,7 +6,7 @@ import { Escena } from '../juego/escena';
 import { arteListo } from '../juego/figuras';
 import { ACCIONES, cargar, guardar, hoy, juntar, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes, type Guardado } from '../juego/guardado';
 import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
-import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
+import { despertar, fanfarria, musica, ponerVolumen, sonar } from '../juego/sonido';
 import { buscarCuenta, DEMO, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
 import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
@@ -40,6 +40,11 @@ export class Juego {
 	avisos = $state.raw<{ id: number; texto: string; color: string }[]>([]);
 	resumen = $state.raw<{ titulo: string; texto: string; guarda: string[]; logros: string[]; reto: boolean; ascendio: boolean; abiertos: Personaje[]; record: boolean } | null>(null);
 	guardado = $state.raw(cargar());
+	/** El logro que se está celebrando; si caen varios, hacen fila. */
+	logro = $state.raw<{ id: string; nombre: string; nota: string } | null>(null);
+	private filaLogros: { id: string; nombre: string; nota: string }[] = [];
+	private deEstaVida: string[] = [];
+	private vueltas = 0;
 	/** Materiales recién recogidos, para el letrero de la orilla. */
 	ganado = $state.raw<{ material: Material; n: number; hasta: number }[]>([]);
 	sitio = $state<Sitio | null>(null);
@@ -258,6 +263,26 @@ export class Juego {
 		setTimeout(() => (this.avisos = this.avisos.filter((a) => a.id !== id)), 4500);
 	}
 
+	/** Los logros saltan en el momento, no al morir. */
+	private revisarLogros() {
+		const p = this.partida, h = p.heroes[this.yo], g = this.guardado;
+		if (!h || p.terminada) return;
+		const nuevos = Object.keys(LOGROS).filter((k) => !g.logros.includes(k) && LOGROS[k].cumple(p, h, g));
+		if (!nuevos.length) return;
+		this.deEstaVida.push(...nuevos);
+		this.anotar({ ...g, logros: [...g.logros, ...nuevos] });
+		this.filaLogros.push(...nuevos.map((id) => ({ id, ...LOGROS[id] })));
+		const total = Object.keys(LOGROS).length;
+		if (this.guardado.logros.length === total) this.filaLogros.push({ id: 'platino', nombre: 'Platino', nota: `Los ${total} logros de Noctara. Se acabó: eres la noche.` });
+		if (!this.logro) this.celebrar();
+	}
+	private celebrar() {
+		this.logro = this.filaLogros.shift() ?? null;
+		if (!this.logro) return;
+		fanfarria();
+		setTimeout(() => this.celebrar(), 4200);
+	}
+
 	private mostrar() {
 		const p = this.partida;
 		if (this.modo === 'landing') {
@@ -265,6 +290,8 @@ export class Juego {
 			return;
 		}
 		if (!this.enPartida) return;
+		// Dos veces por segundo sobra.
+		if (++this.vueltas % 30 === 0) this.revisarLogros();
 		const { palanca: t } = this.controles;
 		if (this.palanca.viva || t.id !== -1) this.palanca = { x: t.x, y: t.y, mx: t.mx, my: t.my, viva: t.id !== -1 };
 		const h = p.heroes[this.yo], o = p.heroes[1 - this.yo];
@@ -306,6 +333,7 @@ export class Juego {
 		this.controles.soltar();
 		this.controles.activo = true;
 		this.resumen = null;
+		this.deEstaVida = [];
 		this.avisos = [];
 		this.anuncio = null;
 		this.guia = null;
@@ -414,6 +442,7 @@ export class Juego {
 		else recordar(g, h);
 		const logros = Object.keys(LOGROS).filter((k) => !g.logros.includes(k) && LOGROS[k].cumple(p, h, g));
 		g.logros = [...g.logros, ...logros];
+		logros.unshift(...this.deEstaVida.splice(0));
 		const ascendio = !g.ascenso && !p.reto && p.jefes >= 3 && formaHeroe(h) === 2;
 		g.ascenso ||= ascendio;
 		g.abiertos = [...g.abiertos, ...abiertos];

@@ -5,6 +5,7 @@
 	import Guia from './Guia.svelte';
 	import Pieza from './Pieza.svelte';
 	import Icono from './Icono.svelte';
+	import Trofeo from './Trofeo.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
 	const TECLAS = $derived((['h0', 'h1', 'h2', 'h3'] as const).map((a) => juego.tecla(a)));
@@ -50,6 +51,8 @@
 
 	{#if juego.anuncio}{#key juego.anuncio.n}<p class="anuncio" aria-live="polite">{#each juego.anuncio.texto.split(/(\d+)/) as t}{#if /\d/.test(t)}<span class="num">{t}</span>{:else}{t}{/if}{/each}{#if juego.anuncio.sub}<small>{juego.anuncio.sub}</small>{/if}</p>{/key}{/if}
 	<div class="avisos" aria-live="polite">{#each juego.avisos as a (a.id)}<p style:color={a.color}>{a.texto}</p>{/each}</div>
+
+	<div class="logro" role="status">{#if juego.logro}{#key juego.logro.id}<div class={{ platino: juego.logro.id === 'platino' }}><Trofeo /><p><small>{juego.logro.id === 'platino' ? 'Todos los logros' : 'Logro'}</small><b>{juego.logro.nombre}</b><span>{juego.logro.nota}</span></p></div>{/key}{/if}</div>
 
 	<ul class="ganado" aria-hidden="true">{#each juego.ganado as g (g.material)}<li style:color={MATERIALES[g.material].color}>+{g.n} {MATERIALES[g.material].nombre} <Pieza nombre={g.material} alto={22} /></li>{/each}</ul>
 	{#if v.caido}{:else if v.cerca}
@@ -121,6 +124,12 @@
 	.anuncio { position: absolute; inset: 19% 16px auto; text-align: center; font-size: clamp(34px, 7vw, 64px); font-weight: 700; line-height: 1; pointer-events: none; text-shadow: 0 4px 0 var(--borde); animation: asoma 2s both; }
 	.anuncio small { display: block; margin-top: 10px; font-size: clamp(18px, 3vw, 24px); font-weight: 500; color: var(--oro); text-shadow: 0 2px 0 var(--borde); }
 	@keyframes asoma { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 1; } }
+	.logro { position: absolute; top: 84px; right: 16px; pointer-events: none; }
+	.logro > div { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: center; width: min(340px, calc(100vw - 32px)); padding: 10px 14px; background: #4a3a1c; border: 3px solid var(--oro); color: var(--oro); animation: llega 4.2s both; }
+	.logro :global(svg) { width: 40px; height: 40px; }
+	.logro p { display: grid; gap: 1px; } .logro b { font-size: 21px; line-height: 1.05; } .logro small, .logro span { font: 15px/1.3 Figtree, system-ui, sans-serif; color: var(--hueso); }
+	.logro .platino { background: #3b465e; border-color: #dbe7ff; color: #dbe7ff; }
+	@keyframes llega { 0% { translate: 24px 0; opacity: 0; } 6%, 92% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }
 	.avisos { position: absolute; inset: 34% 16px auto; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 	.avisos p { padding: 4px 12px; font-size: 18px; text-align: center; background: #10191fd9; }
 	.cerca { touch-action: none; position: absolute; left: 50%; bottom: 128px; translate: -50% 0; display: grid; gap: 2px; width: max-content; max-width: min(340px, 92vw); padding: 8px 14px 10px; background: #10191ff2; border-color: var(--r); box-shadow: none; text-align: center; }
@@ -164,6 +173,15 @@
 		.menu { gap: 4px; }
 		.menu .libro { width: 44px; padding: 4px 7px; }
 		.avisos p { font-size: 16px; }
+		.logro { top: 150px; right: 12px; }
 	}
-	@media (prefers-reduced-motion: reduce) { .anuncio, .oficios b, .cuenta b { animation: none; } }
+	/* En teléfono va sin la nota y en un hueco libre: a la derecha de los oficios, o abajo si está acostado. */
+	@media (max-width: 720px), (max-height: 480px) {
+		.logro > div { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; width: min(212px, calc(100vw - 182px)); padding: 7px 8px; }
+		.logro :global(svg) { width: 28px; height: 28px; }
+		.logro b { font-size: 17px; }
+		.logro span { display: none; }
+	}
+	@media (max-height: 480px) { .logro { top: auto; right: auto; left: 200px; bottom: 14px; } }
+	@media (prefers-reduced-motion: reduce) { .anuncio, .oficios b, .cuenta b, .logro > div { animation: none; } }
 </style>
