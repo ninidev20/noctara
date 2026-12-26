@@ -46,8 +46,8 @@ function nota(de: number, a: number, dura: number, vol: number, tipo: Oscillator
 const tono = (n: number) => 55 * 2 ** (n / 12);
 
 // Una melodía menor por zona; con jefe, el pulso va al doble.
-const BAJOS = [[0, 0, 8, 7], [0, 3, -2, -4], [0, 5, 3, -2]];
-const ARPEGIOS = [[24, 27, 31, 36, 31, 27], [24, 31, 34, 27, 36, 34], [24, 29, 31, 34, 31, 29]];
+const BAJOS = [[0, 0, 8, 7], [0, 3, -2, -4], [0, 5, 3, -2], [0, -5, 1, -4], [0, 1, -4, -1], [0, 7, 5, 10]];
+const ARPEGIOS = [[24, 27, 31, 36, 31, 27], [24, 31, 34, 27, 36, 34], [24, 29, 31, 34, 31, 29], [24, 25, 31, 36, 32, 25], [24, 27, 30, 33, 30, 27], [24, 31, 36, 38, 36, 31]];
 /** Se llama en cada cuadro y agenda lo que toca en el próximo instante. */
 export function musica(zona: number, jefe: boolean) {
 	if (!ctx || !volumen.musica || ctx.state !== 'running') return;
@@ -110,6 +110,8 @@ export function sonar(eventos: Evento[], yo: number) {
 		else if (k === 'hecho') { nota(1500, 900, 0.08, 0.05); acorde([36, 43, 48], 0.08, 0.05); }
 		else if (k === 'pacto') { nota(90, 45, 0.9, 0.1, 'sawtooth'); acorde([33, 40, 45], 0.12, 0.05); }
 		else if (e.tipo === 'piso') acorde(e.bien ? [36, 43, 48, 55] : [36, 33, 29], 0.1, 0.06);
+		else if (k === 'amanece') acorde([24, 31, 36, 40, 43, 48, 52, 55], 0.16, 0.08);
+		else if (k === 'robo') { nota(900, 300, 0.2, 0.07); nota(1300, 1500, 0.1, 0.04, 'sine'); }
 		else if (k === 'encuentro') acorde([38, 45, 44], 0.1, 0.05);
 		else if (k === 'rafaga') nota(300, 900, 0.8, 0.03, 'sine');
 		else if (k === 'portal') { nota(120, 480, 0.9, 0.05, 'sine'); acorde([40, 47, 52], 0.12, 0.04); }

@@ -3,6 +3,7 @@
 	import { corto } from '../nucleo/numeros';
 	import { danoDe, nombreOficio, precioDudoso, type Arma, type Prenda } from '../nucleo/simulacion';
 	import Guia from './Guia.svelte';
+	import Pieza from './Pieza.svelte';
 	import Icono from './Icono.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
@@ -50,7 +51,7 @@
 	{#if juego.anuncio}{#key juego.anuncio.n}<p class="anuncio" aria-live="polite">{#each juego.anuncio.texto.split(/(\d+)/) as t}{#if /\d/.test(t)}<span class="num">{t}</span>{:else}{t}{/if}{/each}{#if juego.anuncio.sub}<small>{juego.anuncio.sub}</small>{/if}</p>{/key}{/if}
 	<div class="avisos" aria-live="polite">{#each juego.avisos as a (a.id)}<p style:color={a.color}>{a.texto}</p>{/each}</div>
 
-	<ul class="ganado" aria-hidden="true">{#each juego.ganado as g (g.material)}<li style:color={MATERIALES[g.material].color}>+{g.n} {MATERIALES[g.material].nombre}</li>{/each}</ul>
+	<ul class="ganado" aria-hidden="true">{#each juego.ganado as g (g.material)}<li style:color={MATERIALES[g.material].color}>+{g.n} {MATERIALES[g.material].nombre} <Pieza nombre={g.material} alto={22} /></li>{/each}</ul>
 	{#if v.caido}{:else if v.cerca}
 		<button class="cerca" style:--r={RAREZAS[v.cerca.rareza].color} onpointerdown={tomar} onclick={(e) => e.detail || juego.controles.pedirArma()}>
 			<b>{v.cerca.nombre}{v.cerca.mejoras ? ` +${v.cerca.mejoras}` : ''}</b>

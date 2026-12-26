@@ -7,8 +7,7 @@ Hecho hasta hoy: el golpe, el pueblo, la magia y el botín completos; la horda, 
 ## Qué le falta hoy, sin adornos
 
 - **Nadie ha jugado lo nuevo.** El balance salió de un jugador automático, que no compra ni fabrica.
-- **Diez bichos y tres zonas se ven pronto.** Hacen falta láminas para más.
-- **No hay final ni secretos.** Se descubren reacciones, pero no una historia.
+- **No hay secretos.** Hay un final y reacciones por descubrir, pero no una historia que seguir.
 - **Solo se juega con un amigo.** Ni gente al azar, ni gremios, ni perfil.
 
 ## Reglas del plan
@@ -17,7 +16,7 @@ Hecho hasta hoy: el golpe, el pueblo, la magia y el botín completos; la horda, 
 2. **El reloj lo marca jugar, no programar.** Ninguna etapa se cierra sin que la jueguen Ricardo y dos personas más. Lo que no divierta se rehace o se borra.
 3. **Se publica en cada etapa**, gratis, desde ya. La venta se enciende en la 1.0.
 4. **Al morir se pierde todo menos la «???» (R).** Cada estadística sube un punto cada vez que haces eso, y 1 más por cada vida anterior cuya marca aún no alcanzas. No hay niveles, como en el cuento de la rata (R).
-5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 112 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
+5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 120 KB comprimidos, más 75 KB de arte en segundo plano; lo nuevo llega después, sin frenar el inicio.
 
 ## Etapa 1 · 0.9 — Que pegar dé gusto · programada, faltan dos personas que la jueguen
 
@@ -73,9 +72,9 @@ Son 9 elementos × 8 formas × 8 efectos: 576 hechizos, y 2304 contando los modi
 
 **Lista cuando:** alguien le tiene cariño a un arma y te cuenta su historia.
 
-## Etapa 4 · 0.12 — Una horda con cabeza (R: que no sean predecibles) · a medias
+## Etapa 4 · 0.14 — Una horda con cabeza (R: que no sean predecibles) · hecha, por jugar
 
-Hecho: seis rasgos de élite que se combinan, y bichos que se cubren entre ellos. **Falta: los 14 bichos y 5 jefes nuevos, que esperan láminas de Arais.**
+Hecho en la 0.12 y la 0.14: 24 bichos con su maña, seis rasgos de élite, bichos que se cubren entre ellos y ocho jefes. Falta: que la dificultad agregue comportamientos según la ola.
 
 - De 10 a 24 bichos, cada uno con una pregunta distinta que responder.
 - **Trabajan juntos**: el escudero cubre al escupidor, el llamador se esconde detrás de la mole.
@@ -85,9 +84,9 @@ Hecho: seis rasgos de élite que se combinan, y bichos que se cubren entre ellos
 
 **Lista cuando:** quien pierde dice «ya sé qué hice mal».
 
-## Etapa 5 · 0.12 — Un mundo que recorrer · a medias
+## Etapa 5 · 0.14 — Un mundo que recorrer · a medias
 
-Hecho: puertas que prometen y cobran, clima por zona y tres encuentros. **Falta: tres zonas nuevas (esperan láminas), los secretos en arcano y el final verdadero.**
+Hecho en la 0.12 y la 0.14: seis zonas en orden distinto cada vida, cada una con su clima, puertas que prometen y cobran, tres encuentros y un final en la ola 50. **Falta: los secretos en arcano y rescatar gente.**
 
 - De 3 a 6 zonas, cada una con su regla: niebla que tapa, marea que sube, cueva sin luz, viento que empuja.
 - **Eliges el camino**: al caer un jefe se abren dos puertas y ves qué promete y qué cobra cada una.
@@ -97,9 +96,9 @@ Hecho: puertas que prometen y cobran, clima por zona y tres encuentros. **Falta:
 
 **Lista cuando:** dos partidas seguidas no se cuentan igual.
 
-## Etapa 6 · 0.13 — En qué renaces (R) · a medias
+## Etapa 6 · 0.14 — En qué renaces (R) · a medias
 
-Hecho: cada raza esquiva a su manera, tres formas según la «???» (con 100 y con 1000, como en el cuento) y ascender. **Falta: cuatro razas nuevas y el dibujo de las formas (esperan láminas), y personalizar tu aspecto.**
+Hecho: cada raza esquiva a su manera, tres formas según la «???» (con 100 y con 1000, como en el cuento) y ascender. En la 0.14, ocho razas y el dibujo de las formas de las cuatro primeras. **Falta: las formas de las cuatro nuevas y personalizar tu aspecto.**
 
 En vez de personajes, **razas**, como en el lore de Aevora: caer es renacer, y eliges en qué.
 
@@ -187,10 +186,10 @@ Lo que hay que resolver antes de programarla:
 | Tipos de arma | 9 y 6 únicas | 9, más las únicas |
 | Hechizos | 576, o 2304 con modificadores | igual |
 | Reacciones entre elementos | 15 | 15 |
-| Enemigos | 10, con 6 rasgos de élite | 24, más élites |
-| Jefes | 3 | 8 |
-| Zonas | 3, con caminos a elegir | 6 |
-| Razas | 4, con formas y ascenso | 8 |
+| Enemigos | 24, con 6 rasgos de élite | 24, más élites |
+| Jefes | 8 | 8 |
+| Zonas | 6, con caminos a elegir | 6 |
+| Razas | 8, con formas y ascenso | 8 |
 | Jugadores | 1 o 2 | 1 a 4, con amigos o gente al azar |
 
 ## Cuánto toma

@@ -90,10 +90,10 @@ export function alDia(p: Partida): Partida {
 	const e = p.heroes[0].vidaMax > vidaMaxima(heroes[0], p.ola) * 20 ? 0.01 : 1;
 	for (const h of heroes) { const parte = h.vida / h.vidaMax; h.vidaMax = vidaMaxima(h, p.ola); h.vida = h.vidaMax * parte; }
 	return {
-		...nuevaPartida(), ...p, freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e, olaMax: p.olaMax ?? p.ola,
+		...nuevaPartida(), ...p, ruta: p.ruta ?? [0, 1, 2, 3, 4, 5], freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e, olaMax: p.olaMax ?? p.ola,
 		botin: p.botin.map((b) => ({ ...b, prenda: b.prenda ?? null })),
 		marcas: p.marcas.map((m) => ({ ...m, dano: m.dano * e })),
-		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0, aura: b.aura ?? null, auraReloj: b.auraReloj ?? 0, elite: b.elite ?? [] })),
+		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0, aura: b.aura ?? null, auraReloj: b.auraReloj ?? 0, elite: b.elite ?? [], aspira: b.aspira ?? 0, prisa: b.prisa ?? 0 })),
 		balas: p.balas.map((b) => ({ ...b, dano: b.dano * e, golpe: b.golpe ?? null }))
 	};
 }
@@ -109,7 +109,7 @@ export function recordar(g: Guardado, h: Heroe) {
 }
 /** Personajes que esta partida acaba de abrir. */
 export function porAbrir(g: Guardado, p: Partida, h: Heroe): Personaje[] {
-	const cumple: Record<Personaje, boolean> = { humano: true, brotal: p.jefes > 0, elfo: h.piezas.length >= 8, nacaro: h.burlas >= 15 };
+	const cumple: Record<Personaje, boolean> = { humano: true, brotal: p.jefes > 0, elfo: h.piezas.length >= 8, nacaro: h.burlas >= 15, rata: p.terminada && p.olaMax < 3, petreo: h.golpes >= 50, ave: h.practica.recoleccion >= 30, humo: g.reacciones.length >= 5 };
 	return NOMBRES_PERSONAJE.filter((x) => cumple[x] && !g.abiertos.includes(x));
 }
 
@@ -132,6 +132,7 @@ export const LOGROS: Record<string, { nombre: string; nota: string; cumple: (p: 
 	joyero: { nombre: 'De punta en blanco', nota: 'Llevar armadura, anillo y collar épicos o mejores.', cumple: (_, h) => Object.values(h.equipo).every((x) => x && x.rareza >= 3) },
 	terco: { nombre: 'Terco de profesión', nota: 'Mejorar un arma diez veces.', cumple: (_, h) => (h.arma.mejoras ?? 0) >= 10 },
 	monte: { nombre: 'Vine por la madera', nota: 'Sumar 100 de Recolección en una vida.', cumple: (_, h) => h.practica.recoleccion >= 100 },
+	final: { nombre: 'Buenos días', nota: 'Vencer a La Noche.', cumple: (p) => p.amanecio },
 	jefes: { nombre: 'Los tres del cuento', nota: 'Vencer a los tres jefes en una vida.', cumple: (p) => p.jefes >= 3 },
 	hondo: { nombre: 'Aquí ya no hay mapa', nota: 'Llegar a la ola 30.', cumple: (p) => p.olaMax >= 30 },
 	rico: { nombre: 'Colchón con monedas', nota: 'Tener 3000 de oro a la vez.', cumple: (_, h) => h.oro >= 3000 }
