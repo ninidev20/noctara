@@ -39,9 +39,11 @@ export interface Guardado {
 	/** Mejor ola del reto de cada día; solo se guarda el último. */
 	reto: { fecha: string; ola: number } | null;
 	logros: string[];
+	/** Venció a los tres jefes en una vida con la tercera forma: puede renacer recordándolo todo. */
+	ascenso: boolean;
 	licencia: string | null;
 }
-const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], licencia: null };
+const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], reto: null, logros: [], ascenso: false, licencia: null };
 
 /** Hasta la 0.9 eran personajes con nombre propio; cada uno pasó a ser la raza con su misma arma. */
 const RAZA_DE: Record<string, Personaje> = { brasa: 'humano', mole: 'brotal', bruja: 'elfo', zorro: 'nacaro' };
@@ -134,3 +136,10 @@ export const LOGROS: Record<string, { nombre: string; nota: string; cumple: (p: 
 	hondo: { nombre: 'Aquí ya no hay mapa', nota: 'Llegar a la ola 30.', cumple: (p) => p.olaMax >= 30 },
 	rico: { nombre: 'Colchón con monedas', nota: 'Tener 3000 de oro a la vez.', cumple: (_, h) => h.oro >= 3000 }
 };
+
+/** Al ascender se recuerda todo: cada estadística vuelve a la mejor marca de cualquiera de tus razas. */
+export function recuerdos(g: Guardado): Partial<Record<Oficio, number>> {
+	const r: Partial<Record<Oficio, number>> = {};
+	for (const m of Object.values(g.marcas)) for (const [o, l] of Object.entries(m)) r[o as Oficio] = Math.max(r[o as Oficio] ?? 0, ...l);
+	return r;
+}

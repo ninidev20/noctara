@@ -26,6 +26,7 @@
 			{#if r.reto}<p>Fue el reto de hoy: no gasta ni alimenta tu «???». <button class="simple" onclick={() => juego.compartirReto()}>{juego.copiado ? 'Copiado' : 'Compartir'}</button></p>
 			{:else if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
 			{#if r.record && juego.modo === 'fin'}<p class="oro">Es tu mejor ola.</p>{/if}
+			{#if r.ascendio}<p class="oro">Ascendiste. Al renacer puedes recordarlo todo.</p>{/if}
 			{#each r.logros as k (k)}<p class="oro">Logro: {LOGROS[k].nombre}. <span class="nota">{LOGROS[k].nota}</span></p>{/each}
 			{#each r.abiertos as p (p)}
 				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>

@@ -80,14 +80,15 @@ export function sonar(eventos: Evento[], yo: number) {
 			// La cadena sube de tono: se oye que viene el tercero.
 			const sube = { uno: 1, dos: 1.12, tres: 1.3, carga: 0.7, remate: 1.5 }[e.golpe];
 			const largo = e.golpe === 'carga' || e.golpe === 'remate' ? 2.2 : e.golpe === 'tres' ? 1.5 : 1;
-			if (e.arma === 'martillo') { nota(150 * sube, 38, 0.2 * largo, 0.1); nota(70, 30, 0.25 * largo, 0.08, 'sawtooth'); }
+			if (e.arma === 'campana') { nota(660 * sube, 650 * sube, 0.5, 0.05, 'sine'); nota(990 * sube, 985 * sube, 0.35, 0.03, 'sine'); }
+			else if (e.arma === 'martillo') { nota(150 * sube, 38, 0.2 * largo, 0.1); nota(70, 30, 0.25 * largo, 0.08, 'sawtooth'); }
 			else if (e.arma === 'varita') nota(620 * sube, 980 * sube, 0.08 * largo, 0.035, 'sine');
 			else if (e.arma === 'arco') nota(900 * sube, 180, 0.09 * largo, 0.045, 'triangle');
 			else if (e.arma === 'lanza') nota(380 * sube, 900 * sube, 0.07 * largo, 0.03, 'triangle');
 			else nota((e.arma === 'dagas' ? 820 : 520) * sube, 160, 0.07 * largo, 0.03, 'triangle');
 			if (largo > 2) nota(90, 34, 0.32, 0.1, 'sawtooth');
 		} else if (e.tipo === 'golpe' && !e.critico) {
-			const base = { espada: 230, varita: 420, lanza: 300, martillo: 110, dagas: 340, arco: 270 }[e.arma ?? 'espada'];
+			const base = { espada: 230, varita: 420, lanza: 300, martillo: 110, dagas: 340, arco: 270, guadana: 190, punos: 150, campana: 520 }[e.arma ?? 'espada'];
 			nota(base, base / 3, e.impacto ? 0.14 : 0.07, e.impacto === 2 ? 0.1 : 0.045);
 		}
 		else if (k === 'critico') nota(420, 60, 0.16, 0.07, 'sawtooth');
@@ -108,6 +109,7 @@ export function sonar(eventos: Evento[], yo: number) {
 		else if (k === 'material') nota(780, 1180, 0.06, 0.02, 'sine');
 		else if (k === 'hecho') { nota(1500, 900, 0.08, 0.05); acorde([36, 43, 48], 0.08, 0.05); }
 		else if (k === 'pacto') { nota(90, 45, 0.9, 0.1, 'sawtooth'); acorde([33, 40, 45], 0.12, 0.05); }
+		else if (e.tipo === 'piso') acorde(e.bien ? [36, 43, 48, 55] : [36, 33, 29], 0.1, 0.06);
 		else if (k === 'encuentro') acorde([38, 45, 44], 0.1, 0.05);
 		else if (k === 'rafaga') nota(300, 900, 0.8, 0.03, 'sine');
 		else if (k === 'portal') { nota(120, 480, 0.9, 0.05, 'sine'); acorde([40, 47, 52], 0.12, 0.04); }

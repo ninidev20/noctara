@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { alDia, retoDe } from '../src/juego/guardado';
 import { bot } from '../src/nucleo/bot';
-import { EFECTOS, FORMAS, REACCIONES, type Hechizo, NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
+import { EFECTOS, FORMAS, REACCIONES, UNICAS, type Unica, type Hechizo, NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
 import {
-	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, vidaMaxima, recargaHechizo, OFICIOS, puntosDe, salidas, type Heroe,
+	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, conjuntoDe, formaHeroe, vidaMaxima, recargaHechizo, OFICIOS, puntosDe, salidas, type Heroe,
 	type Bicho, type Entrada, type Evento, type Partida
 } from '../src/nucleo/simulacion';
 
@@ -65,7 +65,8 @@ describe('héroe', () => {
 
 describe('armas', () => {
 	for (const tipo of TIPOS_ARMA) test(`${tipo}: pega a lo que apunta y no a la espalda`, () => {
-		for (const [mira, toca] of [[0, true], [Math.PI, false]] as const) {
+		for (const [mira, toca] of [[0, true], [Math.PI, tipo === 'campana']] as const) {
+			// La campana suena a la redonda.
 			const { p, b, h } = duelo('mole', 34);
 			h.arma = armaInicial(tipo);
 			for (let i = 0; i < 25; i++) paso(p, [{ ...QUIETO, mira, atacar: true }]);
@@ -235,12 +236,12 @@ test('misma semilla y mismas entradas dan la misma partida', () => {
 	correr(b, 60, bot);
 	expect(a).toEqual(b);
 });
-test('se empieza pegando poquito y con cien de vida', () => {
+test('se empieza pegando poquito y con casi cien de vida', () => {
 	const { p, h } = duelo('mole', 25);
 	paso(p, [{ ...QUIETO, mira: 0, atacar: true }]);
 	const g = p.eventos.find((e) => e.tipo === 'golpe');
 	expect(g?.tipo === 'golpe' && g.dano / (g.critico ? 3 : 1)).toBeLessThan(25);
-	expect(h.vidaMax).toBe(100);
+	expect(h.vidaMax).toBe(95);
 });
 test('puntos y fuerza se convierten de ida y vuelta', () => {
 	for (const o of OFICIOS) for (const f of [1, 2, 5, 12]) expect(fuerzaDe(o, puntosDe(o, f))).toBeCloseTo(f, 0);
@@ -344,6 +345,60 @@ describe('horda y caminos', () => {
 	test('el reto del día es igual para todos y cambia con la fecha', () => {
 		expect(retoDe('2026-12-25')).toEqual(retoDe('2026-12-25'));
 		expect(retoDe('2026-12-25').semilla).not.toBe(retoDe('2026-12-26').semilla);
+	});
+});
+
+describe('botín con alma y razas', () => {
+	const enForja = () => { const p = nuevaPartida(5), h = p.heroes[0]; p.lugar = 'pueblo'; p.ola = p.olaMax = 6; h.oro = 9999; return { p, h }; };
+	test('entrar al arma: cada piso la hace más fuerte y caer la pierde', () => {
+		const { p, h } = enForja();
+		h.arma = { ...forjar(p, 6, 2, 'lanza') };
+		obedecer(p, 0, { entrar: true });
+		expect(p.lugar).toBe('arma');
+		const antes = h.arma.poder;
+		correr(p, 3, () => QUIETO);
+		expect(p.piso).toBe(1);
+		p.porNacer = []; p.bichos = [];
+		paso(p, [QUIETO]);
+		expect(h.arma.poder).toBeGreaterThan(antes);
+		expect(p.portal).not.toBeNull();
+		p.bichos = []; h.vida = 0.5; h.invulnerable = 0;
+		p.marcas.push({ x: h.x, y: h.y, r: 30, reloj: 0.01, total: 1, dano: 50, de: -1, hechizo: null, aTodos: false });
+		paso(p, [QUIETO]);
+		expect([p.lugar, h.arma.nombre, h.caido, p.terminada]).toEqual(['pueblo', 'Lanza Regalada', false, false]);
+	});
+	test('fundir pasa la mejor virtud y gasta lo del suelo', () => {
+		const { p, h } = enForja();
+		p.botin.push({ id: 77, x: 0, y: 0, de: 0, arma: { ...forjar(p, 3, 1, 'arco'), extras: [{ clase: 'critico', valor: 15 }] }, prenda: null, pieza: null, cura: false, edad: 0 });
+		obedecer(p, 0, { fundir: 77 });
+		expect(h.arma.extras).toEqual([{ clase: 'critico', valor: 15 }]);
+		expect(p.botin.length).toBe(0);
+	});
+	test('dos prendas del mismo trofeo despiertan un conjunto', () => {
+		const { p, h } = enForja();
+		for (const m in h.materiales) h.materiales[m as Material] = 999;
+		obedecer(p, 0, { hacer: 'anillo', trofeo: 'farol' });
+		expect(conjuntoDe(h)).toBeNull();
+		const r = recargaHechizo(h, h.hechizos[0]!);
+		obedecer(p, 0, { hacer: 'collar', trofeo: 'farol' });
+		expect(conjuntoDe(h)).toBe('farol');
+		expect(recargaHechizo(h, h.hechizos[0]!)).toBeLessThan(r);
+	});
+	test('las nueve armas y las seis únicas pegan', () => {
+		expect(TIPOS_ARMA.length).toBe(9);
+		for (const arma of [...TIPOS_ARMA.map((t) => armaInicial(t)), ...(Object.keys(UNICAS) as Unica[]).map((u) => ({ ...armaInicial(UNICAS[u].tipo), unica: u }))]) {
+			const { p, b, h } = duelo('mole', 20);
+			h.arma = arma;
+			correr(p, 1.5, () => ({ ...QUIETO, mira: 0, atacar: true }));
+			expect(b.vida).toBeLessThan(b.vidaMax);
+		}
+	});
+	test('cada raza esquiva a su manera', () => {
+		const lejos = NOMBRES_PERSONAJE.map((r) => { const p = nuevaPartida(1, [nuevoHeroe(r)]); p.descanso = 99; paso(p, [{ ...QUIETO, mx: 1, esquivar: true }]); correr(p, 0.5, () => QUIETO); return Math.round(p.heroes[0].x); });
+		expect(new Set(lejos).size).toBe(4);
+	});
+	test('la forma sale de la «???» de las vidas anteriores', () => {
+		expect([{}, { espada: [120] }, { espada: [900], fuego: [200] }].map((m) => formaHeroe(nuevoHeroe('elfo', m)))).toEqual([0, 1, 2]);
 	});
 });
 

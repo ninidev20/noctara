@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ARMAS, ELEMENTOS, ENCUENTROS, EXTRAS, FORMAS, MATERIALES, PACTOS, PRENDAS, RAREZAS, SITIOS } from '../nucleo/datos';
+	import { ARMAS, ELEMENTOS, ENCUENTROS, EXTRAS, FORMAS, MATERIALES, PACTOS, PRENDAS, RAREZAS, SITIOS, UNICAS } from '../nucleo/datos';
 	import { corto } from '../nucleo/numeros';
 	import { danoDe, nombreOficio, precioDudoso, type Arma, type Prenda } from '../nucleo/simulacion';
 	import Guia from './Guia.svelte';
@@ -15,7 +15,7 @@
 	const mejora = $derived(mejoraDe(v.cerca));
 	const cartel = $derived.by(() => {
 		if (v.puerta) { const q = PACTOS[v.puerta]; return { nombre: q.nombre, nota: `Hasta el próximo jefe ${q.promete}, pero ${q.cobra}`, color: q.color, hacer: 'cruzar' }; }
-		if (v.portal) return { nombre: 'Portal al pueblo', nota: 'Vuelves con todo lo que juntaste', color: '#c79af0', hacer: 'cruzar' };
+		if (v.portal) return { nombre: 'Portal al pueblo', nota: v.lugar === 'arma' ? 'Sales con el arma más fuerte. Más abajo hay más' : 'Vuelves con todo lo que juntaste', color: '#c79af0', hacer: 'cruzar' };
 		if (v.sitio) return { nombre: SITIOS[v.sitio].nombre, nota: SITIOS[v.sitio].nota, color: '#ffd34d', hacer: 'abrir' };
 		if (v.encuentro) { const q = ENCUENTROS[v.encuentro]; return { ...q, nota: v.encuentro === 'mercader' ? `${q.nota} Pide ${precioDudoso(v)} de oro.` : q.nota, color: '#ffd34d' }; }
 		return null;
@@ -33,7 +33,7 @@
 			{#if v.pacto}<p class="pacto" style:color={PACTOS[v.pacto].color}>{PACTOS[v.pacto].nombre}</p>{/if}
 			{#if v.amigo}<div class="barra amigo" role="img" aria-label="Vida de {v.amigo.nombre}"><i style:transform="scaleX({v.amigo.vida})"></i><span>{v.amigo.caido ? `${v.amigo.nombre} cayó` : v.amigo.nombre}</span></div>{/if}
 		</div>
-		<p class="ola">{#if v.lugar === 'pueblo'}Pueblo{:else}Ola <span class="num">{v.ola}</span>{/if}</p>
+		<p class="ola">{#if v.lugar === 'pueblo'}Pueblo{:else if v.lugar === 'arma'}Piso <span class="num">{Math.max(1, v.piso)}</span>{:else}Ola <span class="num">{v.ola}</span>{/if}</p>
 		<div class="fila menu">
 			<button class={['libro', { nuevo: sinPiezas }]} aria-label="Grimorio" onclick={() => juego.abrirGrimorio()}><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 2h4v1h2V2h4v8H7v1H5v-1H1zM2 3v6h3V4H4V3zM7 4v5h3V3H8v1z" /></svg></button>
 			<button class="libro" aria-label="Tus cosas" onclick={() => juego.abrirHoja()}><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h4v2h2v1h1v7H1V4h1V3h2zM5 2v1h2V2zM2 5v5h8V5H8v2H4V5z" /></svg></button>
@@ -56,6 +56,7 @@
 			<b>{v.cerca.nombre}{v.cerca.mejoras ? ` +${v.cerca.mejoras}` : ''}</b>
 			<span>{RAREZAS[v.cerca.rareza].nombre} · {'clase' in v.cerca ? `+${Math.round(v.cerca.poder * 100)} % ${PRENDAS[v.cerca.clase].hace}` : `${corto(danoDe(v.cerca))} por golpe`} <strong class={{ peor: mejora < 0 }}>{mejora >= 0 ? '+' : ''}{mejora > 999 ? '999' : mejora} %</strong></span>
 			{#if v.cerca.extras.length && mejora > -25}<span>{v.cerca.extras.map((e) => `+${e.valor}${EXTRAS[e.clase].texto}`).join(', ')}</span>{/if}
+			{#if 'unica' in v.cerca && v.cerca.unica}<span class="alma">{UNICAS[v.cerca.unica].nota}</span>{/if}
 			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para {'clase' in v.cerca ? 'ponértelo' : 'cambiar'}</span><span class="solo-tacto">Toca el cuadro para {'clase' in v.cerca ? 'ponértelo' : 'cambiar'}</span></em>
 		</button>
 	{:else if cartel}
@@ -98,7 +99,7 @@
 	.barra { position: relative; height: 28px; background: #2a1a2c; border: 3px solid var(--borde); overflow: hidden; }
 	.barra i { position: absolute; inset: 0; background: var(--brasa); box-shadow: inset 0 -6px 0 #a93535; transform-origin: 0 0; }
 	.barra span { position: absolute; inset: 0; text-align: center; font: 600 15px/21px Figtree, system-ui, sans-serif; text-shadow: 0 1px 0 var(--borde), 0 0 3px var(--borde); }
-	.cuenta { display: flex; gap: 14px; font: 500 17px/1.2 var(--pixel); text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
+	.cuenta { display: flex; gap: 12px; white-space: nowrap; font: 500 17px/1.2 var(--pixel); text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
 	.pacto { font: 500 15px/1.2 var(--pixel); text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
 	.oro { color: var(--oro); }
 	.cuenta b, .oficios b { display: inline-block; animation: sube .35s; }
@@ -124,6 +125,7 @@
 	.cerca { touch-action: none; position: absolute; left: 50%; bottom: 128px; translate: -50% 0; display: grid; gap: 2px; width: max-content; max-width: min(340px, 92vw); padding: 8px 14px 10px; background: #10191ff2; border-color: var(--r); box-shadow: none; text-align: center; }
 	.cerca b { font-size: 20px; line-height: 1.1; color: var(--r); }
 	.cerca span { font: 15px/1.35 Figtree, system-ui, sans-serif; }
+	.cerca .alma { color: var(--oro); }
 	.cerca strong { color: #8fd68a; } .cerca .peor { color: #ff8a78; }
 	.cerca em, .cerca em span { font: 500 16px var(--pixel); color: var(--oro); }
 	footer { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; pointer-events: none; }

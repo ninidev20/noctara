@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { ARMAS, MATERIALES, OLAS_POR_ZONA, PRENDAS, RAREZAS, RECETAS, SITIOS, TIPOS_ARMA, TROFEOS, ZONAS, zonaDe, type ClasePrenda, type Material, type Sitio, type TipoArma } from '../nucleo/datos';
-	import { alcanza, costoHacer, costoMejorar, nombreOficio, oficioDe, rarezaSegura, salidas } from '../nucleo/simulacion';
+	import { ARMAS, EXTRAS, MATERIALES, OLAS_POR_ZONA, PRENDAS, RAREZAS, RECETAS, SITIOS, TIPOS_ARMA, TROFEOS, ZONAS, zonaDe, type ClasePrenda, type Material, type Sitio, type TipoArma } from '../nucleo/datos';
+	import { alcanza, costoHacer, costoMejorar, nombreOficio, precioEntrar, oficioDe, rarezaSegura, salidas } from '../nucleo/simulacion';
 	import Bolsa from './Bolsa.svelte';
 	import Cosa from './Cosa.svelte';
 	import Costo from './Costo.svelte';
@@ -34,6 +34,17 @@
 					</div>
 				{/each}
 			</section>
+			{#if sitio === 'forja'}
+				<section aria-label="Más cosas para tu arma">
+					{#if !juego.enLinea}<button disabled={v.heroe.oro < precioEntrar(v.heroe)} onclick={() => { juego.pedir({ entrar: true }); juego.seguir(); }}><b>Entrar a tu arma</b><small>Adentro hay un mundo. Cada piso la hace 16 % más fuerte; si caes, la pierdes.</small><small class="precio">Oro {precioEntrar(v.heroe)}</small></button>{/if}
+				</section>
+				{#if v.sueltas.length}
+					<fieldset>
+						<legend>Fundir lo que dejaste en el suelo: su mejor virtud pasa a tu arma</legend>
+						{#each v.sueltas as x (x.id)}{const cosa = $derived(x.arma ?? x.prenda!)}<button onclick={() => juego.pedir({ fundir: x.id })}>{cosa.nombre}<small>{cosa.extras.length ? cosa.extras.map((e) => `+${e.valor}${EXTRAS[e.clase].texto}`).join(', ') : 'Sin virtudes: solo da oro'}</small></button>{/each}
+					</fieldset>
+				{/if}
+			{/if}
 			{#if tengo.length}
 				<fieldset>
 					<legend>Usar un trofeo: sale Épica o Absurda</legend>

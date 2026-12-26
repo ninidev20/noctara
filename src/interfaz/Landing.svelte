@@ -38,7 +38,7 @@
 	</div></section>
 	<section><div>
 		<h2>Empiezas con una espadita regalada</h2>
-		<p>Los bichos sueltan varitas, lanzas, martillos, dagas y arcos. Cada arma cambia cómo pegas, y las raras tienen números que dan risa.</p>
+		<p>Los bichos sueltan varitas, guadañas, martillos, campanas y hasta puños. Cada arma cambia cómo pegas, y las raras tienen números que dan risa.</p>
 	</div></section>
 	<section><div>
 		<h2>Te vuelves lo que practicas</h2>
