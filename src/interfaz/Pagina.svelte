@@ -11,7 +11,7 @@
 		precio: { titulo: 'Un pago y es tuyo', partes: [
 			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tu partida se guarda, y si compras sigues desde ahí.']],
 			['Juego completo: 4.99 USD', ['Un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
-			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. La compra queda en tu cuenta NiniDev20. Se entra con Google, con GitHub o con un PIN que te llega al correo. Al volver de pagar, el juego ya está completo.', 'También recibes una clave por correo, como respaldo. Sirve para llevar la compra a otra cuenta si ya no puedes entrar a la tuya.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
+			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. La compra queda en tu cuenta NiniDev20. Se entra con Google, con GitHub o con un PIN que te llega al correo. Al volver de pagar, el juego ya está completo.', 'También recibes un correo con un enlace a tu clave, como respaldo. Sirve para llevar la compra a otra cuenta si ya no puedes entrar a la tuya.', 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
 			['Hoy', ['La venta está abierta. El juego sigue en desarrollo: lo que compras es lo que ya se puede jugar, y las mejoras que lleguen después van incluidas.']]
 		] },
 		reembolsos: { titulo: 'Reembolsos', partes: [
@@ -43,7 +43,7 @@
 		precio: { titulo: 'Pay once, keep it', partes: [
 			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your run is saved, and if you buy you continue from there.']],
 			['Full game: 4.99 USD', ['One-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
-			['Delivery', ['Noctara is a browser game for computers and phones. The purchase stays in your NiniDev20 account, which you enter with Google, GitHub or a PIN sent to your email. When you return from paying, the full game is ready.', 'You also receive a key by email as a backup. Use it to move the purchase to another account if you can no longer enter yours.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
+			['Delivery', ['Noctara is a browser game for computers and phones. The purchase stays in your NiniDev20 account, which you enter with Google, GitHub or a PIN sent to your email. When you return from paying, the full game is ready.', 'You also receive an email with a link to your key, as a backup. Use it to move the purchase to another account if you can no longer enter yours.', 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
 			['Today', ['Sales are open. The game is still in development: you are buying what can be played now, and later improvements are included.']]
 		] },
 		reembolsos: { titulo: 'Refunds', partes: [
