@@ -3,7 +3,7 @@
 import type { Especie, Personaje } from '../nucleo/datos';
 import { LAMINAS, type Lamina as Primera } from './laminas';
 import type { LAMINAS2 } from './laminas2';
-import { lienzo } from './sprites';
+import { aliviar, almacen, apartar, type Recorte } from './sprites';
 
 /** Píxeles finos por unidad del mundo. */
 export const FINO = 2;
@@ -29,7 +29,8 @@ type Forma = `${'humano' | 'elfo' | 'brotal' | 'nacaro'}${2 | 3}`;
 export type Cual = Especie | Personaje | Forma;
 /** Las cuatro primeras razas cambian de aspecto con la «???»; las demás, solo de halo. */
 export const figuraDe = (raza: Personaje, forma: number): Cual => { const k = `${raza}${forma + 1}`; return forma && k in TITERES ? (k as Forma) : raza; };
-export interface Lienzos { normal: [HTMLCanvasElement, HTMLCanvasElement]; blanco: [HTMLCanvasElement, HTMLCanvasElement] }
+interface Par { readonly 0: Recorte; readonly 1: Recorte }
+export interface Lienzos { normal: Par; blanco: Par }
 
 type Caja = readonly [x0: number, y0: number, x1: number, y1: number];
 interface Pata { caja: Caja; /** Desfase en el paso, de 0 a 1. */ fase: number }
@@ -236,8 +237,8 @@ function cuerpoOscuro(d: Dibujo, x0: number, y0: number, x1: number, y1: number)
 	return oscuros > n * 0.5;
 }
 export function estampar(datos: Int32Array, W: number, H: number, tinta = -1): Lienzos {
-	const hacer = (blanco: boolean, reves: boolean) => {
-		const [cv, x] = lienzo(W, H), img = x.createImageData(W, H);
+	const hacer = (blanco: boolean, reves: boolean): Recorte => {
+		const [r, x] = apartar(W, H), img = x.createImageData(W, H);
 		for (let i = 0; i < datos.length; i++) {
 			let v = datos[i];
 			if (v < 0) continue;
@@ -245,16 +246,21 @@ export function estampar(datos: Int32Array, W: number, H: number, tinta = -1): L
 			const px = i % W, j = ((i - px) + (reves ? W - 1 - px : px)) * 4;
 			img.data[j] = v >> 16; img.data[j + 1] = (v >> 8) & 255; img.data[j + 2] = v & 255; img.data[j + 3] = 255;
 		}
-		x.putImageData(img, 0, 0);
-		return cv;
+		x.putImageData(img, r.sx, r.sy);
+		return r;
 	};
-	return { normal: [hacer(false, false), hacer(false, true)], blanco: [hacer(true, false), hacer(true, true)] };
+	// Cada lado se pinta cuando alguien lo pide: la mayoría no se llega a ver.
+	const par = (blanco: boolean): Par => {
+		let a: Recorte | undefined, b: Recorte | undefined;
+		return { get 0() { return (a ??= hacer(blanco, false)); }, get 1() { return (b ??= hacer(blanco, true)); } };
+	};
+	return { normal: par(false), blanco: par(true) };
 }
 /** ¿Este píxel está rodeado? Sirve para que el destello conserve la silueta. */
 const lleno = (d: Int32Array, W: number, i: number) => d[i - 1] >= 0 && d[i + 1] >= 0 && d[i - W] >= 0 && d[i + W] >= 0;
 
 // ── Cuadros, armados la primera vez que hacen falta ──
-const hechos = new Map<string, Lienzos>();
+const hechos = almacen<Lienzos>();
 const TIEMPOS = 8;
 export function cuadro(k: Cual, q: Pose): Lienzos {
 	if (!hay(k)) k = 'murmullo';
@@ -264,26 +270,25 @@ export function cuadro(k: Cual, q: Pose): Lienzos {
 	if (c) { ultimo.set(k, c); return c; }
 	const hacer = () => {
 		if (hechos.has(clave)) return hechos.get(clave)!;
-		const antes = performance.now();
 		const l = posar(k, { t: t / TIEMPOS, anda: q.anda, a: a / 3, ojos: q.ojos });
 		hechos.set(clave, l);
-		gastado += performance.now() - antes;
 		return l;
 	};
-	// Si este cuadro de pantalla ya armó bastante, se repite la última pose y esta queda en cola.
-	const previo = ultimo.get(k);
-	if (previo && gastado > TOPE) {
-		if (!enCola.has(clave)) { enCola.add(clave); pendientes.unshift(() => { enCola.delete(clave); hacer(); }); }
-		return previo;
-	}
-	const l = hacer();
-	ultimo.set(k, l);
+	const previo = ultimo.get(k), l = conTope(clave, hacer, previo);
+	if (l !== previo) ultimo.set(k, l);
 	return l;
+}
+/** Si este cuadro de pantalla ya armó bastante, se usa `previo` y lo nuevo queda en cola. */
+export function conTope<T>(clave: string, hacer: () => T, previo: T | undefined): T {
+	const armar = () => { const antes = performance.now(), l = hacer(); gastado += performance.now() - antes; return l; };
+	if (previo === undefined || gastado <= TOPE) return armar();
+	if (!enCola.has(clave)) { enCola.add(clave); pendientes.unshift(() => { enCola.delete(clave); armar(); }); }
+	return previo;
 }
 /** Milisegundos de armar figuras que se permiten por cuadro de pantalla. */
 const TOPE = 3;
 let gastado = 0;
-const ultimo = new Map<Cual, Lienzos>();
+const ultimo = almacen<Lienzos>();
 const enCola = new Set<string>();
 const pendientes: (() => void)[] = [];
 /** Deja en cola los cuadros de lo que está por salir, para no armarlos en plena pelea. */
@@ -297,5 +302,6 @@ export function precalentar(cuales: Cual[]) {
 /** Al empezar cada cuadro de pantalla: adelanta trabajo sin pasarse del tope. */
 export function avanzarCola() {
 	gastado = 0;
+	aliviar();
 	while (pendientes.length && gastado < TOPE * 0.6) { const n = gastado; pendientes.shift()!(); if (gastado > n) break; }
 }

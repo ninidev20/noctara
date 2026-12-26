@@ -5,7 +5,7 @@ import { Director } from '../juego/director';
 import { Escena } from '../juego/escena';
 import { arteListo } from '../juego/figuras';
 import { ACCIONES, cargar, guardar, hoy, juntar, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes, type Guardado } from '../juego/guardado';
-import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
+import { recordarSala, salaPendiente, codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
 import { despertar, fanfarria, musica, ponerVolumen, sonar } from '../juego/sonido';
 import { buscarCuenta, DEMO, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
 import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
@@ -73,6 +73,7 @@ export class Juego {
 	private yo = 0;
 	private lazo: Lazo | null = null;
 	private intento = 0;
+	private alto?: AbortController;
 	private entradaAmigo: Entrada = { ...QUIETO };
 	private llegada: Partida | null = null;
 	private porEnviar: Evento[] = [];
@@ -102,11 +103,14 @@ export class Juego {
 		this.controles.alHoja = () => (this.modo === 'hoja' ? this.seguir() : this.abrirHoja());
 		this.aplicar();
 		if (this.invitacion) this.modo = 'elegir';
+		else { const s = salaPendiente(); if (s) void this.abrirSala(s.personaje in PERSONAJES ? s.personaje : 'humano', s.codigo); }
 		if (this.guardado.estreno && this.guardado.estreno !== hoy()) this.contar('vuelve');
 		if (!this.guardado.estreno) this.guardado = { ...this.guardado, estreno: hoy() };
 		this.contar('abre');
 		void this.buscarCuenta();
 		addEventListener('scroll', () => this.leerScroll(), { passive: true });
+		// Una partida que empezó sola, al volver a la página, suena con el primer toque.
+		addEventListener('pointerdown', () => this.enPartida && despertar(), { passive: true });
 		addEventListener('resize', () => { this.escena.medir(); this.enfocar(); });
 		addEventListener('hashchange', () => { const c = codigoDelEnlace(); if (c && !this.lazo) { this.invitacion = c; this.modo = 'elegir'; } });
 		document.addEventListener('visibilitychange', () => {
@@ -125,7 +129,7 @@ export class Juego {
 			else if (this.modo === 'jugando') this.pausar();
 		});
 		this.enfocar();
-		let antes = performance.now(), sobra = 0, congelado = 0;
+		let antes = performance.now(), sobra = 0, congelado = 0, sinPintar = 0, letrero = 0;
 		const cuadro = (ahora: number) => {
 			// Se pide primero: si un cuadro falla, el siguiente llega igual.
 			requestAnimationFrame(cuadro);
@@ -134,16 +138,27 @@ export class Juego {
 			// Con un amigo conectado la partida no se detiene en los menús.
 			const corre = ['landing', 'elegir', 'sala', 'jugando'].includes(this.modo) || (this.modo === 'ajustes' && !this.enPartida) || (this.enLinea && this.modo !== 'fin');
 			if (corre) {
-				if (congelado > 0) congelado -= dt;
+				const quieto = congelado > 0;
+				let tics = 0;
+				if (quieto) congelado -= dt;
 				else sobra += dt;
+				// Tras un tirón largo se perdona lo atrasado: alcanzarlo todo de golpe sería otro tirón.
+				if (sobra > DT * 4) sobra = DT * 4;
 				while (sobra >= DT) {
 					sobra -= DT;
+					tics++;
 					const pausa = this.tic();
 					if (pausa && !calma && !this.enLinea) { congelado = pausa; sobra = 0; }
 				}
-				this.escena.dibujar(this.partida, dt);
+				sinPintar += dt;
+				// En pantallas de 90 o 120 Hz no se repite un dibujo que no cambió: el teléfono se calienta y se frena.
+				if (!tics && !quieto) return;
+				this.escena.dibujar(this.partida, sinPintar);
+				sinPintar = 0;
 				if (this.enPartida) musica(this.partida.lugar !== 'noche' ? 0 : zonaDe(this.partida.ola, this.partida.ruta), this.partida.bichos.some((b) => RASGOS[b.especie].jefe));
-				this.mostrar();
+				this.moverPalanca();
+				// Los letreros cambian veinte veces por segundo; lo demás lo pinta el lienzo.
+				if (ahora - letrero > 48) { letrero = ahora; this.mostrar(); }
 			}
 		};
 		requestAnimationFrame(cuadro);
@@ -283,6 +298,10 @@ export class Juego {
 		setTimeout(() => this.celebrar(), 4200);
 	}
 
+	private moverPalanca() {
+		const { palanca: t } = this.controles, a = this.palanca, viva = t.id !== -1;
+		if (this.enPartida && (a.viva !== viva || (viva && (a.x !== t.x || a.y !== t.y || a.mx !== t.mx || a.my !== t.my)))) this.palanca = { x: t.x, y: t.y, mx: t.mx, my: t.my, viva };
+	}
 	private mostrar() {
 		const p = this.partida;
 		if (this.modo === 'landing') {
@@ -291,9 +310,7 @@ export class Juego {
 		}
 		if (!this.enPartida) return;
 		// Dos veces por segundo sobra.
-		if (++this.vueltas % 30 === 0) this.revisarLogros();
-		const { palanca: t } = this.controles;
-		if (this.palanca.viva || t.id !== -1) this.palanca = { x: t.x, y: t.y, mx: t.mx, my: t.my, viva: t.id !== -1 };
+		if (++this.vueltas % 10 === 0) this.revisarLogros();
 		const h = p.heroes[this.yo], o = p.heroes[1 - this.yo];
 		const j = p.bichos.find((b) => RASGOS[b.especie].jefe);
 		const usados: Oficio[] = [h.arma.tipo, ...new Set(h.hechizos.filter((s) => !!s).map((s) => s.e)), 'esquive', 'aguante'];
@@ -481,6 +498,8 @@ export class Juego {
 	}
 	volver() {
 		this.intento++;
+		this.alto?.abort();
+		recordarSala(null);
 		this.lazo?.cerrar();
 		this.lazo = null;
 		this.enLinea = false;
@@ -576,9 +595,9 @@ export class Juego {
 	}
 
 	// ── Con un amigo ──
-	async abrirSala(personaje: Personaje) {
+	async abrirSala(personaje: Personaje, codigo = codigoNuevo()) {
 		despertar();
-		const codigo = codigoNuevo();
+		recordarSala({ codigo, personaje });
 		this.enlace = enlaceDe(codigo);
 		await this.unir(codigo, 'anfitrion', personaje);
 	}
@@ -590,13 +609,16 @@ export class Juego {
 	private async unir(codigo: string, rol: 'anfitrion' | 'invitado', personaje: Personaje) {
 		const intento = ++this.intento;
 		const vigente = () => intento === this.intento;
+		this.alto?.abort();
+		const alto = (this.alto = new AbortController());
 		this.fallaSala = '';
 		this.ultimo = personaje;
 		this.estadoSala = 'Abriendo la sala…';
 		this.modo = 'sala';
 		try {
 			await arteListo;
-			const lazo = await conectar(codigo, rol, (e) => vigente() && (this.estadoSala = e === 'esperando' ? 'Esperando a tu amigo…' : 'Conectando con tu amigo…'));
+			const lazo = await conectar(codigo, rol, (e) => vigente() && (this.estadoSala = { esperando: 'Esperando a tu amigo…', conectando: 'Conectando con tu amigo…', ausente: 'Tu amigo todavía no está en la sala. Empieza en cuanto entre.' }[e]), alto.signal);
+			recordarSala(null);
 			if (!vigente()) return lazo.cerrar();
 			this.lazo = lazo;
 			this.estadoSala = 'Conectado. Empezando…';
@@ -630,7 +652,9 @@ export class Juego {
 				}, alCerrar);
 			}
 		} catch (e) {
-			if (vigente()) this.fallaSala = (e as Error).message;
+			if (!vigente()) return;
+			recordarSala(null);
+			this.fallaSala = (e as Error).message;
 		}
 	}
 	private seFue(motivo: string) {

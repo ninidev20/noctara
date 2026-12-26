@@ -50,23 +50,32 @@ export default {
 /** Una sala: un anfitrión y un invitado que se pasan los datos para conectarse directo. */
 export class Sala extends DurableObject<Entorno> {
 	async fetch(pedido: Request): Promise<Response> {
-		const rol = new URL(pedido.url).searchParams.get('rol') === 'anfitrion' ? 'anfitrion' : 'invitado';
+		const q = new URL(pedido.url).searchParams, rol = q.get('rol') === 'anfitrion' ? 'anfitrion' : 'invitado';
+		const yo = q.get('yo')?.match(/^[a-z0-9]{8}$/)?.[0] ?? '';
 		const { 0: cliente, 1: servidor } = new WebSocketPair();
-		const rechazo = this.ctx.getWebSockets(rol).length ? 'llena' : rol === 'invitado' && !this.ctx.getWebSockets('anfitrion').length ? 'vacia' : null;
-		if (rechazo) {
+		const abiertos = (quien: string) => this.ctx.getWebSockets(quien).filter((w) => w.readyState === WebSocket.OPEN);
+		// Quien vuelve de otra app deja atrás una conexión congelada: se cierra y recupera su lugar.
+		const [suyos, ajenos] = [abiertos(rol).filter((w) => yo && this.ctx.getTags(w)[1] === yo), abiertos(rol).filter((w) => !yo || this.ctx.getTags(w)[1] !== yo)];
+		if (ajenos.length) {
 			servidor.accept();
-			servidor.send(JSON.stringify({ sala: rechazo }));
-			servidor.close(4000, rechazo);
+			servidor.send(JSON.stringify({ sala: 'llena' }));
+			servidor.close(4000, 'llena');
 		} else {
-			this.ctx.acceptWebSocket(servidor, [rol]);
-			if (rol === 'invitado') this.ctx.getWebSockets('anfitrion')[0].send(JSON.stringify({ sala: 'llego' }));
+			for (const w of suyos) w.close(4001, 'volvio');
+			this.ctx.acceptWebSocket(servidor, [rol, yo]);
+			const anfitrion = rol === 'anfitrion' ? servidor : abiertos('anfitrion')[0];
+			if (abiertos('invitado').length || rol === 'invitado') {
+				if (anfitrion) anfitrion.send(JSON.stringify({ sala: 'llego' }));
+				else servidor.send(JSON.stringify({ sala: 'espera' }));
+			}
 		}
 		return new Response(null, { status: 101, webSocket: cliente });
 	}
 	webSocketMessage(ws: WebSocket, m: string | ArrayBuffer) {
 		if (typeof m !== 'string' || m.length > 20000) return;
 		const otro = this.ctx.getTags(ws)[0] === 'anfitrion' ? 'invitado' : 'anfitrion';
-		this.ctx.getWebSockets(otro)[0]?.send(m);
+		// La última es la que vale: las anteriores se están cerrando.
+		this.ctx.getWebSockets(otro).filter((w) => w.readyState === WebSocket.OPEN).at(-1)?.send(m);
 	}
 	webSocketClose(ws: WebSocket) {
 		ws.close();

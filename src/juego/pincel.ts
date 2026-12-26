@@ -1,5 +1,6 @@
 // Un pincel que modela en vez de copiar: cada figura es una lista de volúmenes con material y luz, y
 // de ahí salen los píxeles. Cambiar la pose da otro cuadro de animación sin dibujarlo de nuevo.
+import { apartar, type Recorte } from './sprites';
 
 /** Del tono más oscuro al más claro. */
 export type Rampa = readonly string[];
@@ -139,23 +140,16 @@ export class Pincel {
 		}
 		return c;
 	}
-	lienzos(): { normal: [HTMLCanvasElement, HTMLCanvasElement]; blanco: [HTMLCanvasElement, HTMLCanvasElement] } {
-		const c = this.contorno();
-		const hacer = (blanco: boolean, reves: boolean) => {
-			const cv = document.createElement('canvas');
-			cv.width = this.ancho;
-			cv.height = this.alto;
-			const x = cv.getContext('2d')!, img = x.createImageData(this.ancho, this.alto);
-			c.forEach((col, i) => {
-				if (!col) return;
-				const px = i % this.ancho, py = (i / this.ancho) | 0, j = (py * this.ancho + (reves ? this.ancho - 1 - px : px)) * 4;
-				const [r, g, b] = blanco ? (this.color[i] ? [255, 251, 232] : [255, 211, 120]) : rgb(col);
-				img.data.set([r, g, b, 255], j);
-			});
-			x.putImageData(img, 0, 0);
-			return cv;
-		};
-		return { normal: [hacer(false, false), hacer(false, true)], blanco: [hacer(true, false), hacer(true, true)] };
+	/** El dibujo terminado, listo para estampar. */
+	recorte(blanco = false): Recorte {
+		const c = this.contorno(), [r, x] = apartar(this.ancho, this.alto), img = x.createImageData(this.ancho, this.alto);
+		c.forEach((col, i) => {
+			if (!col) return;
+			const [a, b, d] = blanco ? (this.color[i] ? [255, 251, 232] : [255, 211, 120]) : rgb(col), j = i * 4;
+			img.data[j] = a; img.data[j + 1] = b; img.data[j + 2] = d; img.data[j + 3] = 255;
+		});
+		x.putImageData(img, r.sx, r.sy);
+		return r;
 	}
 }
 
