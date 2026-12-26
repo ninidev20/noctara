@@ -1,5 +1,4 @@
 import { ACCIONES, teclaDe, type Accion, type Ajustes } from './guardado';
-import type { Hechizo } from '../nucleo/datos';
 import type { Entrada, Partida } from '../nucleo/simulacion';
 import type { Escena } from './escena';
 
@@ -27,6 +26,7 @@ export class Controles {
 	activo = false;
 	alPausar = () => {};
 	alGrimorio = () => {};
+	alHoja = () => {};
 
 	constructor() {
 		window.addEventListener('keydown', (e) => {
@@ -36,9 +36,10 @@ export class Controles {
 			this.teclas.add(a);
 			if (e.repeat) return;
 			if (a === 'esquivar') this.esquivar = true;
-			else if (a[0] === 'h') this.hechizo = Number(a[1]);
+			else if (/^h\d$/.test(a)) this.hechizo = Number(a[1]);
 			else if (a === 'tomar') this.tomar = true;
 			else if (a === 'grimorio') this.alGrimorio();
+			else if (a === 'hoja') this.alHoja();
 		});
 		window.addEventListener('keyup', (e) => { const a = this.mapa[e.code] ?? FIJAS[e.code]; if (a) this.teclas.delete(a); });
 		window.addEventListener('blur', () => this.soltar());
@@ -53,7 +54,7 @@ export class Controles {
 	pedirEsquive() { this.esquivar = true; }
 	pedirHechizo(i: number) { this.hechizo = i; }
 	pedirArma() { this.tomar = true; }
-	armar(hueco: number, hechizo: Hechizo) { this.orden = { hueco, hechizo }; }
+	pedir(orden: Entrada['orden']) { this.orden = orden; }
 
 	/** Acción de Svelte para la zona de juego. */
 	zona = (el: HTMLElement) => {

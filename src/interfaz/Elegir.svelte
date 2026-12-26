@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ARMAS, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
 	import Clave from './Clave.svelte';
+	import { numeroDon } from '../nucleo/simulacion';
 	import Figura from './Figura.svelte';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
@@ -19,13 +20,13 @@
 					<b>{PERSONAJES[p].nombre}</b>
 					{#if !juego.guardado.abiertos.includes(p)}<span>{PERSONAJES[p].comoSeAbre}</span>
 					{:else if cerrado(p)}<span>En el juego completo.</span>
-					{:else}<span><em>{ARMAS[PERSONAJES[p].arma].nombre}.</em> {PERSONAJES[p].mana}</span>{/if}
+					{:else}<span><em>{ARMAS[PERSONAJES[p].arma].nombre}.</em> {PERSONAJES[p].mana}</span>{#if juego.guardado.marcas[p]}<span class="don">??? <span class="num">{numeroDon(juego.guardado.marcas[p])}</span></span>{/if}{/if}
 				</button>
 			{/each}
 		</div>
 		<details>
 			<summary>Controles</summary>
-			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Clic derecho carga un golpe fuerte y sale al soltarlo. Espacio esquiva: si lo haces justo a tiempo, el siguiente golpe es un remate. Q, E, R y F lanzan hechizos. G recoge un arma y Tab abre el grimorio. Las teclas se cambian en Ajustes. También sirve un control de consola.</p>
+			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Clic derecho carga un golpe fuerte y sale al soltarlo. Espacio esquiva: si lo haces justo a tiempo, el siguiente golpe es un remate. Q, E, R y F lanzan hechizos. G recoge lo que tienes a los pies, Tab abre el grimorio y C tus cosas. Las teclas se cambian en Ajustes. También sirve un control de consola.</p>
 			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas, cargas, esquivas y lanzas hechizos. El libro de arriba abre el grimorio.</p>
 		</details>
 		<div class="fila">
@@ -55,6 +56,7 @@
 	b { font-size: 24px; line-height: 1; }
 	span { font: 15px/1.35 Figtree, system-ui, sans-serif; }
 	em { font-style: normal; font-weight: 600; color: var(--oro); }
+	.don { color: var(--oro); }
 	summary { cursor: pointer; min-height: 32px; }
 	details p { font-size: 16px; max-width: 62ch; }
 	@media (max-width: 720px) {

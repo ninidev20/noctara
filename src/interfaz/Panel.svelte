@@ -15,12 +15,14 @@
 			<div class="fila">
 				<button class="principal" onclick={() => juego.seguir()}>Seguir</button>
 				<button onclick={() => juego.abrirGrimorio()}>Grimorio</button>
+				<button onclick={() => juego.abrirHoja()}>Tus cosas</button>
 				<button onclick={() => juego.abrirAjustes()}>Ajustes</button>
 				<button onclick={() => juego.volver()}>Salir</button>
 			</div>
 		{:else if r}
 			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Hasta aquí llega la demo' : r.titulo}</h2>
 			<p>{juego.modo === 'demo' ? 'Pasaste diez olas. La noche sigue en el juego completo, con todas las razas y sin final.' : r.texto}</p>
+			{#if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
 			{#if r.record && juego.modo === 'fin'}<p class="oro">Es tu mejor ola.</p>{/if}
 			{#each r.abiertos as p (p)}
 				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>

@@ -6,7 +6,6 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada y juga
 
 ## Qué le falta hoy, sin adornos
 
-- **No hay razón para volver (R).** Si ya lo disfrutaste una vez, nada te llama de vuelta: es lo más importante por resolver.
 - **Las partidas se parecen.** Cambian el arma y las piezas que caen, pero el recorrido es siempre el mismo.
 - **Los hechizos no se hablan entre sí.** Ochenta combinaciones, y ninguna cambia por lo que lanzaste antes.
 - **La dificultad es casi pura matemática.** Más vida y más daño, no más ingenio.
@@ -18,7 +17,7 @@ Las versiones 0.1 a 0.8 están hechas y la etapa 1 (0.9) está programada y juga
 1. **Profundidad antes que cantidad.** Algo nuevo entra si cambia cómo juegas. Si al quitarlo nadie lo extraña, no entra.
 2. **El reloj lo marca jugar, no programar.** Ninguna etapa se cierra sin que la jueguen Ricardo y dos personas más. Lo que no divierta se rehace o se borra.
 3. **Se publica en cada etapa**, gratis, desde ya. La venta se enciende en la 1.0.
-4. **Nada de mejorar al personaje en un menú entre partidas (R).** Lo que se conserva es la «???», lo que descubres y a quién conoces.
+4. **Al morir se pierde todo menos la «???» (R).** Cada estadística sube un punto cada vez que haces eso, y 1 más por cada vida anterior cuya marca aún no alcanzas. No hay niveles, como en el cuento de la rata (R).
 5. **Sin registro, directo entre amigos y cargando al instante (R).** La primera carga hoy pesa unos 85 KB comprimidos; lo nuevo llega después, sin frenar el inicio.
 
 ## Etapa 1 · 0.9 — Que pegar dé gusto · programada, faltan dos personas que la jueguen
@@ -31,12 +30,24 @@ Primero, porque todo lo demás se apoya en esto.
 - A los jefes se les rompe la postura.
 - Cuatro tiempos al caminar, parpadeo y cuerpo que acompaña el golpe; sonido propio por arma. 
 - **Arte al doble de detalle (R):** héroes y bichos de unos 32 píxeles, jefes de hasta 128 de ancho, ocho tiempos de animación, armas, suelo y efectos nuevos.
-- **Números que empiezan pequeños y nivel con experiencia (R):** el primer golpe pega 12 y cada bicho te acerca al siguiente nivel.
+- **Números que empiezan pequeños (R):** el primer golpe pega 12.
 - **Arte definitivo (R):** láminas de Arais en estilo plano, convertidas a píxeles y animadas; escenarios con claros y espesuras.
 - Se aprende jugando: la primera ola enseña a moverse, pegar y esquivar sin textos largos.
 - Ajustes: volumen por separado, temblor de pantalla, tamaño de números y teclas a tu gusto.
 
 **Lista cuando:** alguien se queda pegándole a un solo bicho nada más porque se siente bien.
+
+## Etapa P · 0.10 — El pueblo (R) · hecha, por jugar
+
+La razón para volver: te vas siempre con algo pendiente.
+
+- **Portal** en la tercera ola de cada zona y tras cada jefe: vuelves con todo o sigues por más. Morir lo borra todo.
+- **Recolectar** peleando y a golpes en el monte: nueve materiales, tres de ellos trofeos de jefe.
+- **Forja, telar y mesa de joyas**: armas, armadura, anillo y collar que se fabrican y se mejoran sin tope. Herrería, Sastrería, Joyería y Recolección son estadísticas y también las guarda la «???».
+- **Puesto** para comprar y vender. Lo que dejas en el suelo del pueblo te espera ahí.
+- Se sale a la siguiente ola o a una zona ya vista, para juntar lo que falta.
+
+**Lista cuando:** alguien dice «una más y me voy» y no se va.
 
 ## Etapa 2 · 0.10 — Magia que reacciona (R: los hechizos son lo que más vida le da)
 
