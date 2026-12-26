@@ -1,5 +1,5 @@
 // Todo queda en el dispositivo. Si el navegador no deja guardar, se juega igual.
-import { NOMBRES_PERSONAJE, type Personaje } from '../nucleo/datos';
+import { NOMBRES_PERSONAJE, type NombreReaccion, type Personaje } from '../nucleo/datos';
 import { nuevaPartida, nuevoHeroe, OFICIOS, puntosDe, vidaMaxima, type Heroe, type Marcas, type Oficio, type Partida } from '../nucleo/simulacion';
 
 const CLAVE = 'noctara.v1';
@@ -34,9 +34,11 @@ export interface Guardado {
 	guia: boolean;
 	/** Partida a medias, tomada al empezar una ola. */
 	pendiente: Partida | null;
+	/** Reacciones descubiertas: el grimorio no se olvida al morir. */
+	reacciones: NombreReaccion[];
 	licencia: string | null;
 }
-const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, licencia: null };
+const VACIO: Guardado = { abiertos: ['humano'], marcas: {}, mejorOla: 0, ajustes: AJUSTES, guia: false, pendiente: null, reacciones: [], licencia: null };
 
 /** Hasta la 0.9 eran personajes con nombre propio; cada uno pasó a ser la raza con su misma arma. */
 const RAZA_DE: Record<string, Personaje> = { brasa: 'humano', mole: 'brotal', bruja: 'elfo', zorro: 'nacaro' };
@@ -86,7 +88,7 @@ export function alDia(p: Partida): Partida {
 		...nuevaPartida(), ...p, freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e, olaMax: p.olaMax ?? p.ola,
 		botin: p.botin.map((b) => ({ ...b, prenda: b.prenda ?? null })),
 		marcas: p.marcas.map((m) => ({ ...m, dano: m.dano * e })),
-		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0 })),
+		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0, aura: b.aura ?? null, auraReloj: b.auraReloj ?? 0 })),
 		balas: p.balas.map((b) => ({ ...b, dano: b.dano * e, golpe: b.golpe ?? null }))
 	};
 }

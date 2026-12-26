@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { EFECTOS, ELEMENTOS, FORMAS, nombreArcano, type Efecto, type Elemento, type Forma, type Hechizo, type Pieza } from '../nucleo/datos';
+	import { CAMINOS, EFECTOS, ELEMENTOS, FORMAS, MODIFICADORES, nombreArcano, PIDE_CAMINO, REACCIONES, type Camino, type NombreReaccion, type Efecto, type Elemento, type Forma, type Hechizo, type Pieza } from '../nucleo/datos';
 	import { untrack } from 'svelte';
 	import Icono from './Icono.svelte';
 	import type { Juego, Vista } from './juego.svelte';
@@ -19,18 +19,21 @@
 		{ titulo: 'Forma', piezas: Object.entries(FORMAS), activa: h.f as string, pon: (k: string) => ({ ...h, f: k as Forma }) },
 		{ titulo: 'Efecto', piezas: Object.entries(EFECTOS), activa: h.x as string, pon: (k: string) => ({ ...h, x: k as Efecto }) }
 	]);
+	const mods = $derived(Object.entries(MODIFICADORES).filter(([k]) => tengo(k)));
+	const sabe = $derived(new Set<string>(juego.guardado.reacciones));
+	const TODAS = Object.entries(REACCIONES) as [NombreReaccion, (typeof REACCIONES)[NombreReaccion]][];
 </script>
 
 <div class="fondo" role="dialog" aria-modal="true" aria-labelledby="g-titulo">
 	<div class="hoja">
-		<h2 id="g-titulo">Grimorio</h2>
+		<div class="fila"><h2 id="g-titulo">Grimorio</h2><button class="principal" onclick={() => juego.seguir()}>Cerrar</button></div>
 		<div class="huecos" role="tablist" aria-label="Hueco">
 			{#each v.hechizos as s, i}
 				<button role="tab" aria-selected={hueco === i} class={{ elegido: hueco === i }} onclick={() => (hueco = i)} aria-label="Hueco {TECLAS[i]}">{#if s}<Icono h={s} />{:else}+{/if}</button>
 			{/each}
 			<div class="nombre">
 				<b style:color={ELEMENTOS[h.e].color}>{v.hechizos[hueco] ? nombreArcano(h) : 'Hueco vacío'}</b>
-				<span>{v.hechizos[hueco] ? `${ELEMENTOS[h.e].nota} ${FORMAS[h.f].nota} ${EFECTOS[h.x].nota}` : 'Toca una pieza para armar un hechizo aquí.'}</span>
+				<span>{v.hechizos[hueco] ? `${ELEMENTOS[h.e].nota} ${FORMAS[h.f].nota} ${EFECTOS[h.x].nota}${h.m ? ` ${MODIFICADORES[h.m].nota}` : ''}` : 'Toca una pieza para armar un hechizo aquí.'}</span>
 			</div>
 		</div>
 		{#each filas as f (f.titulo)}
@@ -43,8 +46,31 @@
 				{/each}
 			</fieldset>
 		{/each}
-		<p class="nota">Las piezas que faltan las sueltan los bichos y los jefes.</p>
-		<div class="fila"><button class="principal" onclick={() => juego.seguir()}>Volver a la pelea</button></div>
+		{#if mods.length}
+			<fieldset>
+				<legend>Modificador</legend>
+				{#each mods as [k, p] (k)}
+					<button aria-pressed={h.m === k} disabled={!v.hechizos[hueco]} onclick={() => juego.armar(hueco, { ...h, m: h.m === k ? null : (k as 'vei') })}>{p.nombre}<small>{p.raiz}-</small></button>
+				{/each}
+			</fieldset>
+		{/if}
+		{#if v.heroe.practica[h.e] >= PIDE_CAMINO}
+			<fieldset>
+				<legend>El camino de tu {ELEMENTOS[h.e].nombre.toLowerCase()}</legend>
+				{#each Object.entries(CAMINOS) as [k, c] (k)}
+					<button class="camino" aria-pressed={v.heroe.caminos[h.e] === k} disabled={!!v.heroe.caminos[h.e] && v.heroe.caminos[h.e] !== k} onclick={() => juego.pedir({ camino: h.e, cual: k as Camino })}>{c.nombre}<small>{c.nota}</small></button>
+				{/each}
+			</fieldset>
+		{/if}
+		<p class="nota">Las piezas que faltan las sueltan los bichos y los jefes. Dos elementos distintos sobre el mismo bicho a veces reaccionan.</p>
+		<section aria-labelledby="g-reac">
+			<h3 id="g-reac">Reacciones <span class="num">{sabe.size}/{TODAS.length}</span></h3>
+			<ul>
+				{#each TODAS as [k, x] (k)}
+					<li>{#if sabe.has(k)}<b><span style:color={ELEMENTOS[x.de[0]].color}>{ELEMENTOS[x.de[0]].nombre}</span> y <span style:color={ELEMENTOS[x.de[1]].color}>{ELEMENTOS[x.de[1]].nombre.toLowerCase()}</span>: {x.nombre}</b>{x.nota}{:else}<i>«{x.pista}»</i>{/if}</li>
+				{/each}
+			</ul>
+		</section>
 	</div>
 </div>
 
@@ -63,11 +89,17 @@
 	fieldset button[aria-pressed=true] { background: #7a4a9a; box-shadow: inset 0 -4px 0 #54306d; }
 	fieldset button[aria-pressed=true] small { color: #f0e2fa; }
 	fieldset button:disabled { background: #162b30; color: #8fa6a0; box-shadow: none; cursor: default; }
+	h3 { margin: 0 0 6px; font: 600 22px var(--pixel); }
+	ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 6px; }
+	li { padding: 8px 10px; background: #12262b; font-size: 15px; line-height: 1.35; }
+	li b { display: block; font: 600 17px/1.2 var(--pixel); }
+	li i { color: #a9bdb8; }
+	.camino { grid-column: span 2; }
+	.fila:first-child { justify-content: space-between; }
 	@media (max-width: 720px) {
 		.huecos { grid-template-columns: repeat(4, 54px); }
 		.huecos button { width: 54px; height: 54px; }
 		.nombre { grid-column: 1 / -1; padding: 0; min-height: 88px; }
-		.nota { display: none; }
 		fieldset { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 		fieldset button { font-size: 16px; }
 	}

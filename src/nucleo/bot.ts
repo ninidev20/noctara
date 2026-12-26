@@ -54,7 +54,7 @@ export function bot(p: Partida, i = 0): Entrada {
 		const es = de<Elemento>(ELEMENTOS), fs = de<Forma>(FORMAS), xs = de<Efecto>(EFECTOS);
 		const usadas = h.hechizos.map((s) => s?.f);
 		const f = fs.find((x) => !usadas.includes(x));
-		if (f) e.orden = { hueco, hechizo: { e: es[hueco % es.length], f, x: xs[hueco % xs.length] } };
+		if (f) e.orden = { hueco, hechizo: { e: es[hueco % es.length], f, x: xs[(hueco + 1) % xs.length] } };
 	}
 	return e;
 }
