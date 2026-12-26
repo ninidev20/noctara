@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ARMAS, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
 	import Clave from './Clave.svelte';
+	import { LOGROS } from '../juego/guardado';
 	import { numeroDon } from '../nucleo/simulacion';
 	import Figura from './Figura.svelte';
 	import type { Juego } from './juego.svelte';
@@ -24,6 +25,16 @@
 				</button>
 			{/each}
 		</div>
+		{#if !invitado && juego.completa}
+			<section class="reto" aria-labelledby="e-reto">
+				<div><b id="e-reto">Reto de hoy</b><span>{PERSONAJES[juego.reto.raza].nombre} con {ARMAS[juego.reto.arma].nombre.toLowerCase()}. La misma noche para todo el mundo.{#if juego.reto.mejor} Llegaste a la ola {juego.reto.mejor}.{/if}</span></div>
+				<div class="fila"><button onclick={() => juego.jugarReto()}>Jugar el reto</button>{#if juego.reto.mejor}<button class="simple" onclick={() => juego.compartirReto()}>{juego.copiado ? 'Copiado' : 'Compartir'}</button>{/if}</div>
+			</section>
+			<details>
+				<summary>Logros <span class="num">{juego.guardado.logros.length}/{Object.keys(LOGROS).length}</span></summary>
+				<ul>{#each Object.entries(LOGROS) as [k, l] (k)}<li class={{ hecho: juego.guardado.logros.includes(k) }}><b>{l.nombre}</b><span>{l.nota}</span></li>{/each}</ul>
+			</details>
+		{/if}
 		<details>
 			<summary>Controles</summary>
 			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Clic derecho carga un golpe fuerte y sale al soltarlo. Espacio esquiva: si lo haces justo a tiempo, el siguiente golpe es un remate. Q, E, R y F lanzan hechizos. G recoge lo que tienes a los pies, Tab abre el grimorio y C tus cosas. Las teclas se cambian en Ajustes. También sirve un control de consola.</p>
@@ -57,6 +68,11 @@
 	span { font: 15px/1.35 Figtree, system-ui, sans-serif; }
 	em { font-style: normal; font-weight: 600; color: var(--oro); }
 	.don { color: var(--oro); }
+	.reto { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 12px 14px; background: #12262b; }
+	.reto > div:first-child { display: grid; gap: 4px; flex: 1 1 260px; }
+	ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 6px; }
+	li { display: grid; gap: 2px; padding: 8px 10px; background: #12262b; color: #a9bdb8; }
+	li b { font-size: 18px; } .hecho { color: var(--oro); } .hecho span { color: var(--hueso); }
 	summary { cursor: pointer; min-height: 32px; }
 	details p { font-size: 16px; max-width: 62ch; }
 	@media (max-width: 720px) {

@@ -2,21 +2,21 @@
 import { Controles } from '../juego/controles';
 import { Director } from '../juego/director';
 import { Escena } from '../juego/escena';
-import { ACCIONES, cargar, guardar, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes } from '../juego/guardado';
+import { ACCIONES, cargar, guardar, hoy, LOGROS, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes } from '../juego/guardado';
 import { codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
 import { despertar, musica, ponerVolumen, sonar } from '../juego/sonido';
 import { buscarTienda, DEMO, revisarClave, type Tienda } from '../juego/tienda';
-import { ELEMENTOS, nombrePieza, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
+import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import {
-	armaCerca, ayudaDe, CARGA, DT, enPortal, moverHeroe, nombreOficio, nuevaPartida, nuevoHeroe, numeroDon, obedecer, OFICIOS, paso, QUIETO, recargaHechizo, sitioCerca, titulo,
+	armaCerca, armaInicial, encuentroCerca, puertaCerca, ayudaDe, CARGA, DT, enPortal, moverHeroe, nombreOficio, nuevaPartida, nuevoHeroe, numeroDon, obedecer, OFICIOS, paso, QUIETO, recargaHechizo, sitioCerca, titulo,
 	type Arma, type Entrada, type Evento, type Heroe, type Oferta, type Oficio, type Orden, type Partida, type Prenda
 } from '../nucleo/simulacion';
 
 export type Modo = 'ajustes' | 'landing' | 'elegir' | 'sala' | 'jugando' | 'pausa' | 'grimorio' | 'hoja' | 'taller' | 'fin' | 'demo';
 export interface Vista {
 	vida: number; vidaMax: number; ola: number; bichos: number; caido: boolean;
-	arma: Arma; cerca: Arma | Prenda | null; portal: boolean; sitio: Sitio | null; lugar: Partida['lugar'];
+	arma: Arma; cerca: Arma | Prenda | null; portal: boolean; puerta: Pacto | null; pacto: Pacto | null; encuentro: ClaseEncuentro | null; sitio: Sitio | null; lugar: Partida['lugar'];
 	/** Lo que miran los paneles; es el héroe de verdad, no una copia. */
 	heroe: Heroe; oro: number; don: number; olaMax: number; tienda: Oferta[];
 	hechizos: (Hechizo | null)[]; recargas: number[]; esquive: number; carga: number; piezas: Heroe['piezas'];
@@ -35,11 +35,12 @@ export class Juego {
 	landing = $state.raw({ horda: 0, nivel: 1, golpe: 0, avance: 0 });
 	anuncio = $state.raw<{ texto: string; sub: string; n: number } | null>(null);
 	avisos = $state.raw<{ id: number; texto: string; color: string }[]>([]);
-	resumen = $state.raw<{ titulo: string; texto: string; guarda: string[]; abiertos: Personaje[]; record: boolean } | null>(null);
+	resumen = $state.raw<{ titulo: string; texto: string; guarda: string[]; logros: string[]; reto: boolean; abiertos: Personaje[]; record: boolean } | null>(null);
 	guardado = $state.raw(cargar());
 	/** Materiales recién recogidos, para el letrero de la orilla. */
 	ganado = $state.raw<{ material: Material; n: number; hasta: number }[]>([]);
 	sitio = $state<Sitio | null>(null);
+	copiado = $state(false);
 	palanca = $state.raw({ x: 0, y: 0, mx: 0, my: 0, viva: false });
 	tienda = $state.raw<Tienda | null>(null);
 	/** Código de la sala a la que invitaron a esta persona. */
@@ -185,7 +186,7 @@ export class Juego {
 			if (e.tipo === 'ola') {
 				const z = zonaDe(e.ola);
 				const entra = (e.ola - 1) % OLAS_POR_ZONA === 0;
-				this.anunciar(`Ola ${e.ola}`, entra ? `${ZONAS[z].nombre} · ${ZONAS[z].arcano}` : '');
+				this.anunciar(`Ola ${e.ola}`, entra ? `${ZONAS[z].nombre}. ${['', 'Caen brasas, y no distinguen bandos.', 'El viento empuja a todos.'][z]}` : this.partida.encuentro ? `Hay algo cerca: ${ENCUENTROS[this.partida.encuentro.clase].nombre.toLowerCase()}` : '');
 				this.guardarOla(e.ola);
 				if (!this.completa && this.yo === 0 && e.ola > DEMO.ola) this.acabarDemo();
 			} else if (e.tipo === 'jefe') this.anunciar(RASGOS[e.especie].nombre, 'Jefe');
@@ -203,7 +204,9 @@ export class Juego {
 				guardar(this.guardado);
 				this.anunciar(x.nombre, `${ELEMENTOS[x.de[0]].nombre} y ${ELEMENTOS[x.de[1]].nombre.toLowerCase()}. Quedó en tu grimorio.`);
 			}
-			else if (e.tipo === 'portal') this.anunciar('Se abrió un portal', 'Vuelve al pueblo o quédate por más');
+			else if (e.tipo === 'portal') this.anunciar(this.partida.puertas.length ? 'Tres caminos' : 'Se abrió un portal', this.partida.puertas.length ? 'El pueblo, o dos puertas que dan y cobran' : 'Vuelve al pueblo o quédate por más');
+			else if (e.tipo === 'pacto') this.anunciar(PACTOS[e.cual].nombre, `Hasta el próximo jefe: ${PACTOS[e.cual].promete}, pero ${PACTOS[e.cual].cobra}`);
+			else if (e.tipo === 'encuentro') this.avisar(e.clase === 'cofre' ? '¡Era una trampa! Pero el premio es de verdad.' : e.clase === 'altar' ? 'El altar quedó satisfecho.' : e.bien ? 'Pues sí era buena persona.' : 'Salió corriendo con tu oro.', '#ffd34d');
 			else if (e.tipo === 'llega') {
 				if (e.lugar === 'pueblo') this.anunciar('El pueblo', 'Fabrica, compra y sal cuando quieras');
 				this.guardarOla(Math.max(2, this.partida.ola));
@@ -237,7 +240,7 @@ export class Juego {
 		if (this.ganado.length && this.ganado[0].hasta < performance.now()) this.ganado = this.ganado.filter((g) => g.hasta > performance.now());
 		this.vista = {
 			vida: h.vida, vidaMax: h.vidaMax, ola: Math.max(1, p.ola), bichos: p.bichos.length, caido: h.caido,
-			arma: h.arma, cerca: ((b) => b?.arma ?? b?.prenda ?? null)(armaCerca(p, this.yo)), portal: enPortal(p, this.yo), sitio: sitioCerca(p, this.yo), lugar: p.lugar,
+			arma: h.arma, cerca: ((b) => b?.arma ?? b?.prenda ?? null)(armaCerca(p, this.yo)), portal: enPortal(p, this.yo), puerta: puertaCerca(p, this.yo)?.pacto ?? null, pacto: p.pacto?.cual ?? null, encuentro: encuentroCerca(p, this.yo)?.clase ?? null, sitio: sitioCerca(p, this.yo), lugar: p.lugar,
 			heroe: h, oro: h.oro, don: numeroDon(h.marcas), olaMax: p.olaMax, tienda: p.tienda,
 			hechizos: h.hechizos, recargas: h.recargas.map((r, i) => (h.hechizos[i] ? Math.min(1, r / recargaHechizo(h, h.hechizos[i]!)) : 0)),
 			esquive: Math.min(1, h.recargaEsquive / 0.85), carga: Math.min(1, h.carga / CARGA.llena), piezas: h.piezas,
@@ -284,6 +287,23 @@ export class Juego {
 		// Quien ya jugaba solo ve lo nuevo.
 		if (!this.guardado.guia) this.guia = this.guardado.mejorOla ? 'cargar' : 'mover';
 	}
+	get reto() { return { fecha: hoy(), ...retoDe(hoy()), mejor: this.guardado.reto?.fecha === hoy() ? this.guardado.reto.ola : 0 }; }
+	jugarReto() {
+		const r = this.reto, h = nuevoHeroe(r.raza);
+		h.arma = armaInicial(r.arma);
+		const p = nuevaPartida(r.semilla, [h]);
+		p.reto = r.fecha;
+		this.ultimo = r.raza;
+		this.entrar(p, 0);
+		this.anunciar('Reto del día', `${PERSONAJES[r.raza].nombre} con ${ARMAS[r.arma].nombre.toLowerCase()}, sin «???»`);
+	}
+	async compartirReto() {
+		const texto = `Noctara, reto del ${this.reto.fecha}: llegué a la ola ${this.reto.mejor} con ${PERSONAJES[this.reto.raza].nombre} y ${ARMAS[this.reto.arma].nombre.toLowerCase()}. ${location.origin}${location.pathname}`;
+		try {
+			if (navigator.share) await navigator.share({ text: texto });
+			else { await navigator.clipboard.writeText(texto); this.copiado = true; setTimeout(() => (this.copiado = false), 2500); }
+		} catch { /* Se arrepintió de compartir. */ }
+	}
 	continuar() {
 		const p = this.guardado.pendiente;
 		if (!p) return;
@@ -296,7 +316,8 @@ export class Juego {
 		if (this.lazo && this.yo === 0) {
 			const [a, b] = this.partida.heroes;
 			this.entrar(nuevaPartida((Math.random() * 2 ** 32) >>> 0, [nuevoHeroe(a.personaje, a.marcas), nuevoHeroe(b.personaje, b.marcas)]), 0);
-		} else this.jugar(this.ultimo);
+		} else if (this.partida.reto) this.jugarReto();
+		else this.jugar(this.ultimo);
 	}
 	pausar() {
 		if (this.modo !== 'jugando' || this.partida.terminada) return;
@@ -342,21 +363,25 @@ export class Juego {
 		const g = { ...this.guardado };
 		const abiertos = porAbrir(g, p, h);
 		const record = p.olaMax > g.mejorOla;
-		recordar(g, h);
+		if (p.reto) { if (g.reto?.fecha !== p.reto || p.olaMax > g.reto.ola) g.reto = { fecha: p.reto, ola: p.olaMax }; }
+		else recordar(g, h);
+		const logros = Object.keys(LOGROS).filter((k) => !g.logros.includes(k) && LOGROS[k].cumple(p, h, g));
+		g.logros = [...g.logros, ...logros];
 		g.abiertos = [...g.abiertos, ...abiertos];
 		g.mejorOla = Math.max(g.mejorOla, p.olaMax);
-		if (!this.lazo && !conservar) g.pendiente = null;
+		if (!this.lazo && !conservar && !p.reto) g.pendiente = null;
 		this.guardado = g;
 		guardar(g);
 		const m = Math.floor(p.tiempo / 60), s = Math.floor(p.tiempo % 60);
 		this.resumen = {
-			titulo: titulo(h), abiertos, record,
+			titulo: titulo(h), abiertos, record, logros, reto: !!p.reto,
 			guarda: [...OFICIOS].filter((o) => h.practica[o]).sort((a, b) => h.practica[b] - h.practica[a]).slice(0, 5).map((o) => `${nombreOficio(o)} ${h.practica[o]}`),
 			texto: `Eso fue lo que practicaste. Llegaste a la ola ${p.olaMax} en ${m ? `${m} min ` : ''}${s} s, con ${p.bajas} bajas y un golpe máximo de ${corto(p.mayorGolpe)}.`
 		};
 	}
 	private guardarOla(ola: number) {
-		if (this.lazo || ola < 2) return;
+		// El reto se juega de una sentada.
+		if (this.lazo || ola < 2 || this.partida.reto) return;
 		const g = { ...this.guardado, pendiente: { ...structuredClone(this.partida), eventos: [] } };
 		this.guardado = g;
 		guardar(g);

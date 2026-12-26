@@ -305,3 +305,26 @@ export const SITIOS: Record<Sitio, { nombre: string; nota: string; x: number; y:
 	mercado: { nombre: 'El puesto', nota: 'Comprar y vender', x: -74, y: 56, quien: 'humano' },
 	salida: { nombre: 'El portal', nota: 'Volver a la noche', x: 78, y: 62, quien: null }
 };
+
+// ── Élites, caminos y encuentros ───────────────────────────────────────────────
+export type RasgoElite = 'veloz' | 'dividido' | 'espejo' | 'vengativo' | 'gigante' | 'coraza';
+export const ELITES: Record<RasgoElite, { nombre: string; color: string }> = {
+	veloz: { nombre: 'Veloz', color: '#ffe14d' }, dividido: { nombre: 'Dividido', color: '#8fd68a' }, espejo: { nombre: 'Espejo', color: '#bfe6ff' },
+	vengativo: { nombre: 'Vengativo', color: '#ff7a4a' }, gigante: { nombre: 'Gigante', color: '#e08bff' }, coraza: { nombre: 'Con coraza', color: '#c9c4d8' }
+};
+/** Puertas que se abren al caer un jefe: qué prometen y qué cobran durante las siguientes cinco olas. */
+export type Pacto = 'furia' | 'enjambre' | 'nobleza' | 'cristal' | 'acero' | 'cosecha';
+export const PACTOS: Record<Pacto, { nombre: string; promete: string; cobra: string; color: string }> = {
+	furia: { nombre: 'Puerta de la furia', promete: 'el doble de oro', cobra: 'la horda pega 40 % más', color: '#ff7a4a' },
+	enjambre: { nombre: 'Puerta del enjambre', promete: 'el doble de materiales', cobra: 'salen 60 % más bichos', color: '#8fd68a' },
+	nobleza: { nombre: 'Puerta de la nobleza', promete: 'lo que cae es más raro', cobra: 'el triple de élites', color: '#e08bff' },
+	cristal: { nombre: 'Puerta de cristal', promete: 'pegas 45 % más', cobra: 'tienes 30 % menos vida', color: '#bfe6ff' },
+	acero: { nombre: 'Puerta de acero', promete: 'tu arma pega 60 % más', cobra: 'la magia tarda el doble', color: '#c9c4d8' },
+	cosecha: { nombre: 'Puerta de la cosecha', promete: 'el monte rinde el triple', cobra: 'los bichos corren 25 % más', color: '#ffd34d' }
+};
+export type ClaseEncuentro = 'cofre' | 'altar' | 'mercader';
+export const ENCUENTROS: Record<ClaseEncuentro, { nombre: string; nota: string; hacer: string }> = {
+	cofre: { nombre: 'Cofre maldito', nota: 'Adentro hay algo raro. Y no está solo.', hacer: 'abrirlo' },
+	altar: { nombre: 'Altar hambriento', nota: 'Pide la mitad de tu vida. Da una pieza de hechizo.', hacer: 'pagar' },
+	mercader: { nombre: 'Mercader dudoso', nota: '«Confía en mí», dice, sin mirarte.', hacer: 'comprarle a ciegas' }
+};
