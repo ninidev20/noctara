@@ -1,14 +1,21 @@
 // Reglas de Noctara, sin pantalla ni reloj propio: mismo estado + mismas entradas = mismo resultado.
 // Sirve igual para uno o dos héroes; en línea, el anfitrión la corre y el amigo manda sus entradas.
 import {
-	APODOS, ARMAS, CADENA, ELEMENTOS, GOLPES, ESPECIES, EXTRAS, FORMAS, PERSONAJES, PIEZAS, RAREZAS, RASGOS, TIPOS_ARMA, ZONAS,
+	APODOS, ARMAS, CADENA, ELEMENTOS, GOLPES, ESPECIES, EXTRAS, FORMAS, PERSONAJES, PIEZAS, PRENDAS, RAREZAS, RASGOS, RECETAS, SITIOS, SUELTA, MATERIALES, OLAS_POR_ZONA, TIPOS_ARMA, TROFEOS, ZONAS,
 	esOlaDeJefe, zonaDe,
-	type ClaseGolpe, type Elemento, type Especie, type Extra, type Golpe, type Hechizo, type Personaje, type Pieza, type TipoArma
+	type ClaseGolpe, type ClasePrenda, type Elemento, type Especie, type Extra, type Golpe, type Hechizo, type Material, type Personaje, type Pieza, type Sitio, type TipoArma
 } from './datos';
 
 export const DT = 1 / 60;
 
-export type Orden = { hueco: number; hechizo: Hechizo };
+export type Orden =
+	| { hueco: number; hechizo: Hechizo }
+	/** Lo que se pide en el pueblo. */
+	| { hacer: TipoArma | ClasePrenda; trofeo: Material | null }
+	| { mejorar: 'arma' | ClasePrenda }
+	| { comprar: number }
+	| { vender: Material }
+	| { salir: number };
 export interface Entrada {
 	/** Dirección de movimiento, de largo 0 a 1. */
 	mx: number;
@@ -21,18 +28,35 @@ export interface Entrada {
 	cargar: boolean;
 	/** Hueco del hechizo que se lanza, o -1. */
 	hechizo: number;
-	/** Recoger el arma que está a los pies. */
+	/** Recoger lo que está a los pies, o cruzar el portal. */
 	tomar: boolean;
-	/** Cambio hecho en el grimorio. */
+	/** Cambio hecho en el grimorio o en el pueblo. */
 	orden: Orden | null;
 }
 export const QUIETO: Entrada = { mx: 0, my: 0, mira: null, atacar: false, esquivar: false, cargar: false, hechizo: -1, tomar: false, orden: null };
 
-export type Oficio = TipoArma | Elemento | 'esquive' | 'aguante';
-export const OFICIOS: Oficio[] = [...TIPOS_ARMA, ...(Object.keys(ELEMENTOS) as Elemento[]), 'esquive', 'aguante'];
-export const nombreOficio = (o: Oficio) => (o in ARMAS ? ARMAS[o as TipoArma].nombre : o in ELEMENTOS ? ELEMENTOS[o as Elemento].nombre : o === 'esquive' ? 'Esquive' : 'Aguante');
-export interface Practica { nivel: number; xp: number }
+/** Las estadísticas: cada una sube un punto cada vez que haces eso. No hay niveles. */
+export type Oficio = TipoArma | Elemento | 'esquive' | 'aguante' | 'recoleccion' | 'herreria' | 'sastreria' | 'joyeria';
+export const OFICIOS: Oficio[] = [...TIPOS_ARMA, ...(Object.keys(ELEMENTOS) as Elemento[]), 'esquive', 'aguante', 'recoleccion', 'herreria', 'sastreria', 'joyeria'];
+const NOMBRE_OFICIO: Partial<Record<Oficio, string>> = { esquive: 'Esquive', aguante: 'Aguante', recoleccion: 'Recolección', herreria: 'Herrería', sastreria: 'Sastrería', joyeria: 'Joyería' };
+export const nombreOficio = (o: Oficio) => NOMBRE_OFICIO[o] ?? (o in ARMAS ? ARMAS[o as TipoArma].nombre : ELEMENTOS[o as Elemento].nombre);
+/** «???»: en cada estadística, la marca a la que llegó cada vida anterior de esta raza. */
+export type Marcas = Partial<Record<Oficio, number[]>>;
+/** Se sube 1 más por cada vida anterior cuya marca todavía no se alcanza. */
+export const ayudaDe = (m: Marcas, o: Oficio, puntos: number) => 1 + (m[o] ?? []).filter((x) => x > puntos).length;
+/** El número que se ve junto a «???»: la suma de la mejor marca en cada cosa practicada. */
+export const numeroDon = (m: Marcas) => Object.values(m).reduce((s, l) => s + Math.max(0, ...l), 0);
 
+export interface Prenda {
+	clase: ClasePrenda;
+	nombre: string;
+	rareza: number;
+	/** Parte que suma: 0.5 es la mitad más. */
+	poder: number;
+	ola: number;
+	mejoras: number;
+	extras: { clase: Extra; valor: number }[];
+}
 export interface Arma {
 	tipo: TipoArma;
 	nombre: string;
@@ -40,6 +64,7 @@ export interface Arma {
 	/** Multiplicador de daño; crece con la ola en que cayó. */
 	poder: number;
 	ola: number;
+	mejoras?: number;
 	extras: { clase: Extra; valor: number }[];
 }
 
@@ -102,6 +127,7 @@ export interface Botin {
 	/** Cada héroe tiene su propio botín. */
 	de: number;
 	arma: Arma | null;
+	prenda: Prenda | null;
 	pieza: Pieza | null;
 	/** Corazón que cura. */
 	cura: boolean;
@@ -140,12 +166,15 @@ export interface Heroe {
 	arranque: number;
 	caido: boolean;
 	socorro: number;
-	nivel: number;
-	xp: number;
-	practica: Record<Oficio, Practica>;
-	/** «???»: nivel más alto que este personaje alcanzó en otras vidas. Hasta ahí se aprende más rápido. */
-	marcas: Partial<Record<Oficio, number>>;
+	practica: Record<Oficio, number>;
+	marcas: Marcas;
+	equipo: Record<ClasePrenda, Prenda | null>;
+	materiales: Record<Material, number>;
+	oro: number;
 }
+/** Algo del monte que se puede recolectar a golpes. */
+export interface Veta { id: number; x: number; y: number; clase: 'madera' | 'piedra' | 'hierba'; vida: number; golpe: number }
+export interface Oferta { arma: Arma | null; prenda: Prenda | null; precio: number }
 
 export type Evento =
 	| { tipo: 'tajo'; h: number; dir: number; arma: TipoArma; golpe: ClaseGolpe; mano: 1 | -1; x: number; y: number }
@@ -159,8 +188,15 @@ export type Evento =
 	| { tipo: 'cura'; x: number; y: number; cuanto: number }
 	| { tipo: 'esquive'; x: number; y: number }
 	| { tipo: 'burla'; h: number; x: number; y: number }
-	| { tipo: 'nivel'; h: number; oficio: Oficio; nivel: number; x: number; y: number }
-	| { tipo: 'sube'; h: number; nivel: number; x: number; y: number }
+	/** Una estadística llegó a un número redondo. */
+	| { tipo: 'hito'; h: number; oficio: Oficio; puntos: number; x: number; y: number }
+	/** Pasó la mejor marca de todas sus vidas. */
+	| { tipo: 'marca'; h: number; oficio: Oficio; puntos: number; x: number; y: number }
+	| { tipo: 'pica'; x: number; y: number; clase: Veta['clase'] }
+	| { tipo: 'material'; h: number; material: Material; n: number; x: number; y: number }
+	| { tipo: 'hecho'; h: number; nombre: string; rareza: number }
+	| { tipo: 'portal'; x: number; y: number }
+	| { tipo: 'llega'; lugar: Partida['lugar'] }
 	| { tipo: 'hechizo'; h: number; x: number; y: number; dir: number; hechizo: Hechizo }
 	| { tipo: 'cadena'; x: number; y: number; hx: number; hy: number; e: Elemento }
 	| { tipo: 'estallido'; x: number; y: number; r: number; e: Elemento | null }
@@ -192,6 +228,15 @@ export interface Partida {
 	freno: number;
 	bajas: number;
 	jefes: number;
+	lugar: 'noche' | 'pueblo';
+	/** Se abre al limpiar algunas olas y se cierra cuando empieza la siguiente. */
+	portal: { x: number; y: number } | null;
+	vetas: Veta[];
+	/** La ola más honda a la que llegó esta vida. */
+	olaMax: number;
+	/** Lo que quedó tirado en el pueblo espera ahí. */
+	suelo: Botin[];
+	tienda: Oferta[];
 	mayorGolpe: number;
 	terminada: boolean;
 	eventos: Evento[];
@@ -210,21 +255,34 @@ const MAX_VIVOS = 80;
 const LEJOS = 240;
 
 // Se empieza pegando 12 para que el primer millón se sienta. Todo crece por multiplicación: el poder
-// sale del arma que cayó; la práctica y el nivel lo empujan por encima de la vida de la horda.
+// sale del arma que cayó; la práctica lo empuja por encima de la vida de la horda.
 const DANO_BASE = 12;
 export const poderDeOla = (ola: number) => 1.56 ** (ola - 1);
-export const porPractica = (nivel: number) => 1.14 ** (nivel - 1);
-/** Lo que suma cada nivel a la vida y a todo el daño. Se sube derrotando bichos. */
-export const porNivel = (nivel: number) => 1.04 ** (nivel - 1);
-export const xpNivel = (nivel: number) => 2 + nivel * 3;
-export const vidaBicho = (ola: number) => 20 * 1.88 ** (ola - 1);
-export const danoBicho = (ola: number) => 6.8 * 1.43 ** (ola - 1);
-export const recargaEsquive = (nivel: number) => ESQUIVE.recarga * Math.max(0.4, 0.95 ** (nivel - 1));
-export const xpPara = (oficio: Oficio, nivel: number) =>
-	oficio === 'esquive' ? 5 + nivel * 2 : oficio === 'aguante' ? Math.round(4 * 1.45 ** (nivel - 1)) : 14 + nivel * 7;
-/** La vida sube con el aguante y, para que lo profundo sea jugable, también con la ola. */
-export const vidaMaxima = (h: Pick<Heroe, 'personaje' | 'practica' | 'nivel'>, ola: number) =>
-	Math.round(100 * PERSONAJES[h.personaje].vida * porNivel(h.nivel) * 1.16 ** (Math.max(1, ola) - 1) * 1.14 ** (h.practica.aguante.nivel - 1));
+export const porPractica = (fuerza: number) => 1.14 ** (fuerza - 1);
+export const vidaBicho = (ola: number) => 20 * 1.83 ** (ola - 1);
+export const danoBicho = (ola: number) => 6.8 * 1.38 ** (ola - 1);
+export const recargaEsquive = (fuerza: number) => ESQUIVE.recarga * Math.max(0.4, 0.95 ** (fuerza - 1));
+
+/** Lo que vale cada punto según qué tan seguido se consigue. */
+const RITMO: Partial<Record<Oficio, number>> = { dagas: 0.6, varita: 1.3, arco: 1.3, esquive: 3, fuego: 1.5, hielo: 1.5, rayo: 1.5, sombra: 1.5, luz: 1.5 };
+/** [a, b]: el escalón n cuesta a + b·n. El aguante va aparte porque cuesta cada vez más. */
+const ESCALON = (o: Oficio): [number, number] => (o === 'esquive' ? [5, 2] : [14, 7]);
+/** Convierte los puntos de una estadística en su fuerza: 1 al nacer, y cada vez cuesta más subirla. */
+export function fuerzaDe(o: Oficio, puntos: number): number {
+	const x = puntos * (RITMO[o] ?? 1);
+	if (o === 'aguante') return 1 + Math.log(1 + (0.45 * x) / 4) / Math.log(1.45);
+	const [a, b] = ESCALON(o), m = a + b / 2;
+	return 1 + (Math.sqrt(m * m + 2 * b * x) - m) / b;
+}
+/** Al revés: cuántos puntos hacen falta para esa fuerza. */
+export function puntosDe(o: Oficio, fuerza: number): number {
+	const l = Math.max(0, fuerza - 1), [a, b] = ESCALON(o);
+	return Math.round((o === 'aguante' ? (4 * (1.45 ** l - 1)) / 0.45 : (a + b / 2) * l + (b * l * l) / 2) / (RITMO[o] ?? 1));
+}
+const fuerza = (h: Heroe, o: Oficio) => fuerzaDe(o, h.practica[o]);
+/** La vida sube con el aguante, con la armadura y, para que lo profundo sea jugable, también con la ola. */
+export const vidaMaxima = (h: Pick<Heroe, 'personaje' | 'practica' | 'equipo'>, ola: number) =>
+	Math.round(100 * PERSONAJES[h.personaje].vida * (1 + (h.equipo.armadura?.poder ?? 0)) * 1.16 ** (Math.max(1, ola) - 1) * porPractica(fuerzaDe('aguante', h.practica.aguante)));
 
 /** mulberry32: azar repetible guardado en la propia partida. */
 function azar(p: { azar: number }): number {
@@ -244,8 +302,7 @@ export const difAngulo = (a: number, b: number) => Math.atan2(Math.sin(a - b), M
 
 // ── Armas y botín ──────────────────────────────────────────────────────────────
 
-export function forjar(p: { azar: number }, ola: number, minima = 0): Arma {
-	const tipo = elegir(p, TIPOS_ARMA);
+export function forjar(p: { azar: number }, ola: number, minima = 0, tipo: TipoArma = elegir(p, TIPOS_ARMA)): Arma {
 	const rareza = Math.max(minima, RAREZAS.indexOf(porPeso(p, RAREZAS, (r) => r.peso)));
 	const libres = Object.keys(EXTRAS) as Extra[];
 	const extras: Arma['extras'] = [];
@@ -262,26 +319,37 @@ export function forjar(p: { azar: number }, ola: number, minima = 0): Arma {
 		poder: poderDeOla(ola) * RAREZAS[rareza].factor * (0.92 + azar(p) * 0.2)
 	};
 }
+export function coser(p: { azar: number }, ola: number, minima = 0, clase: ClasePrenda = elegir(p, Object.keys(PRENDAS) as ClasePrenda[])): Prenda {
+	const base = forjar(p, ola, minima, 'espada'), c = PRENDAS[clase];
+	return {
+		clase, rareza: base.rareza, ola, mejoras: 0, extras: base.extras,
+		nombre: `${c.nombre} ${elegir(p, APODOS)[c.femenino ? 1 : 0]}`,
+		poder: (0.16 + ola * 0.012) * RAREZAS[base.rareza].factor * (0.9 + azar(p) * 0.2)
+	};
+}
 export const armaInicial = (tipo: TipoArma): Arma => ({
 	tipo, rareza: 0, ola: 1, extras: [], poder: 1,
 	nombre: tipo === 'espada' ? 'Espadita Regalada' : tipo === 'dagas' ? 'Dagas Regaladas' : `${ARMAS[tipo].nombre} ${ARMAS[tipo].femenino ? 'Regalada' : 'Regalado'}`
 });
-const extra = (a: Arma, clase: Extra) => a.extras.find((e) => e.clase === clase)?.valor ?? 0;
+const extra = (a: Pick<Arma, 'extras'>, clase: Extra) => a.extras.reduce((s, e) => s + (e.clase === clase ? e.valor : 0), 0);
+/** El arma con las virtudes de las prendas puestas. */
+export const armado = (h: Heroe): Arma => ({ ...h.arma, extras: [...h.arma.extras, ...Object.values(h.equipo).flatMap((x) => x?.extras ?? [])] });
 export const cadenciaDe = (a: Arma) => ARMAS[a.tipo].cadencia / (1 + extra(a, 'prisa') / 100);
 export const largoDe = (a: Arma) => 1 + extra(a, 'largo') / 100;
 export const alcanceDe = (a: Arma) => ARMAS[a.tipo].alcance * largoDe(a);
 /** Daño medio por golpe, el número que se enseña al comparar. */
 export const danoDe = (a: Arma) => DANO_BASE * a.poder * ARMAS[a.tipo].dano * (1 + extra(a, 'filo') / 100);
 
-function soltar(p: Partida, x: number, y: number, de: number, que: { arma?: Arma; pieza?: Pieza; cura?: boolean }) {
+function soltar(p: Partida, x: number, y: number, de: number, que: { arma?: Arma; prenda?: Prenda; pieza?: Pieza; cura?: boolean }) {
 	const a = azar(p) * Math.PI * 2, d = azar(p) * 12;
 	p.botin.push({
 		id: p.siguienteId++, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, de,
-		arma: que.arma ?? null, pieza: que.pieza ?? null, cura: que.cura ?? false, edad: 0
+		arma: que.arma ?? null, prenda: que.prenda ?? null, pieza: que.pieza ?? null, cura: que.cura ?? false, edad: 0
 	});
-	if (que.arma) p.eventos.push({ tipo: 'cae', x, y, rareza: que.arma.rareza, de });
-	const armas = p.botin.filter((b) => b.arma && b.de === de);
-	if (armas.length > 6) p.botin.splice(p.botin.indexOf(armas[0]), 1);
+	const cosa = que.arma ?? que.prenda;
+	if (cosa) p.eventos.push({ tipo: 'cae', x, y, rareza: cosa.rareza, de });
+	const armas = p.botin.filter((b) => (b.arma || b.prenda) && b.de === de);
+	if (armas.length > (p.lugar === 'pueblo' ? 16 : 7)) p.botin.splice(p.botin.indexOf(armas[0]), 1);
 }
 function piezaNueva(p: Partida, h: Heroe): Pieza | null {
 	const pendientes = new Set(p.botin.filter((b) => b.pieza && p.heroes[b.de] === h).map((b) => b.pieza));
@@ -291,7 +359,11 @@ function piezaNueva(p: Partida, h: Heroe): Pieza | null {
 function soltarDe(p: Partida, b: Bicho) {
 	const jefe = RASGOS[b.especie].jefe;
 	const ultimo = !p.porNacer.length && !p.bichos.some((o) => o !== b && o.vida > 0);
+	const suelta = jefe || azar(p) < 0.4;
 	p.heroes.forEach((h, i) => {
+		if (!h.caido) h.oro += jefe ? 25 + p.ola * 4 : 1 + Math.floor(p.ola / 3);
+		if (suelta) ganar(p, i, SUELTA[b.especie], 1, b.x, b.y);
+		if (jefe || (ultimo && p.ola % 2 === 0 && azar(p) < 0.6) || azar(p) < 0.008) soltar(p, b.x, b.y, i, { prenda: coser(p, p.ola, jefe ? 1 : 0) });
 		if (jefe || (ultimo && !p.cayoArma) || azar(p) < 0.03) {
 			soltar(p, b.x, b.y, i, { arma: forjar(p, p.ola + (jefe ? 1 : 0), jefe ? 2 : 0) });
 			if (i === p.heroes.length - 1) p.cayoArma = true;
@@ -314,8 +386,10 @@ export function nuevoHeroe(personaje: Personaje, marcas: Heroe['marcas'] = {}): 
 		hechizos: [{ ...f.hechizo }, null, null, null], recargas: [0, 0, 0, 0],
 		piezas: [f.hechizo.e, f.hechizo.f, f.hechizo.x],
 		cadencia: 0, tajo: 0, mano: 1, esquive: 0, esquiveDir: 0, recargaEsquive: 0, invulnerable: 0,
-		burlados: [], burlas: 0, impulso: 0, combo: 0, comboReloj: 0, carga: 0, remate: 0, arranque: 0, caido: false, socorro: 0, nivel: 1, xp: 0,
-		practica: Object.fromEntries(OFICIOS.map((o) => [o, { nivel: 1, xp: 0 }])) as Heroe['practica'],
+		burlados: [], burlas: 0, impulso: 0, combo: 0, comboReloj: 0, carga: 0, remate: 0, arranque: 0, caido: false, socorro: 0,
+		practica: Object.fromEntries(OFICIOS.map((o) => [o, 0])) as Heroe['practica'],
+		equipo: { armadura: null, anillo: null, collar: null }, oro: 0,
+		materiales: Object.fromEntries(Object.keys(MATERIALES).map((m) => [m, 0])) as Heroe['materiales'],
 		marcas
 	};
 	h.vida = h.vidaMax = vidaMaxima(h, 1);
@@ -328,6 +402,7 @@ export function nuevaPartida(semilla = 1, heroes: Heroe[] = [nuevoHeroe('humano'
 		tiempo: 0, azar: semilla >>> 0 || 1, heroes,
 		bichos: [], balas: [], marcas: [], botin: [], siguienteId: 1,
 		ola: 0, porNacer: [], relojNacer: 0, descanso: 0.6, cayoArma: false, freno: 0,
+		lugar: 'noche', portal: null, vetas: [], olaMax: 0, suelo: [], tienda: [],
 		bajas: 0, jefes: 0, mayorGolpe: 0, terminada: false, eventos: []
 	};
 }
@@ -343,31 +418,23 @@ export function componerOla(p: { azar: number }, ola: number, heroes = 1): Espec
 	return lista;
 }
 
-function practicar(p: Partida, i: number, oficio: Oficio, xp: number) {
-	const h = p.heroes[i];
-	const pr = h.practica[oficio];
-	// «???»: lo que este personaje ya supo en otra vida vuelve más rápido.
-	pr.xp += xp * (pr.nivel < (h.marcas[oficio] ?? 0) ? 2.5 : 1);
-	while (pr.xp >= xpPara(oficio, pr.nivel)) {
-		pr.xp -= xpPara(oficio, pr.nivel);
-		pr.nivel++;
-		if (oficio === 'aguante') crecerVida(p, h);
-		p.eventos.push({ tipo: 'nivel', h: i, oficio, nivel: pr.nivel, x: h.x, y: h.y });
-	}
+const REDONDOS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+/** Un punto por cada vez que se hace; con «???», más mientras no se alcancen las marcas viejas. */
+function practicar(p: Partida, i: number, oficio: Oficio, veces = 1) {
+	const h = p.heroes[i], antes = h.practica[oficio];
+	let puntos = antes;
+	for (let k = 0; k < veces; k++) puntos += ayudaDe(h.marcas, oficio, puntos);
+	h.practica[oficio] = puntos;
+	if (oficio === 'aguante') crecerVida(p, h);
+	const mejor = Math.max(0, ...(h.marcas[oficio] ?? []));
+	if (mejor && antes <= mejor && puntos > mejor) p.eventos.push({ tipo: 'marca', h: i, oficio, puntos, x: h.x, y: h.y });
+	else if (REDONDOS.some((n) => antes < n && puntos >= n)) p.eventos.push({ tipo: 'hito', h: i, oficio, puntos, x: h.x, y: h.y });
 }
-/** Derrotar bichos sube el nivel de todos los que siguen en pie. */
-function experiencia(p: Partida, cuanta: number) {
-	p.heroes.forEach((h, i) => {
-		if (h.caido) return;
-		h.xp += cuanta;
-		while (h.xp >= xpNivel(h.nivel)) {
-			h.xp -= xpNivel(h.nivel);
-			h.nivel++;
-			crecerVida(p, h);
-			curar(p, h, h.vidaMax * 0.1);
-			p.eventos.push({ tipo: 'sube', h: i, nivel: h.nivel, x: h.x, y: h.y });
-		}
-	});
+function ganar(p: Partida, i: number, material: Material, n: number, x: number, y: number) {
+	const h = p.heroes[i];
+	if (h.caido) return;
+	h.materiales[material] += n;
+	p.eventos.push({ tipo: 'material', h: i, material, n, x, y });
 }
 function crecerVida(p: Partida, h: Heroe) {
 	const antes = h.vidaMax;
@@ -449,7 +516,6 @@ function golpear(p: Partida, i: number, b: Bicho, g: Impacto): boolean {
 function morir(p: Partida, b: Bicho, h: Heroe | null) {
 	p.bajas++;
 	p.eventos.push({ tipo: 'muerte', x: b.x, y: b.y, especie: b.especie });
-	experiencia(p, RASGOS[b.especie].jefe ? 30 : Math.max(1, Math.round(RASGOS[b.especie].vida)));
 	if (b.especie === 'hinchado') reventar(p, b, 0.45);
 	if (RASGOS[b.especie].jefe) {
 		p.jefes++;
@@ -460,14 +526,14 @@ function morir(p: Partida, b: Bicho, h: Heroe | null) {
 		p.balas = p.balas.filter((x) => x.de >= 0);
 		p.marcas = p.marcas.filter((x) => x.de >= 0);
 	}
-	if (h) curar(p, h, (h.vidaMax * extra(h.arma, 'sangre')) / 100);
+	if (h) curar(p, h, (h.vidaMax * extra(armado(h), 'sangre')) / 100);
 	soltarDe(p, b);
 }
 function reventar(p: Partida, b: Bicho, en: number) {
 	p.marcas.push({ x: b.x, y: b.y, r: 40, reloj: en, total: en, dano: danoBicho(p.ola) * RASGOS.hinchado.dano, de: -1, hechizo: null, aTodos: true });
 }
 
-const criticoDe = (h: Heroe) => (0.1 + extra(h.arma, 'critico') / 100) * (h.personaje === 'nacaro' ? 2 : 1);
+const criticoDe = (h: Heroe) => (0.1 + extra(armado(h), 'critico') / 100) * (h.personaje === 'nacaro' ? 2 : 1);
 
 /** Encadena uno, dos y tres. Tras un esquive perfecto, el siguiente golpe es el remate. */
 function atacar(p: Partida, i: number) {
@@ -483,16 +549,16 @@ function atacar(p: Partida, i: number) {
 	dar(p, i, clase);
 	h.comboReloj = h.cadencia + 0.35;
 }
-function dar(p: Partida, i: number, clase: ClaseGolpe, fuerza = 1) {
+function dar(p: Partida, i: number, clase: ClaseGolpe, parte = 1) {
 	const h = p.heroes[i];
-	const a = h.arma, g = GOLPES[a.tipo][clase];
+	const a = armado(h), g = GOLPES[a.tipo][clase];
 	h.cadencia = cadenciaDe(a) * g.demora;
 	h.tajo = DURA_TAJO;
 	h.mano = h.mano === 1 ? -1 : 1;
 	if (g.arranque) h.arranque = g.arranque;
 	p.eventos.push({ tipo: 'tajo', h: i, dir: h.mira, arma: a.tipo, golpe: clase, mano: h.mano, x: h.x, y: h.y });
 	const eco = azar(p) < extra(a, 'eco') / 100 ? 2 : 1;
-	const dano = DANO_BASE * a.poder * (1 + extra(a, 'filo') / 100) * g.dano * fuerza * porPractica(h.practica[a.tipo].nivel) * porNivel(h.nivel) * (h.impulso > 0 ? 2 : 1) * eco;
+	const dano = DANO_BASE * a.poder * (1 + extra(a, 'filo') / 100) * g.dano * parte * porPractica(fuerza(h, a.tipo)) * (1 + (h.equipo.anillo?.poder ?? 0)) * (h.impulso > 0 ? 2 : 1) * eco;
 	const largo = largoDe(a);
 	if (g.forma === 'bala') {
 		const n = g.balas ?? 1;
@@ -509,7 +575,8 @@ function dar(p: Partida, i: number, clase: ClaseGolpe, fuerza = 1) {
 	let tocados = 0;
 	for (let k = 0; k < (g.veces ?? 1); k++) tocados += barrer(p, i, g, dano, largo);
 	// Pegarle al aire no enseña nada; barrer un grupo enseña más, con tope.
-	if (tocados) practicar(p, i, a.tipo, Math.min(tocados, a.tipo === 'martillo' ? 6 : 4) * (a.tipo === 'dagas' ? 0.6 : 1));
+	if (tocados) practicar(p, i, a.tipo, Math.min(tocados, a.tipo === 'martillo' ? 6 : 4));
+	picar(p, i, h.x + Math.cos(h.mira) * g.alcance * largo * 0.5, h.y + Math.sin(h.mira) * g.alcance * largo * 0.5, g.alcance * largo * 0.55 + 8);
 }
 function barrer(p: Partida, i: number, g: Golpe, dano: number, largo: number): number {
 	const h = p.heroes[i];
@@ -565,7 +632,7 @@ function tocarConHechizo(p: Partida, i: number, b: Bicho, s: Hechizo, dano: numb
 	}
 }
 export function danoHechizo(h: Heroe, s: Hechizo) {
-	return DANO_BASE * h.arma.poder * ARMAS[h.arma.tipo].magia * FORMAS[s.f].dano * porPractica(h.practica[s.e].nivel) * porNivel(h.nivel);
+	return DANO_BASE * h.arma.poder * ARMAS[h.arma.tipo].magia * FORMAS[s.f].dano * porPractica(fuerza(h, s.e)) * (1 + (h.equipo.collar?.poder ?? 0));
 }
 function lanzar(p: Partida, i: number, hueco: number) {
 	const h = p.heroes[i];
@@ -588,7 +655,7 @@ function lanzar(p: Partida, i: number, hueco: number) {
 			tocarConHechizo(p, i, b, s, dano, dir);
 			n++;
 		}
-		if (n) practicar(p, i, s.e, Math.min(n, 5) * 1.5);
+		if (n) practicar(p, i, s.e, Math.min(n, 5));
 	} else if (s.f === 'circulo') {
 		p.marcas.push({ x: h.x, y: h.y, r: 62, reloj: 0.16, total: 0.16, dano, de: i, hechizo: s, aTodos: false });
 	} else {
@@ -621,7 +688,7 @@ function alcanzar(p: Partida, i: number, dano: number, origen: number): boolean 
 			h.remate = 1.6;
 			h.cadencia = 0;
 			p.eventos.push({ tipo: 'burla', h: i, x: h.x, y: h.y });
-			practicar(p, i, 'esquive', 3);
+			practicar(p, i, 'esquive');
 		}
 		return false;
 	}
@@ -648,7 +715,7 @@ function alcanzar(p: Partida, i: number, dano: number, origen: number): boolean 
 		}
 		return true;
 	}
-	practicar(p, i, 'aguante', 1);
+	practicar(p, i, 'aguante');
 	return true;
 }
 function levantar(p: Partida, i: number, parte: number) {
@@ -896,6 +963,7 @@ function moverBalas(p: Partida, dtHorda: number) {
 		}
 		const h = p.heroes[v.de];
 		const dir = Math.atan2(v.vy, v.vx);
+		if (!v.tocados.includes(-1) && picar(p, v.de, v.x, v.y, v.radio + 8)) v.tocados.push(-1);
 		for (const b of [...p.bichos]) {
 			if (v.vida <= 0) break;
 			if (!tocable(b) || v.tocados.includes(b.id)) continue;
@@ -903,9 +971,9 @@ function moverBalas(p: Partida, dtHorda: number) {
 			v.tocados.push(b.id);
 			if (v.hechizo) {
 				tocarConHechizo(p, v.de, b, v.hechizo, v.dano, dir);
-				practicar(p, v.de, v.hechizo.e, 1.5);
+				practicar(p, v.de, v.hechizo.e);
 			} else if (golpear(p, v.de, b, { dano: v.dano, dir, empuje: GOLPES[v.flecha ? 'arco' : 'varita'][v.golpe ?? 'uno'].empuje, critico: criticoDe(h), esArma: true, impacto: GOLPES[v.flecha ? 'arco' : 'varita'][v.golpe ?? 'uno'].impacto })) {
-				practicar(p, v.de, v.flecha ? 'arco' : 'varita', 1.3);
+				practicar(p, v.de, v.flecha ? 'arco' : 'varita');
 			} else v.vida = 0;
 			if (v.tocados.length >= v.perfora) v.vida = 0;
 		}
@@ -935,7 +1003,7 @@ function moverBotin(p: Partida) {
 		b.edad += DT;
 		const h = p.heroes[b.de];
 		if (!h || h.caido) continue;
-		if (b.arma) continue;
+		if (b.arma || b.prenda) continue;
 		const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy) || 1;
 		// Piezas y corazones se vienen solos.
 		if (b.edad > 0.5 && d < 70) { b.x += (dx / d) * 190 * DT; b.y += (dy / d) * 190 * DT; }
@@ -950,27 +1018,185 @@ function moverBotin(p: Partida) {
 		p.botin.splice(p.botin.indexOf(b), 1);
 	}
 }
-/** El arma suelta más cercana que este héroe puede recoger. */
+/** El arma o prenda suelta más cercana que este héroe puede recoger. */
 export function armaCerca(p: Partida, i: number): Botin | null {
 	const h = p.heroes[i];
-	let mejor: Botin | null = null, min = ALCANCE_TOMAR;
+	// Si el portal queda más cerca, manda el portal.
+	let mejor: Botin | null = null, min = p.portal ? Math.min(ALCANCE_TOMAR, Math.hypot(p.portal.x - h.x, p.portal.y - h.y)) : ALCANCE_TOMAR;
 	for (const b of p.botin) {
-		if (!b.arma || b.de !== i) continue;
+		if ((!b.arma && !b.prenda) || b.de !== i) continue;
 		const d = Math.hypot(b.x - h.x, b.y - h.y);
 		if (d < min) { min = d; mejor = b; }
 	}
 	return mejor;
 }
 function tomar(p: Partida, i: number) {
-	const b = armaCerca(p, i);
-	if (!b?.arma) return;
-	const h = p.heroes[i];
-	const vieja = h.arma;
-	h.arma = b.arma;
-	b.arma = vieja;
+	const h = p.heroes[i], b = armaCerca(p, i);
+	if (!b) {
+		if (enPortal(p, i)) viajar(p, 'pueblo');
+		return;
+	}
+	const cosa = b.arma ?? b.prenda!;
+	if (b.arma) [h.arma, b.arma] = [b.arma, h.arma];
+	else {
+		const c = b.prenda!.clase;
+		[h.equipo[c], b.prenda] = [b.prenda, h.equipo[c]];
+		if (!b.prenda) p.botin.splice(p.botin.indexOf(b), 1);
+		crecerVida(p, h);
+	}
 	b.edad = 0;
 	h.cadencia = 0;
-	p.eventos.push({ tipo: 'arma', h: i, nombre: h.arma.nombre, rareza: h.arma.rareza });
+	p.eventos.push({ tipo: 'arma', h: i, nombre: cosa.nombre, rareza: cosa.rareza });
+}
+
+// ── Recolectar ─────────────────────────────────────────────────────────────────
+
+/** Golpea lo que se puede recolectar en ese círculo. Rinde más con la práctica. */
+function picar(p: Partida, i: number, x: number, y: number, r: number): boolean {
+	let dio = false;
+	for (const v of [...p.vetas]) {
+		if (Math.hypot(v.x - x, v.y - y) > r + 6) continue;
+		dio = true;
+		v.golpe = 0.15;
+		practicar(p, i, 'recoleccion');
+		p.eventos.push({ tipo: 'pica', x: v.x, y: v.y, clase: v.clase });
+		if (--v.vida > 0) continue;
+		p.vetas.splice(p.vetas.indexOf(v), 1);
+		const n = 2 + Math.floor(p.ola / 4) + Math.floor(fuerza(p.heroes[i], 'recoleccion') / 2);
+		p.heroes.forEach((_, k) => ganar(p, k, v.clase, n, v.x, v.y));
+	}
+	return dio;
+}
+function brotarVetas(p: Partida) {
+	const h = p.heroes.find((x) => !x.caido) ?? p.heroes[0];
+	p.vetas = p.vetas.filter((v) => Math.hypot(v.x - h.x, v.y - h.y) < 320);
+	for (let k = p.vetas.length; k < 5; k++) {
+		const a = azar(p) * Math.PI * 2, d = 60 + azar(p) * 120;
+		p.vetas.push({ id: p.siguienteId++, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, clase: elegir(p, ['madera', 'piedra', 'hierba'] as const), vida: 4, golpe: 0 });
+	}
+}
+
+// ── El pueblo ──────────────────────────────────────────────────────────────────
+
+export const enPortal = (p: Partida, i: number) => !!p.portal && !p.heroes[i].caido && Math.hypot(p.heroes[i].x - p.portal.x, p.heroes[i].y - p.portal.y) < 26;
+export function sitioCerca(p: Partida, i: number): Sitio | null {
+	if (p.lugar !== 'pueblo') return null;
+	const h = p.heroes[i];
+	return (Object.keys(SITIOS) as Sitio[]).find((k) => Math.hypot(h.x - SITIOS[k].x, h.y - SITIOS[k].y - 8) < 38) ?? null;
+}
+/** El portal sale a mitad de cada zona y tras cada jefe. */
+export const abrePortal = (ola: number) => ola % OLAS_POR_ZONA === 3 || esOlaDeJefe(ola);
+/** Desde dónde se puede volver a salir: la siguiente ola, o el principio de una zona ya vista. */
+export const salidas = (p: Pick<Partida, 'olaMax'>) => [p.olaMax + 1, ...Array.from({ length: Math.floor(p.olaMax / OLAS_POR_ZONA) + 1 }, (_, k) => k * OLAS_POR_ZONA + 1).filter((o) => o <= p.olaMax).reverse()];
+
+function viajar(p: Partida, lugar: Partida['lugar'], ola = 0) {
+	p.bichos = []; p.balas = []; p.marcas = []; p.porNacer = []; p.vetas = [];
+	p.portal = null;
+	if (lugar === 'pueblo') {
+		p.botin = p.suelo;
+		p.suelo = [];
+		p.tienda = [0, 1, 2, 3].map((k) => {
+			const buena = azar(p) < 0.25 ? 2 : azar(p) < 0.5 ? 1 : 0;
+			const arma = k < 2 ? forjar(p, p.olaMax, buena) : null, prenda = arma ? null : coser(p, p.olaMax, buena);
+			return { arma, prenda, precio: Math.round((24 + p.olaMax * 11) * RAREZAS[(arma ?? prenda)!.rareza].factor) };
+		});
+	} else {
+		p.suelo = p.botin.filter((b) => b.arma || b.prenda);
+		p.botin = [];
+		p.ola = ola - 1;
+		p.descanso = 1.5;
+	}
+	p.lugar = lugar;
+	p.heroes.forEach((h, i) => {
+		h.x = p.heroes.length > 1 ? (i ? 14 : -14) : 0;
+		h.y = lugar === 'pueblo' ? 26 : 0;
+		h.vx = h.vy = h.carga = h.arranque = 0;
+		h.caido = false;
+		h.vida = h.vidaMax;
+	});
+	p.eventos.push({ tipo: 'llega', lugar });
+}
+
+export type Costo = { oro: number; materiales: Partial<Record<Material, number>> };
+export function costoHacer(p: Pick<Partida, 'olaMax'>, que: TipoArma | ClasePrenda, trofeo: Material | null = null): Costo {
+	const m = Object.fromEntries(Object.entries(RECETAS[que]).map(([k, n]) => [k, Math.ceil(n * (0.8 + p.olaMax * 0.16))])) as Costo['materiales'];
+	if (trofeo) m[trofeo] = 1;
+	return { oro: 12 + p.olaMax * 6, materiales: m };
+}
+export function costoMejorar(h: Heroe, que: 'arma' | ClasePrenda): Costo | null {
+	const x = que === 'arma' ? h.arma : h.equipo[que];
+	if (!x) return null;
+	const receta = RECETAS[que === 'arma' ? h.arma.tipo : que], sube = 1.28 ** (x.mejoras ?? 0);
+	return {
+		oro: Math.round((8 + x.ola * 3) * sube),
+		materiales: Object.fromEntries(Object.entries(receta).map(([k, n]) => [k, Math.ceil(n * (0.3 + x.ola * 0.06) * sube)]))
+	};
+}
+export const alcanza = (h: Heroe, c: Costo) => h.oro >= c.oro && Object.entries(c.materiales).every(([m, n]) => h.materiales[m as Material] >= n!);
+function pagar(h: Heroe, c: Costo): number {
+	h.oro -= c.oro;
+	let n = 0;
+	for (const [m, q] of Object.entries(c.materiales)) { h.materiales[m as Material] -= q!; n += q!; }
+	return n;
+}
+export const oficioDe = (que: string): Oficio => (que === 'armadura' ? 'sastreria' : que === 'anillo' || que === 'collar' ? 'joyeria' : 'herreria');
+/** La rareza que ya no baja con tu maestría. Un trofeo de jefe la lleva a Épica. */
+export const rarezaSegura = (h: Heroe, que: string, trofeo: Material | null = null) => Math.max(trofeo ? 3 : 0, Math.min(3, Math.floor((fuerza(h, oficioDe(que)) - 1) / 2.5)));
+const MEJORA = 1.12;
+
+/** Se pone lo nuevo y deja lo viejo en el suelo, por si se arrepiente. */
+function estrenar(p: Partida, i: number, que: { arma?: Arma | null; prenda?: Prenda | null }) {
+	const h = p.heroes[i], cosa = (que.arma ?? que.prenda)!;
+	if (que.arma) { soltar(p, h.x, h.y, i, { arma: h.arma }); h.arma = que.arma; }
+	else if (que.prenda) {
+		const vieja = h.equipo[que.prenda.clase];
+		if (vieja) soltar(p, h.x, h.y, i, { prenda: vieja });
+		h.equipo[que.prenda.clase] = que.prenda;
+		crecerVida(p, h);
+	}
+	p.eventos.push({ tipo: 'hecho', h: i, nombre: cosa.nombre, rareza: cosa.rareza });
+}
+/** Cumple lo que se pidió en el grimorio o en el pueblo, si se puede. */
+export function obedecer(p: Partida, i: number, o: Orden) {
+	const h = p.heroes[i];
+	if ('hueco' in o) {
+		if (o.hueco < 0 || o.hueco > 3 || !puedeArmar(h, o.hechizo)) return;
+		h.hechizos[o.hueco] = { ...o.hechizo };
+		// Cambiar no sirve para saltarse la recarga.
+		h.recargas[o.hueco] = Math.max(h.recargas[o.hueco], 1);
+		return;
+	}
+	if (p.lugar !== 'pueblo') return;
+	if ('hacer' in o) {
+		if (!(o.hacer in RECETAS) || (o.trofeo && !TROFEOS.includes(o.trofeo))) return;
+		const c = costoHacer(p, o.hacer, o.trofeo);
+		if (!alcanza(h, c)) return;
+		const n = pagar(h, c), minima = Math.max(rarezaSegura(h, o.hacer, o.trofeo), o.trofeo && azar(p) < 0.2 ? 4 : 0);
+		estrenar(p, i, o.hacer in ARMAS ? { arma: forjar(p, p.olaMax + 1, minima, o.hacer as TipoArma) } : { prenda: coser(p, p.olaMax + 1, minima, o.hacer as ClasePrenda) });
+		practicar(p, i, oficioDe(o.hacer), n);
+	} else if ('mejorar' in o) {
+		const c = costoMejorar(h, o.mejorar), x = o.mejorar === 'arma' ? h.arma : h.equipo[o.mejorar];
+		if (!c || !x || !alcanza(h, c)) return;
+		const n = pagar(h, c);
+		const mejor = { ...x, poder: x.poder * MEJORA, mejoras: (x.mejoras ?? 0) + 1 };
+		if ('clase' in mejor) h.equipo[mejor.clase] = mejor;
+		else h.arma = mejor;
+		crecerVida(p, h);
+		practicar(p, i, oficioDe(o.mejorar), n);
+		p.eventos.push({ tipo: 'hecho', h: i, nombre: `${mejor.nombre} +${mejor.mejoras}`, rareza: x.rareza });
+	} else if ('comprar' in o) {
+		const x = p.tienda[o.comprar];
+		if (!x || h.oro < x.precio) return;
+		h.oro -= x.precio;
+		p.tienda.splice(o.comprar, 1);
+		estrenar(p, i, x);
+	} else if ('vender' in o) {
+		const n = Math.min(5, h.materiales[o.vender] ?? 0);
+		if (n < 1) return;
+		const van = TROFEOS.includes(o.vender) ? 1 : n;
+		h.materiales[o.vender] -= van;
+		h.oro += van * MATERIALES[o.vender].valor;
+	} else if (salidas(p).includes(o.salir)) viajar(p, 'noche', o.salir);
 }
 
 export const puedeArmar = (h: Heroe, s: Hechizo) => h.piezas.includes(s.e) && h.piezas.includes(s.f) && h.piezas.includes(s.x);
@@ -999,11 +1225,7 @@ function actuar(p: Partida, i: number, e: Entrada) {
 	for (const k of ['cadencia', 'tajo', 'recargaEsquive', 'invulnerable', 'esquive', 'impulso', 'comboReloj', 'remate', 'arranque'] as const) h[k] = Math.max(0, h[k] - DT);
 	h.recargas = h.recargas.map((x) => Math.max(0, x - DT));
 
-	if (e.orden && e.orden.hueco >= 0 && e.orden.hueco < 4 && puedeArmar(h, e.orden.hechizo)) {
-		h.hechizos[e.orden.hueco] = { ...e.orden.hechizo };
-		// Cambiar no sirve para saltarse la recarga.
-		h.recargas[e.orden.hueco] = Math.max(h.recargas[e.orden.hueco], 1);
-	}
+	if (e.orden) obedecer(p, i, e.orden);
 	if (h.caido) {
 		const socorre = p.heroes.some((o) => o !== h && !o.caido && Math.hypot(o.x - h.x, o.y - h.y) < 24);
 		h.socorro = Math.max(0, h.socorro + (socorre ? DT / 2.5 : -DT / 2));
@@ -1025,7 +1247,7 @@ function actuar(p: Partida, i: number, e: Entrada) {
 	if (e.esquivar && h.recargaEsquive <= 0 && h.arranque <= 0) {
 		h.esquive = ESQUIVE.dura;
 		h.esquiveDir = largo > 0.2 ? Math.atan2(e.my, e.mx) : h.mira;
-		h.recargaEsquive = recargaEsquive(h.practica.esquive.nivel);
+		h.recargaEsquive = recargaEsquive(fuerza(h, 'esquive'));
 		h.burlados = [];
 		if (h.personaje === 'humano') h.impulso = 1.2;
 		p.eventos.push({ tipo: 'esquive', x: h.x, y: h.y });
@@ -1048,9 +1270,19 @@ function actuar(p: Partida, i: number, e: Entrada) {
 
 function dirigirOlas(p: Partida) {
 	if (!p.porNacer.length && !p.bichos.length) {
+		if (!p.portal && p.ola && p.descanso === 3 && abrePortal(p.ola)) {
+			const h = p.heroes.find((x) => !x.caido) ?? p.heroes[0];
+			p.portal = { x: h.x + 46, y: h.y - 14 };
+			// Tiempo de sobra para decidir y para recoger lo que quedó.
+			p.descanso = 14;
+			p.eventos.push({ tipo: 'portal', ...p.portal });
+		}
 		p.descanso -= DT;
 		if (p.descanso > 0) return;
 		p.ola++;
+		p.olaMax = Math.max(p.olaMax, p.ola);
+		p.portal = null;
+		brotarVetas(p);
 		p.porNacer = componerOla(p, p.ola, p.heroes.length);
 		p.relojNacer = 0;
 		p.descanso = 3;
@@ -1084,17 +1316,18 @@ export function paso(p: Partida, entradas: Entrada[]) {
 	p.bichos = p.bichos.filter((b) => b.vida > 0);
 	separar(p.bichos);
 	moverBotin(p);
-	if (!p.terminada) dirigirOlas(p);
+	for (const v of p.vetas) v.golpe = Math.max(0, v.golpe - DT);
+	if (!p.terminada && p.lugar === 'noche') dirigirOlas(p);
 }
 
 const TITULOS: Record<Oficio, string> = {
 	espada: 'Filo de la noche', varita: 'Chispa con patas', lanza: 'Aguijón paciente', martillo: 'Terremoto con botas',
 	dagas: 'Mil cortecitos', arco: 'Ojo que no parpadea', fuego: 'Incendio andante', hielo: 'Invierno en persona',
 	rayo: 'Tormenta de bolsillo', sombra: 'Amistad de la oscuridad', luz: 'Farol del pueblo',
-	esquive: 'Sombra que no se toca', aguante: 'Muro de carne'
+	esquive: 'Sombra que no se toca', aguante: 'Muro de carne', recoleccion: 'Manos de monte', herreria: 'Quien le habla al hierro', sastreria: 'Puntada infinita', joyeria: 'Ojo de piedra fina'
 };
 /** «Te vuelves lo que practicas»: el oficio más alto da el título; un empate en la cima no define nada. */
 export function titulo(h: Heroe): string {
-	const orden = [...OFICIOS].sort((a, b) => h.practica[b].nivel - h.practica[a].nivel);
-	return h.practica[orden[0]].nivel === h.practica[orden[1]].nivel ? 'Caminante sin oficio' : TITULOS[orden[0]];
+	const orden = [...OFICIOS].sort((a, b) => fuerza(h, b) - fuerza(h, a));
+	return h.practica[orden[0]] === h.practica[orden[1]] ? 'Caminante sin oficio' : TITULOS[orden[0]];
 }

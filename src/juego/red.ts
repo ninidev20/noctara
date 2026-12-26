@@ -115,7 +115,8 @@ const r1 = (n: number) => Math.round(n * 10) / 10, r2 = (n: number) => Math.roun
 /** Lo que el invitado necesita ver. Los bichos van como listas cortas porque son casi todo el peso. */
 export function empacar(p: Partida, eventos: Evento[]) {
 	return {
-		...p, porNacer: [], eventos,
+		...p, porNacer: [], suelo: [], eventos,
+		heroes: p.heroes.map((h) => ({ ...h, marcas: {} })),
 		bichos: p.bichos.map((b) => [
 			b.id, ESPECIES.indexOf(b.especie), r1(b.x), r1(b.y), r2(b.vida / b.vidaMax), FASES.indexOf(b.fase), r2(b.reloj), r2(b.dir),
 			(b.destello > 0 ? 1 : 0) | (b.lento > 0 ? 2 : 0) | (b.aturdido > 0 ? 4 : 0) | (b.ardor > 0 ? 8 : 0)

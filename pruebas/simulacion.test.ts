@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { alDia } from '../src/juego/guardado';
 import { bot } from '../src/nucleo/bot';
-import { NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
+import { NOMBRES_PERSONAJE, PIEZAS, RASGOS, TIPOS_ARMA, type Material, type Especie, type Efecto, type Elemento, type Forma } from '../src/nucleo/datos';
 import { corto } from '../src/nucleo/numeros';
 import {
-	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, vidaMaxima,
+	armaInicial, componerOla, DT, forjar, nacer, nuevaPartida, nuevoHeroe, paso, QUIETO, titulo, ayudaDe, danoHechizo, fuerzaDe, numeroDon, obedecer, OFICIOS, puntosDe, salidas, type Heroe,
 	type Bicho, type Entrada, type Evento, type Partida
 } from '../src/nucleo/simulacion';
 
@@ -37,7 +37,7 @@ describe('héroe', () => {
 		const p = nuevaPartida(3);
 		correr(p, 200, () => QUIETO);
 		expect(p.terminada).toBe(true);
-		expect(p.heroes[0].practica.espada.nivel).toBe(1);
+		expect(p.heroes[0].practica.espada).toBe(0);
 		expect(titulo(p.heroes[0])).toBe('Muro de carne');
 	});
 	test('huir en línea recta no sale gratis', () => {
@@ -49,17 +49,17 @@ describe('héroe', () => {
 		const vida = h.vida;
 		for (let i = 0; i < 10; i++) paso(p, [{ ...QUIETO, mx: 1, esquivar: true }]);
 		expect(h.vida).toBe(vida);
-		expect(h.practica.esquive.xp).toBe(3);
+		expect(h.practica.esquive).toBe(1);
 	});
-	test('«???»: lo que ya se supo en otra vida vuelve más rápido', () => {
-		const xp = (marcas: object) => {
-			const p = nuevaPartida(1, [nuevoHeroe('humano', marcas)]);
-			p.ola = 1;
-			Object.assign(nacer(p, 'mole', { x: 25, y: 0 }), { fase: 'descansa', reloj: 99 });
-			paso(p, [{ ...QUIETO, mira: 0, atacar: true }]);
-			return p.heroes[0].practica.espada.xp;
-		};
-		expect(xp({ espada: 5 })).toBe(xp({}) * 2.5);
+	test('no hay niveles: cada golpe que pega suma un punto a esa arma', () => {
+		const { p, h } = duelo('mole', 25);
+		paso(p, [{ ...QUIETO, mira: 0, atacar: true }]);
+		expect(h.practica.espada).toBe(1);
+	});
+	test('«???»: el ejemplo del cuento, con marcas 10, 8, 12, 4 y 2', () => {
+		const m = { espada: [10, 8, 12, 4, 2] };
+		expect([0, 2, 4, 8, 10, 12].map((n) => ayudaDe(m, 'espada', n))).toEqual([6, 5, 4, 3, 2, 1]);
+		expect(numeroDon({ espada: [10, 12], aguante: [4] })).toBe(16);
 	});
 });
 
@@ -75,7 +75,7 @@ describe('armas', () => {
 	test('recoger un arma cambia la tuya y deja la vieja en el suelo', () => {
 		const { p, h } = duelo('mole', 200);
 		const nueva = forjar(p, 5);
-		p.botin.push({ id: 9, x: 5, y: 0, de: 0, arma: nueva, pieza: null, cura: false, edad: 1 });
+		p.botin.push({ id: 9, x: 5, y: 0, de: 0, arma: nueva, prenda: null, pieza: null, cura: false, edad: 1 });
 		paso(p, [{ ...QUIETO, tomar: true }]);
 		expect(h.arma).toBe(nueva);
 		expect(p.botin[0].arma?.nombre).toBe('Espadita Regalada');
@@ -223,7 +223,7 @@ describe('dos héroes', () => {
 	});
 	test('el botín de uno no se lo lleva el otro', () => {
 		const p = pareja();
-		p.botin.push({ id: 9, x: p.heroes[0].x, y: 0, de: 1, arma: forjar(p, 3), pieza: null, cura: false, edad: 1 });
+		p.botin.push({ id: 9, x: p.heroes[0].x, y: 0, de: 1, arma: forjar(p, 3), prenda: null, pieza: null, cura: false, edad: 1 });
 		paso(p, [{ ...QUIETO, tomar: true }, QUIETO]);
 		expect(p.heroes[0].arma.nombre).toBe('Espadita Regalada');
 	});
@@ -242,19 +242,95 @@ test('se empieza pegando poquito y con cien de vida', () => {
 	expect(g?.tipo === 'golpe' && g.dano / (g.critico ? 3 : 1)).toBeLessThan(25);
 	expect(h.vidaMax).toBe(100);
 });
-test('derrotar bichos da experiencia, sube de nivel y hace más fuerte', () => {
-	const p = nuevaPartida(3), h = p.heroes[0];
-	const ev = correr(p, 40, bot);
-	expect(ev.some((e) => e.tipo === 'sube')).toBe(true);
-	expect(h.nivel).toBeGreaterThan(1);
-	expect(vidaMaxima({ ...h, nivel: h.nivel + 5 }, 1)).toBeGreaterThan(vidaMaxima(h, 1));
+test('puntos y fuerza se convierten de ida y vuelta', () => {
+	for (const o of OFICIOS) for (const f of [1, 2, 5, 12]) expect(fuerzaDe(o, puntosDe(o, f))).toBeCloseTo(f, 0);
 });
-test('una partida guardada con los números viejos se pasa a la escala nueva', () => {
-	const p = nuevaPartida(3), h = p.heroes[0] as Partial<typeof p.heroes[0]>;
-	h.vida = 5000; h.vidaMax = 10000; delete h.nivel; delete h.xp;
-	const q = alDia(p);
-	expect([q.heroes[0].vida, q.heroes[0].vidaMax, q.heroes[0].nivel]).toEqual([50, 100, 1]);
+test('una partida de una versión vieja se pone al día', () => {
+	const p = nuevaPartida(3) as any, h = p.heroes[0];
+	for (const k of ['lugar', 'portal', 'vetas', 'olaMax', 'suelo', 'tienda']) delete p[k];
+	for (const k of ['equipo', 'materiales', 'oro']) delete h[k];
+	h.practica = Object.fromEntries(['espada', 'aguante'].map((o) => [o, { nivel: 3, xp: 0 }]));
+	h.marcas = { espada: 4 }; h.vida = 5000; h.vidaMax = 10000;
+	const q = alDia(p), y = q.heroes[0];
+	expect([q.lugar, y.practica.espada, y.practica.fuego, y.vida / y.vidaMax]).toEqual(['noche', puntosDe('espada', 3), 0, 0.5]);
+	expect(y.marcas.espada).toEqual([puntosDe('espada', 4)]);
+	expect(y.vidaMax).toBeLessThan(200);
 	expect(alDia(q)).toEqual(q);
+	correr(q, 5, bot);
+});
+
+describe('pueblo', () => {
+	const enPueblo = () => {
+		const p = nuevaPartida(5), h = p.heroes[0];
+		p.ola = p.olaMax = 5;
+		p.descanso = 3;
+		paso(p, [QUIETO]);
+		h.x = p.portal!.x; h.y = p.portal!.y;
+		paso(p, [{ ...QUIETO, tomar: true }]);
+		return { p, h };
+	};
+	const rico = (h: Heroe) => { h.oro = 1e6; for (const m in h.materiales) h.materiales[m as Material] = 9999; };
+	test('tras el jefe se abre un portal y cruzarlo lleva al pueblo, sin bichos', () => {
+		const { p } = enPueblo();
+		expect(p.lugar).toBe('pueblo');
+		correr(p, 20, () => QUIETO);
+		expect([p.bichos.length, p.ola]).toEqual([0, 5]);
+	});
+	test('fabricar cobra, se pone solo, deja lo viejo en el suelo y enseña el oficio', () => {
+		const { p, h } = enPueblo();
+		obedecer(p, 0, { hacer: 'martillo', trofeo: null });
+		expect(h.arma.tipo).toBe('espada');
+		rico(h);
+		obedecer(p, 0, { hacer: 'martillo', trofeo: 'corona' });
+		expect(h.arma.tipo).toBe('martillo');
+		expect(h.arma.rareza).toBeGreaterThanOrEqual(3);
+		expect(h.practica.herreria).toBeGreaterThan(0);
+		expect(h.materiales.corona).toBe(9998);
+		expect(p.botin[0].arma?.nombre).toBe('Espadita Regalada');
+	});
+	test('la armadura da vida, el anillo golpes y el collar hechizos', () => {
+		const { p, h } = enPueblo();
+		rico(h);
+		const antes = h.vidaMax, magia = danoHechizo(h, h.hechizos[0]!);
+		obedecer(p, 0, { hacer: 'armadura', trofeo: null });
+		expect(h.vidaMax).toBeGreaterThan(antes);
+		obedecer(p, 0, { hacer: 'collar', trofeo: null });
+		expect(danoHechizo(h, h.hechizos[0]!)).toBeGreaterThan(magia);
+		const poder = h.equipo.armadura!.poder;
+		obedecer(p, 0, { mejorar: 'armadura' });
+		expect(h.equipo.armadura!.poder).toBeGreaterThan(poder);
+	});
+	test('comprar, vender y volver a la ola que se escoja', () => {
+		const { p, h } = enPueblo();
+		rico(h);
+		const oro = h.oro;
+		obedecer(p, 0, { comprar: 0 });
+		expect(p.tienda.length).toBe(3);
+		expect(h.oro).toBeLessThan(oro);
+		const o2 = h.oro;
+		obedecer(p, 0, { vender: 'cuerno' });
+		expect(h.oro).toBeGreaterThan(o2);
+		obedecer(p, 0, { salir: 9 });
+		expect(p.lugar).toBe('pueblo');
+		expect(salidas(p)).toEqual([6, 1]);
+		obedecer(p, 0, { salir: 6 });
+		correr(p, 3, () => QUIETO);
+		expect([p.lugar, p.ola]).toEqual(['noche', 6]);
+	});
+	test('en la noche no se puede fabricar', () => {
+		const p = nuevaPartida(1), h = p.heroes[0];
+		rico(h);
+		obedecer(p, 0, { hacer: 'arco', trofeo: null });
+		expect(h.arma.tipo).toBe('espada');
+	});
+	test('recolectar da materiales', () => {
+		const p = nuevaPartida(1), h = p.heroes[0];
+		p.ola = 1; p.descanso = 99;
+		p.vetas.push({ id: 1, x: 20, y: 0, clase: 'madera', vida: 2, golpe: 0 });
+		correr(p, 1.5, () => ({ ...QUIETO, mira: 0, atacar: true }));
+		expect(h.materiales.madera).toBeGreaterThan(0);
+		expect(h.practica.recoleccion).toBe(2);
+	});
 });
 test('los números se leen cortos', () => {
 	expect([950, 1000, 12345, 999999, 4.2e9].map(corto)).toEqual(['950', '1.00K', '12.3K', '1.00M', '4.20B']);

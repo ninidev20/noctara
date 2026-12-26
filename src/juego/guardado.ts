@@ -1,6 +1,6 @@
 // Todo queda en el dispositivo. Si el navegador no deja guardar, se juega igual.
 import { NOMBRES_PERSONAJE, type Personaje } from '../nucleo/datos';
-import { nuevoHeroe, OFICIOS, vidaMaxima, type Heroe, type Partida } from '../nucleo/simulacion';
+import { nuevaPartida, nuevoHeroe, OFICIOS, puntosDe, vidaMaxima, type Heroe, type Marcas, type Oficio, type Partida } from '../nucleo/simulacion';
 
 const CLAVE = 'noctara.v1';
 
@@ -9,7 +9,7 @@ export const ACCIONES = {
 	arriba: { nombre: 'Arriba', tecla: 'KeyW' }, abajo: { nombre: 'Abajo', tecla: 'KeyS' }, izquierda: { nombre: 'Izquierda', tecla: 'KeyA' }, derecha: { nombre: 'Derecha', tecla: 'KeyD' },
 	pegar: { nombre: 'Pegar', tecla: 'KeyJ' }, cargar: { nombre: 'Golpe cargado', tecla: 'KeyL' }, esquivar: { nombre: 'Esquivar', tecla: 'Space' },
 	h0: { nombre: 'Hechizo 1', tecla: 'KeyQ' }, h1: { nombre: 'Hechizo 2', tecla: 'KeyE' }, h2: { nombre: 'Hechizo 3', tecla: 'KeyR' }, h3: { nombre: 'Hechizo 4', tecla: 'KeyF' },
-	tomar: { nombre: 'Recoger arma', tecla: 'KeyG' }, grimorio: { nombre: 'Grimorio', tecla: 'Tab' }
+	tomar: { nombre: 'Recoger o entrar', tecla: 'KeyG' }, grimorio: { nombre: 'Grimorio', tecla: 'Tab' }, hoja: { nombre: 'Tus cosas', tecla: 'KeyC' }
 } as const;
 export type Accion = keyof typeof ACCIONES;
 export interface Ajustes {
@@ -26,8 +26,8 @@ export const nombreTecla = (c: string) =>
 	({ Space: 'Espacio', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift der.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter' })[c] ?? c.replace(/^Key|^Digit|^Numpad/, '').replace(/^Arrow/, 'Flecha ');
 export interface Guardado {
 	abiertos: Personaje[];
-	/** «???» de cada personaje: el nivel más alto que alcanzó en cada oficio. */
-	marcas: Partial<Record<Personaje, Heroe['marcas']>>;
+	/** «???» de cada raza: las marcas de cada vida. No se comparten entre razas. */
+	marcas: Partial<Record<Personaje, Marcas>>;
 	mejorOla: number;
 	ajustes: Ajustes;
 	/** Ya aprendió los golpes de la guía. */
@@ -49,7 +49,7 @@ export function cargar(): Guardado {
 		// Hasta la 0.8 solo había sonido sí o no.
 		g.ajustes = { ...AJUSTES, ...(viejo.sonido === false ? { efectos: 0, musica: 0 } : {}), ...viejo.ajustes };
 		g.abiertos = g.abiertos.map(raza);
-		g.marcas = Object.fromEntries(Object.entries(g.marcas).map(([k, v]) => [raza(k), v]));
+		g.marcas = Object.fromEntries(Object.entries(g.marcas).map(([k, v]) => [raza(k), marcasAlDia(v as Record<string, unknown>)]));
 		if (g.pendiente) g.pendiente = alDia(g.pendiente);
 		g.abiertos = NOMBRES_PERSONAJE.filter((p) => p === 'humano' || g.abiertos.includes(p));
 		return g;
@@ -68,26 +68,37 @@ export function guardar(g: Guardado) {
 /** Una partida guardada por una versión anterior recibe los campos que no tenía. */
 export function alDia(p: Partida): Partida {
 	const heroes = p.heroes.map((h) => {
-		const n = { ...nuevoHeroe(raza(h.personaje)), ...h, personaje: raza(h.personaje) };
-		// Hasta la 0.9.2 no había nivel: se le reconoce lo que ya había practicado.
-		n.nivel = h.nivel ?? 1 + Math.round(OFICIOS.reduce((s, o) => s + h.practica[o].nivel - 1, 0) * 0.5);
+		const n = { ...nuevoHeroe(raza(h.personaje)), ...h, personaje: raza(h.personaje) } as Heroe & { nivel?: number; xp?: number };
+		delete n.nivel;
+		delete n.xp;
+		n.marcas = marcasAlDia(h.marcas);
+		// Hasta la 0.9.3 las estadísticas iban por niveles; ahora son puntos.
+		n.practica = Object.fromEntries(OFICIOS.map((o) => {
+			const v = (h.practica as Record<string, unknown>)[o] as number | { nivel: number } | undefined;
+			return [o, typeof v === 'object' ? puntosDe(o, v.nivel) : v ?? 0];
+		})) as Heroe['practica'];
 		return n;
 	});
-	// Y todo pegaba cien veces más: se baja la partida entera a la escala de ahora.
-	const e = p.heroes[0].nivel === undefined ? 0.01 : 1;
-	if (e < 1) for (const h of heroes) { const parte = h.vida / h.vidaMax; h.vidaMax = vidaMaxima(h, p.ola); h.vida = h.vidaMax * parte; }
+	// Hasta la 0.9.2 todo pegaba cien veces más: se baja la partida entera a la escala de ahora.
+	const e = p.heroes[0].vidaMax > vidaMaxima(heroes[0], p.ola) * 20 ? 0.01 : 1;
+	for (const h of heroes) { const parte = h.vida / h.vidaMax; h.vidaMax = vidaMaxima(h, p.ola); h.vida = h.vidaMax * parte; }
 	return {
-		...p, freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e,
+		...nuevaPartida(), ...p, freno: p.freno ?? 0, heroes, mayorGolpe: p.mayorGolpe * e, olaMax: p.olaMax ?? p.ola,
+		botin: p.botin.map((b) => ({ ...b, prenda: b.prenda ?? null })),
 		marcas: p.marcas.map((m) => ({ ...m, dano: m.dano * e })),
 		bichos: p.bichos.map((b) => ({ ...b, vida: b.vida * e, vidaMax: b.vidaMax * e, ardorDano: b.ardorDano * e, lanzado: (b.lanzado ?? 0) * e, lanzadoPor: b.lanzadoPor ?? -1, postura: b.postura ?? 0 })),
 		balas: p.balas.map((b) => ({ ...b, dano: b.dano * e, golpe: b.golpe ?? null }))
 	};
 }
+/** Antes se guardaba solo el nivel más alto; ahora, la marca de cada vida. */
+const marcasAlDia = (m: Record<string, unknown> | undefined): Marcas =>
+	Object.fromEntries(Object.entries(m ?? {}).map(([o, v]) => [o, Array.isArray(v) ? v : [puntosDe(o as Oficio, v as number)]]));
 
-/** Anota lo aprendido en esta vida. Solo sube. */
+/** «???»: cada vida deja la marca a la que llegó en cada cosa que practicó. */
 export function recordar(g: Guardado, h: Heroe) {
-	const m = (g.marcas[h.personaje] ??= {});
-	for (const o of OFICIOS) if (h.practica[o].nivel > (m[o] ?? 1)) m[o] = h.practica[o].nivel;
+	const m = { ...g.marcas[h.personaje] };
+	for (const o of OFICIOS) if (h.practica[o] > 0) m[o] = [...(m[o] ?? []), h.practica[o]].sort((a, b) => b - a).slice(0, 60);
+	g.marcas = { ...g.marcas, [h.personaje]: m };
 }
 /** Personajes que esta partida acaba de abrir. */
 export function porAbrir(g: Guardado, p: Partida, h: Heroe): Personaje[] {

@@ -200,3 +200,42 @@ export const ZONAS: { nombre: string; arcano: string; jefe: Especie }[] = [
 ];
 export const zonaDe = (ola: number) => Math.floor((Math.max(1, ola) - 1) / OLAS_POR_ZONA) % ZONAS.length;
 export const esOlaDeJefe = (ola: number) => ola % OLAS_POR_ZONA === 0;
+
+// ── Materiales, prendas y pueblo ───────────────────────────────────────────────
+export type Material = 'madera' | 'piedra' | 'hierba' | 'cuerno' | 'colmillo' | 'esencia' | 'corona' | 'melena' | 'farol';
+export const MATERIALES: Record<Material, { nombre: string; color: string; de: string; valor: number }> = {
+	madera: { nombre: 'Madera', color: '#c98d78', de: 'De los leños y de los escuderos.', valor: 2 },
+	piedra: { nombre: 'Piedra', color: '#a9a3b8', de: 'De las rocas y de las moles.', valor: 2 },
+	hierba: { nombre: 'Hierba', color: '#8fcf7a', de: 'De las matas, los escupidores y los hinchados.', valor: 2 },
+	cuerno: { nombre: 'Cuerno rizado', color: '#7cc0bd', de: 'De los murmullos.', valor: 2 },
+	colmillo: { nombre: 'Colmillo', color: '#f7e2b4', de: 'De las zarpas y los saltarines.', valor: 3 },
+	esencia: { nombre: 'Esencia', color: '#d9a8f0', de: 'De polillas, llamadores y sombras.', valor: 4 },
+	corona: { nombre: 'Corona del Rey', color: '#ffd34d', de: 'Del Rey Murmullo.', valor: 60 },
+	melena: { nombre: 'Melena de la Madre', color: '#ff7a5a', de: 'De la Madre Zarpa.', valor: 90 },
+	farol: { nombre: 'Farol apagado', color: '#ffc870', de: 'Del Farero.', valor: 120 }
+};
+export const TROFEOS: Material[] = ['corona', 'melena', 'farol'];
+export const SUELTA: Record<Especie, Material> = {
+	murmullo: 'cuerno', zarpa: 'colmillo', escupidor: 'hierba', saltarin: 'colmillo', mole: 'piedra', hinchado: 'hierba', escudero: 'madera',
+	polilla: 'esencia', llamador: 'esencia', sombra: 'esencia', rey: 'corona', madre: 'melena', farero: 'farol'
+};
+export type ClasePrenda = 'armadura' | 'anillo' | 'collar';
+export const PRENDAS: Record<ClasePrenda, { nombre: string; femenino: boolean; hace: string }> = {
+	armadura: { nombre: 'Armadura', femenino: true, hace: 'de vida' },
+	anillo: { nombre: 'Anillo', femenino: false, hace: 'de daño con el arma' },
+	collar: { nombre: 'Collar', femenino: false, hace: 'de daño con hechizos' }
+};
+/** De qué se hace cada cosa, en proporción. */
+export const RECETAS: Record<TipoArma | ClasePrenda, Partial<Record<Material, number>>> = {
+	espada: { piedra: 3, colmillo: 2, madera: 1 }, martillo: { piedra: 5, madera: 2 }, lanza: { madera: 4, colmillo: 2 },
+	dagas: { colmillo: 4, piedra: 1 }, arco: { madera: 4, hierba: 2 }, varita: { madera: 2, cuerno: 3, esencia: 1 },
+	armadura: { hierba: 4, colmillo: 2, cuerno: 2 }, anillo: { piedra: 3, colmillo: 2 }, collar: { cuerno: 4, piedra: 1 }
+};
+export type Sitio = 'forja' | 'telar' | 'joyas' | 'mercado' | 'salida';
+export const SITIOS: Record<Sitio, { nombre: string; nota: string; x: number; y: number; quien: Personaje | null }> = {
+	forja: { nombre: 'La forja', nota: 'Armas nuevas y mejores', x: -92, y: -34, quien: 'brotal' },
+	telar: { nombre: 'El telar', nota: 'Armaduras', x: 0, y: -74, quien: 'elfo' },
+	joyas: { nombre: 'La mesa de joyas', nota: 'Anillos y collares', x: 92, y: -34, quien: 'nacaro' },
+	mercado: { nombre: 'El puesto', nota: 'Comprar y vender', x: -74, y: 56, quien: 'humano' },
+	salida: { nombre: 'El portal', nota: 'Volver a la noche', x: 78, y: 62, quien: null }
+};

@@ -25,7 +25,7 @@ export function bot(p: Partida, i = 0): Entrada {
 		if (v.de < 0 && d < 45) { fx += -v.vy / 90; fy += v.vx / 90; if (d < 16) e.esquivar = true; }
 	}
 	const lejos = ARMAS[h.arma.tipo].forma === 'bala';
-	const suelta = p.botin.find((b) => b.de === i && b.arma && danoDe(b.arma) / ARMAS[b.arma.tipo].cadencia > (danoDe(h.arma) / ARMAS[h.arma.tipo].cadencia) * 1.15);
+	const suelta = p.botin.find((b) => b.de === i && b.prenda && b.prenda.poder > (h.equipo[b.prenda.clase]?.poder ?? 0)) ?? p.botin.find((b) => b.de === i && b.arma && danoDe(b.arma) / ARMAS[b.arma.tipo].cadencia > (danoDe(h.arma) / ARMAS[h.arma.tipo].cadencia) * 1.15);
 	const meta = suelta && (min > 60 || p.tiempo % 8 < 3) ? suelta : null;
 	if (meta) {
 		const d = Math.hypot(meta.x - h.x, meta.y - h.y) || 1;

@@ -1,14 +1,19 @@
 <script lang="ts">
-	import { ARMAS, ELEMENTOS, EXTRAS, FORMAS, RAREZAS } from '../nucleo/datos';
+	import { ARMAS, ELEMENTOS, EXTRAS, FORMAS, MATERIALES, PRENDAS, RAREZAS, SITIOS } from '../nucleo/datos';
 	import { corto } from '../nucleo/numeros';
-	import { danoDe, nombreOficio, type Arma } from '../nucleo/simulacion';
+	import { danoDe, nombreOficio, type Arma, type Prenda } from '../nucleo/simulacion';
 	import Guia from './Guia.svelte';
 	import Icono from './Icono.svelte';
 	import type { Juego, Vista } from './juego.svelte';
 	let { juego, v }: { juego: Juego; v: Vista } = $props();
 	const TECLAS = $derived((['h0', 'h1', 'h2', 'h3'] as const).map((a) => juego.tecla(a)));
 	const ritmo = (a: Arma) => danoDe(a) / ARMAS[a.tipo].cadencia;
-	const mejora = $derived(v.cerca ? Math.round((ritmo(v.cerca) / ritmo(v.arma) - 1) * 100) : 0);
+	const mejoraDe = (c: Arma | Prenda | null) => {
+		if (!c) return 0;
+		return Math.round(('clase' in c ? (1 + c.poder) / (1 + (v.heroe.equipo[c.clase]?.poder ?? 0)) - 1 : ritmo(c) / ritmo(v.arma) - 1) * 100);
+	};
+	const mejora = $derived(mejoraDe(v.cerca));
+	const tomar = (e: PointerEvent) => { e.preventDefault(); juego.controles.pedirArma(); };
 	const sinPiezas = $derived(v.hechizos.filter(Boolean).length < 2 && v.piezas.length > 3);
 </script>
 
@@ -17,18 +22,19 @@
 	<header>
 		<div class="izq">
 			<div class="barra vida" role="img" aria-label="Vida"><i style:transform="scaleX({v.vida / v.vidaMax})"></i><span>{corto(v.vida)} / {corto(v.vidaMax)}</span></div>
-			<div class="barra xp" role="img" aria-label="Nivel {v.nivel}, {Math.floor(v.xp * 100)} % para el siguiente"><i style:transform="scaleX({v.xp})"></i>{#key v.nivel}<span>Nivel {v.nivel}</span>{/key}</div>
+<p class="cuenta"><span class="oro">Oro {#key v.oro}<b class="num">{v.oro}</b>{/key}</span>{#if v.don}<span>??? <b class="num">{v.don}</b></span>{/if}</p>
 			{#if v.amigo}<div class="barra amigo" role="img" aria-label="Vida de {v.amigo.nombre}"><i style:transform="scaleX({v.amigo.vida})"></i><span>{v.amigo.caido ? `${v.amigo.nombre} cayó` : v.amigo.nombre}</span></div>{/if}
 		</div>
-		<p class="ola">Ola <span class="num">{v.ola}</span></p>
+		<p class="ola">{#if v.lugar === 'pueblo'}Pueblo{:else}Ola <span class="num">{v.ola}</span>{/if}</p>
 		<div class="fila menu">
 			<button class={['libro', { nuevo: sinPiezas }]} aria-label="Grimorio" onclick={() => juego.abrirGrimorio()}><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 2h4v1h2V2h4v8H7v1H5v-1H1zM2 3v6h3V4H4V3zM7 4v5h3V3H8v1z" /></svg></button>
-			<button onclick={() => juego.pausar()}>Pausa</button>
+			<button class="libro" aria-label="Tus cosas" onclick={() => juego.abrirHoja()}><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h4v2h2v1h1v7H1V4h1V3h2zM5 2v1h2V2zM2 5v5h8V5H8v2H4V5z" /></svg></button>
+			<button class="libro" aria-label="Pausa" onclick={() => juego.pausar()}><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 2h3v8H2zM7 2h3v8H7z" /></svg></button>
 		</div>
 	</header>
 	<ul class="oficios">
 		{#each v.oficios as o (o.oficio)}
-			<li class={{ magia: o.oficio in ELEMENTOS }}><span>{nombreOficio(o.oficio)}</span>{#key o.nivel}<b class="num">{o.nivel}</b>{/key}<i style:--x={o.avance.toFixed(2)}></i></li>
+			<li class={{ magia: o.oficio in ELEMENTOS }}><span>{nombreOficio(o.oficio)}</span><span>{#if o.ayuda > 1}<em class="num">×{o.ayuda}</em>{/if}{#key o.puntos}<b class="num">{corto(o.puntos)}</b>{/key}</span></li>
 		{/each}
 	</ul>
 	{#if v.jefe}<div class="jefe"><p>{v.jefe.nombre}</p><div class="barra"><i style:transform="scaleX({Math.max(0, v.jefe.vida)})"></i></div></div>{/if}
@@ -36,12 +42,19 @@
 	{#if juego.anuncio}{#key juego.anuncio.n}<p class="anuncio" aria-live="polite">{#each juego.anuncio.texto.split(/(\d+)/) as t}{#if /\d/.test(t)}<span class="num">{t}</span>{:else}{t}{/if}{/each}{#if juego.anuncio.sub}<small>{juego.anuncio.sub}</small>{/if}</p>{/key}{/if}
 	<div class="avisos" aria-live="polite">{#each juego.avisos as a (a.id)}<p style:color={a.color}>{a.texto}</p>{/each}</div>
 
-	{#if v.cerca && !v.caido}
-		<button class="cerca" style:--r={RAREZAS[v.cerca.rareza].color} onpointerdown={(e) => { e.preventDefault(); juego.controles.pedirArma(); }} onclick={(e) => e.detail || juego.controles.pedirArma()}>
-			<b>{v.cerca.nombre}</b>
-			<span>{RAREZAS[v.cerca.rareza].nombre} · {corto(danoDe(v.cerca))} por golpe <strong class={{ peor: mejora < 0 }}>{mejora >= 0 ? '+' : ''}{mejora > 999 ? '999' : mejora} %</strong></span>
+	<ul class="ganado" aria-hidden="true">{#each juego.ganado as g (g.material)}<li style:color={MATERIALES[g.material].color}>+{g.n} {MATERIALES[g.material].nombre}</li>{/each}</ul>
+	{#if v.caido}{:else if v.cerca}
+		<button class="cerca" style:--r={RAREZAS[v.cerca.rareza].color} onpointerdown={tomar} onclick={(e) => e.detail || juego.controles.pedirArma()}>
+			<b>{v.cerca.nombre}{v.cerca.mejoras ? ` +${v.cerca.mejoras}` : ''}</b>
+			<span>{RAREZAS[v.cerca.rareza].nombre} · {'clase' in v.cerca ? `+${Math.round(v.cerca.poder * 100)} % ${PRENDAS[v.cerca.clase].hace}` : `${corto(danoDe(v.cerca))} por golpe`} <strong class={{ peor: mejora < 0 }}>{mejora >= 0 ? '+' : ''}{mejora > 999 ? '999' : mejora} %</strong></span>
 			{#if v.cerca.extras.length && mejora > -25}<span>{v.cerca.extras.map((e) => `+${e.valor}${EXTRAS[e.clase].texto}`).join(', ')}</span>{/if}
-			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para cambiar</span><span class="solo-tacto">Toca el cuadro para cambiar</span></em>
+			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para {'clase' in v.cerca ? 'ponértelo' : 'cambiar'}</span><span class="solo-tacto">Toca el cuadro para {'clase' in v.cerca ? 'ponértelo' : 'cambiar'}</span></em>
+		</button>
+	{:else if v.sitio || v.portal}
+		<button class="cerca" style:--r={v.portal ? '#c79af0' : '#ffd34d'} onpointerdown={tomar} onclick={(e) => e.detail || juego.controles.pedirArma()}>
+			<b>{v.sitio ? SITIOS[v.sitio].nombre : 'Portal al pueblo'}</b>
+			<span>{v.sitio ? SITIOS[v.sitio].nota : 'Vuelves con todo lo que juntaste'}</span>
+			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para {v.sitio ? 'abrir' : 'cruzar'}</span><span class="solo-tacto">Toca el cuadro para {v.sitio ? 'abrir' : 'cruzar'}</span></em>
 		</button>
 	{/if}
 
@@ -77,19 +90,19 @@
 	.barra { position: relative; height: 28px; background: #2a1a2c; border: 3px solid var(--borde); overflow: hidden; }
 	.barra i { position: absolute; inset: 0; background: var(--brasa); box-shadow: inset 0 -6px 0 #a93535; transform-origin: 0 0; }
 	.barra span { position: absolute; inset: 0; text-align: center; font: 600 15px/21px Figtree, system-ui, sans-serif; text-shadow: 0 1px 0 var(--borde), 0 0 3px var(--borde); }
-	.xp { height: 21px; }
-	.xp i { background: #c98a1f; box-shadow: inset 0 -4px 0 #96631a; }
-	.xp span { font-size: 13px; line-height: 15px; }
-	.xp span, .oficios b { animation: sube .5s; }
-	@keyframes sube { 0% { scale: 1.7; color: var(--oro); } }
-	.oficios b { transform-origin: 100% 50%; }
+	.cuenta { display: flex; gap: 14px; font: 500 17px/1.2 var(--pixel); text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
+	.oro { color: var(--oro); }
+	.cuenta b, .oficios b { display: inline-block; animation: sube .35s; }
+	@keyframes sube { 0% { scale: 1.45; color: var(--oro); } }
+	.oficios b { transform-origin: 100% 50%; min-width: 22px; text-align: right; }
+	.oficios em { font-style: normal; color: var(--oro); margin-right: 5px; }
+	.ganado { position: absolute; right: 14px; top: 74px; margin: 0; padding: 0; list-style: none; text-align: right; font-size: 17px; line-height: 1.3; pointer-events: none; text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
 	.amigo { height: 22px; }
 	.amigo i { background: #4f9a62; box-shadow: inset 0 -5px 0 #35704a; }
 	.amigo span { font-size: 13px; line-height: 16px; }
 	.ola { font-size: 26px; font-weight: 700; line-height: 1.2; text-shadow: 0 2px 0 var(--borde); white-space: nowrap; }
-	.oficios { position: absolute; left: 12px; top: 98px; margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; width: 122px; pointer-events: none; font-size: 15px; line-height: 1.15; text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
-	.oficios li { display: flex; flex-wrap: wrap; justify-content: space-between; }
-	.oficios i { flex: 0 0 100%; height: 4px; background: linear-gradient(var(--oro) 0 0) 0 / calc(var(--x) * 100%) no-repeat var(--borde); }
+	.oficios { position: absolute; left: 12px; top: 94px; margin: 0; padding: 5px 8px; background: #10191f59; list-style: none; display: grid; gap: 5px; width: 146px; pointer-events: none; font-size: 15px; line-height: 1.15; text-shadow: 0 1px 0 var(--borde), 0 0 4px var(--borde); }
+	.oficios li { display: flex; justify-content: space-between; }
 	.jefe { position: absolute; inset: 54px 0 auto; margin-inline: auto; width: min(440px, 52vw); text-align: center; pointer-events: none; }
 	.jefe p { font-size: 20px; text-shadow: 0 2px 0 var(--borde); }
 	.jefe .barra { height: 18px; }
@@ -135,7 +148,10 @@
 		.ola { position: absolute; right: 12px; top: 66px; font-size: 22px; }
 		.jefe { inset: 100px 12px auto auto; margin: 0; width: 190px; }
 		.jefe p { font-size: 16px; }
+		.ganado { top: 150px; }
+		.menu { gap: 4px; }
+		.menu .libro { width: 44px; padding: 4px 7px; }
 		.avisos p { font-size: 16px; }
 	}
-	@media (prefers-reduced-motion: reduce) { .anuncio, .xp span, .oficios b { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .anuncio, .oficios b, .cuenta b { animation: none; } }
 </style>

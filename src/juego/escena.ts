@@ -1,20 +1,20 @@
 // Dibuja una partida en un lienzo de baja resolución que el CSS agranda con píxeles nítidos.
-import { ARMAS, ELEMENTOS, GOLPES, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
+import { ARMAS, ELEMENTOS, GOLPES, MATERIALES, SITIOS, type Sitio, OLAS_POR_ZONA, RAREZAS, RASGOS, ZONAS, zonaDe, type ClaseGolpe, type Elemento, type Golpe, type TipoArma } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
-import { CARGA, DURA_TAJO, largoDe, nombreOficio, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
+import { armado, CARGA, DURA_TAJO, largoDe, nombreOficio, type Bicho, type Heroe, type Partida } from '../nucleo/simulacion';
 import { avanzarCola, cuadro, FINO, precalentar, type Cual } from './figuras';
-import { adorno, alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, ruido } from './objetos';
+import { adorno, alto, arcoPortal, armaGirada, CENTRO_ARMA, corazon, espesura, gema, losa, LOSA, prenda, puesto, PUEBLO, ruido, veta } from './objetos';
 import { lienzo, numero } from './sprites';
 
-interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Experiencia: vuela hacia el héroe. */ xp?: boolean }
+interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Vuela hacia el héroe. */ iman?: boolean }
 interface Cifra { x: number; y: number; texto: string; vida: number; color: string; tam: number }
 interface Arco { h: number; dir: number; vida: number; dura: number; mano: number; g: Golpe; largo: number; grueso: number; color: string }
 interface Onda { x: number; y: number; r: number; vida: number; color: string; claro: string }
 interface Trazo { x: number; y: number; hx: number; hy: number; vida: number; color: string }
 interface Cono { x: number; y: number; dir: number; vida: number; color: string; claro: string }
 
-const NOCHE = ['26,30,62', '44,16,48', '24,24,66'];
-const TIERRA = ['#406f6b', '#754a65', '#566488'];
+const NOCHE = ['26,30,62', '44,16,48', '24,24,66', '40,24,60'];
+const TIERRA = ['#406f6b', '#754a65', '#566488', '#406f6b'];
 /** Redondea a medio punto del mundo: un píxel fino. */
 const px = (v: number) => Math.round(v * FINO) / FINO;
 
@@ -117,6 +117,14 @@ export class Escena {
 		}
 	}
 
+	/** Oro y materiales que vuelan hacia el héroe. */
+	private volar(x: number, y: number, n: number, color: string) {
+		for (let k = 0; k < n && this.chispas.length < 400; k++) {
+			const a = Math.random() * 6.28, v = 60 + Math.random() * 90;
+			this.chispas.push({ x, y: y - 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1.6, color, iman: true });
+		}
+	}
+
 	/** Convierte lo que pasó en el tic en cosas que se ven. Devuelve segundos de pausa por impacto. */
 	recibir(p: Partida): number {
 		let pausa = 0;
@@ -125,7 +133,7 @@ export class Escena {
 			switch (e.tipo) {
 				case 'tajo': {
 					const g = GOLPES[e.arma][e.golpe], h = p.heroes[e.h];
-					const especial = e.golpe === 'carga' || e.golpe === 'remate', largo = largoDe(h.arma);
+					const especial = e.golpe === 'carga' || e.golpe === 'remate', largo = largoDe(armado(h));
 					this.golpes[e.h] = e.golpe;
 					const dura = especial ? 0.26 : e.golpe === 'tres' ? 0.2 : DURA_TAJO;
 					if (g.forma !== 'bala' && g.forma !== 'area') this.arcos.push({
@@ -157,7 +165,7 @@ export class Escena {
 				case 'muerte': {
 					const jefe = RASGOS[e.especie].jefe;
 					this.explotar(e.x, e.y - 5, jefe ? 120 : e.especie === 'mole' ? 40 : 11, COLOR_MUERTE[e.especie] ?? '#a65d97', jefe ? 190 : 110);
-					for (let k = 0; k < (jefe ? 24 : 3) && this.chispas.length < 400; k++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 90; this.chispas.push({ x: e.x, y: e.y - 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1.6, color: '#ffd34d', xp: true }); }
+this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 					if (jefe) { sacudir(9); pausa = 0.25; } else if (e.especie === 'mole') { sacudir(5); pausa = Math.max(pausa, 0.07); }
 					break;
 				}
@@ -182,15 +190,18 @@ export class Escena {
 					sacudir(8);
 					pausa = 0.14;
 					break;
-				case 'nivel':
-					this.explotar(e.x, e.y - 10, 10, '#ffe9a0', 100);
-					if (e.h === this.yo) this.cifras.push({ x: e.x, y: e.y - 34 - (this.letrero = (this.letrero + 9) % 27), texto: `${nombreOficio(e.oficio)} ${e.nivel}`, vida: 1.1, color: '#ffe9a0', tam: 1 });
+				case 'hito': case 'marca': {
+					const gana = e.tipo === 'marca';
+					this.explotar(e.x, e.y - 10, gana ? 34 : 12, '#ffd34d', gana ? 150 : 100);
+					if (gana) this.ondas.push({ x: e.x, y: e.y - 4, r: 30, vida: 0.3, color: '#ffd34d', claro: '#fffbe8' });
+					if (e.h === this.yo) this.cifras.push({ x: e.x, y: e.y - 36 - (this.letrero = (this.letrero + 9) % 27), texto: `${nombreOficio(e.oficio)} ${e.puntos}`, vida: 1.2, color: '#ffe9a0', tam: gana ? 1.5 : 1 });
 					break;
-				case 'sube':
-					this.explotar(e.x, e.y - 10, 34, '#ffd34d', 150);
-					this.ondas.push({ x: e.x, y: e.y - 4, r: 30, vida: 0.3, color: '#ffd34d', claro: '#fffbe8' });
-					if (e.h === this.yo) this.cifras.push({ x: e.x, y: e.y - 48, texto: `NIVEL ${e.nivel}`, vida: 1.3, color: '#ffd34d', tam: 2 });
-					break;
+				}
+				case 'pica': this.explotar(e.x, e.y - 4, 7, { madera: '#c98d78', piedra: '#cfc8d6', hierba: '#a9dc8a' }[e.clase], 90); sacudir(1); break;
+				case 'material': if (e.h === this.yo) this.volar(e.x, e.y, Math.min(4, e.n + 1), MATERIALES[e.material].color); break;
+				case 'portal': this.explotar(e.x, e.y - 14, 60, '#c79af0', 130); this.ondas.push({ x: e.x, y: e.y - 10, r: 44, vida: 0.3, color: '#c79af0', claro: '#ffffff' }); break;
+				case 'llega': this.limpiar(); break;
+				case 'hecho': this.explotar(p.heroes[e.h].x, p.heroes[e.h].y - 10, 30, RAREZAS[e.rareza].color, 140); break;
 				case 'levanta': this.explotar(p.heroes[e.h].x, p.heroes[e.h].y - 8, 40, '#fff2b0', 150); break;
 				case 'cae': if (e.de === this.yo && e.rareza >= 2) this.explotar(e.x, e.y, 14 * e.rareza, RAREZAS[e.rareza].color, 60 + e.rareza * 30); break;
 				case 'cadena': this.trazos.push({ x: e.x, y: e.y - 5, hx: e.hx, hy: e.hy - 5, vida: 0.18, color: ELEMENTOS[e.e].claro }); break;
@@ -227,7 +238,7 @@ export class Escena {
 		this.camara.x = px(yo.x - ancho * this.foco.x + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		this.camara.y = px(yo.y - 8 - alto * this.foco.y + (Math.random() - 0.5) * this.temblor * this.sacudida);
 		const cx = this.camara.x, cy = this.camara.y;
-		this.zona = zonaDe(p.ola);
+		this.zona = p.lugar === 'pueblo' ? PUEBLO : zonaDe(p.ola);
 		avanzarCola();
 		this.heroeEn = yo;
 		const altos = this.suelo(cx, cy);
@@ -264,6 +275,16 @@ export class Escena {
 		const cosas: { y: number; pinta: () => void }[] = altos;
 		cosas.push(...p.heroes.map((h, i) => ({ y: h.y, pinta: () => this.heroe(p, i, dt, cx, cy) })));
 		for (const b of p.bichos) if (b.x > cx - 40 && b.x < cx + ancho + 40 && b.y > cy - 40 && b.y < cy + alto + 70) cosas.push({ y: b.y, pinta: () => this.bicho(p, b, cx, cy) });
+		for (const v of p.vetas) cosas.push({ y: v.y, pinta: () => {
+			const img = veta(v.clase), w = img.width / FINO, h = img.height / FINO, x = v.x - cx, y = v.y - cy;
+			this.pie(x, y, w * 0.42, 2.6);
+			ctx.drawImage(img, px(x - w / 2 + (v.golpe > 0 ? Math.sin(p.tiempo * 90) * 1.5 : 0)), px(y - h + 2), w, h);
+			// Un brillo que lo separa de los adornos.
+			const t = (p.tiempo * 0.7 + v.id * 0.37) % 1;
+			if (t < 0.3) { const n = t < 0.15 ? 3 : 2; ctx.fillStyle = '#fffbe8'; ctx.fillRect(px(x + 4 - n), px(y - h * 0.7), n * 2, 1); ctx.fillRect(px(x + 3.5), px(y - h * 0.7 - n + 0.5), 1, n * 2); }
+		} });
+		if (p.portal) cosas.push({ y: p.portal.y, pinta: () => this.portal(p.portal!.x - cx, p.portal!.y - cy, p.tiempo) });
+		if (p.lugar === 'pueblo') this.pueblo(p, cosas, cx, cy);
 		cosas.sort((a, b) => a.y - b.y).forEach((c) => c.pinta());
 
 		for (const v of p.balas) this.bala(v, p.tiempo, cx, cy);
@@ -299,7 +320,7 @@ export class Escena {
 
 		this.chispas = this.chispas.filter((c) => {
 			c.vida -= dt;
-			if (c.xp && c.vida < 1.35) {
+			if (c.iman && c.vida < 1.35) {
 				const dx = yo.x - c.x, dy = yo.y - 10 - c.y, d = Math.hypot(dx, dy) || 1, v = 160 + (1.35 - c.vida) * 420;
 				if (d < 9) return false;
 				c.vx = (dx / d) * v; c.vy = (dy / d) * v;
@@ -314,7 +335,7 @@ export class Escena {
 			return c.vida > 0;
 		});
 
-		this.penumbra(px(yo.x - cx), px(yo.y - 8 - cy));
+		if (p.lugar === 'noche') this.penumbra(px(yo.x - cx), px(yo.y - 8 - cy));
 
 		if (p.freno > 0) {
 			// Esquive perfecto: el mundo se enfría mientras dura.
@@ -384,6 +405,41 @@ export class Escena {
 		this.ctx.fillStyle = '#f7e2b4';
 		for (let k = -3; k <= 3; k++) { const a = dir + k * 0.26; this.ctx.fillRect(px(x + Math.cos(a) * (r + 7) - 1), px(y + Math.sin(a) * (r + 7) * 0.62 - 1), 2, 2); }
 	}
+	private portal(x: number, y: number, t: number) {
+		const img = arcoPortal(), w = img.width / FINO, h = img.height / FINO;
+		this.pie(x, y, 17, 4);
+		for (let k = 0; k < 5; k++) this.disco(x + Math.cos(t * 2 + k) * k * 0.5, y - 17 + Math.sin(t * 2.4 + k) * k * 0.5, 11 - k * 2, ['#4b2a78', '#6f42ab', '#9a68d6', '#c79af0', '#f0dcff'][k], 1, 1.35);
+		this.ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
+		this.ctx.fillStyle = '#e8c9ff';
+		for (let k = 0; k < 8; k++) { const q = (t * 0.5 + k / 8) % 1, a = k * 2.4; this.ctx.fillRect(px(x + Math.cos(a) * 20 * (1 - q)), px(y - 17 + Math.sin(a) * 24 * (1 - q)), 1.5, 1.5); }
+	}
+	/** Los puestos, quien atiende cada uno y la fogata del centro. */
+	private pueblo(p: Partida, cosas: { y: number; pinta: () => void }[], cx: number, cy: number) {
+		for (const k of Object.keys(SITIOS) as Sitio[]) {
+			const s = SITIOS[k], x = s.x - cx, y = s.y - cy;
+			if (k === 'salida') { cosas.push({ y: s.y, pinta: () => this.portal(x, y, p.tiempo) }); continue; }
+			const img = puesto(k), w = img.width / FINO, h = img.height / FINO, lado = p.heroes[this.yo].x < s.x ? 1 : 0;
+			// Quien atiende va detrás del mostrador.
+			cosas.push({ y: s.y, pinta: () => {
+				this.pie(x, y, 21, 4);
+				ctx.drawImage(img, px(x - w / 2), px(y - h + 2), w, h);
+				const c = cuadro(s.quien!, { t: p.tiempo * 0.5 + s.x, anda: false, a: 0, ojos: (p.tiempo + s.x) % 3.3 > 0.12 }).normal[lado], q = 30;
+				ctx.drawImage(c, 0, 0, c.width, q, px(x + 15 - c.width / FINO / 2), px(y - 34), c.width / FINO, q / FINO);
+			} });
+		}
+		const { ctx } = this;
+		cosas.push({ y: 0, pinta: () => {
+			const x = -cx, y = -cy, t = p.tiempo;
+			this.disco(x, y - 2, 46 + Math.sin(t * 9) * 1.5, '#ffb35c', 0.1, 0.6);
+			this.disco(x, y - 2, 28 + Math.sin(t * 11) * 1.5, '#ffd08a', 0.12, 0.6);
+			this.pie(x, y, 10, 3);
+			for (const [a, c] of [[-1, '#7a4751'], [1, '#5e2e3e']] as const) { ctx.fillStyle = c; for (let k = -7; k <= 7; k++) ctx.fillRect(px(x + k), px(y - 1 + a * k * 0.28), 1.5, 3); }
+			for (let k = 0; k < 9; k++) {
+				const q = (t * 1.5 + k / 9) % 1;
+				this.disco(x + Math.sin(t * 6 + k * 2) * 3.4 * (1 - q), y - 3 - q * 15, 4.6 * (1 - q) + 0.5, q < 0.35 ? '#fff3c0' : q < 0.65 ? '#ffb24a' : '#f0603a', 1);
+			}
+		} });
+	}
 	private botin(b: Partida['botin'][number], t: number, cx: number, cy: number) {
 		const { ctx } = this;
 		const x = px(b.x - cx), y = px(b.y - cy - 4 - Math.abs(Math.sin(t * 3 + b.id)) * 3);
@@ -394,6 +450,10 @@ export class Escena {
 		else if (b.pieza) {
 			this.disco(x, y - 2, 9 + Math.sin(t * 4) * 1.5, b.pieza in ELEMENTOS ? ELEMENTOS[b.pieza as Elemento].color : '#e08bff', 0.25);
 			suelta(gema(b.pieza));
+		} else if (b.prenda) {
+			const { color } = RAREZAS[b.prenda.rareza];
+			this.disco(x, y - 2, 10 + Math.sin(t * 4) * 1.5, color, 0.28);
+			suelta(prenda(b.prenda.clase, b.prenda.rareza));
 		} else if (b.arma) {
 			const { color } = RAREZAS[b.arma.rareza], largo = 16 + b.arma.rareza * 8;
 			for (const [w, al] of [[7, 0.1], [4, 0.14], [1.5, 0.3]] as const) {
@@ -562,14 +622,14 @@ export class Escena {
 		celdas(LOSA, (i, j) => ctx.drawImage(losa(zona, i, j), i * LOSA - cx, j * LOSA - cy, LOSA, LOSA));
 		celdas(22, (i, j) => {
 			const n = ruido(i + 999 + zona * 31, j - 77), x = i * 22 + ruido(i, j + 5) * 12, y = j * 22 + ruido(i + 5, j) * 12;
-			if (n > espesura(x, y) * 0.5 + 0.012) return;
+			if (n > espesura(x, y, zona) * 0.5 + 0.012) return;
 			const img = adorno(zona, Math.floor(ruido(i + 7, j + 91) * 6));
 			ctx.drawImage(img, px(x - img.width / FINO / 2 - cx), px(y - img.height / FINO / 2 - cy), img.width / FINO, img.height / FINO);
 		});
 		const yo = this.heroeEn;
 		celdas(46, (i, j) => {
 			const x = i * 46 + ruido(i, j + 41) * 26, y = j * 46 + ruido(i + 41, j) * 26;
-			if (ruido(i - 311, j + 173 + zona * 17) > (espesura(x, y) - 0.35) * 1.3) return;
+			if (ruido(i - 311, j + 173 + zona * 17) > (espesura(x, y, zona) - 0.35) * 1.3) return;
 			const img = alto(zona, Math.floor(ruido(i + 57, j - 19) * 6)), w = img.width / FINO, h = img.height / FINO;
 			// Se transparenta cuando tapa al que juega.
 			const tapa = yo.y < y && yo.y > y - h && Math.abs(yo.x - x) < w / 2 + 6;

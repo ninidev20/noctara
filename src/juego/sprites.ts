@@ -24,7 +24,7 @@ const GLIFOS: Record<string, string[]> = Object.fromEntries(
 
 /** Texto diminuto con borde, centrado en (x, y). */
 export function numero(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, color: string, tam = 1) {
-	const t = texto.toUpperCase();
+	const t = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 	const x0 = Math.round(x - (t.length * 4 * tam) / 2);
 	const y0 = Math.round(y);
 	for (const [tinta, orla] of [[TINTA, 0.5 + (tam > 1 ? 0.5 : 0)], [color, 0]] as const) {

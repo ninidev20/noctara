@@ -79,6 +79,15 @@ export const gema = (x: Pieza) => guardar(`gema${x}`, () => {
 	p.pinta(plano([[11, 1], [20, 10], [11, 25], [2, 10]], 3), r).pinta(plano([[11, 1], [15, 10], [11, 24], [7, 10]], 2), r, { luz: 0.16, suave: true });
 	return p.pinta(plano([[2, 10], [20, 10], [15, 11.6], [7, 11.6]], 1), r, { luz: 0.3, suave: true }).punto(8, 5, '#ffffff', 2, 2);
 });
+export const prenda = (k: 'armadura' | 'anillo' | 'collar', rareza: number) => guardar(`${k}${rareza}`, () => {
+	const p = new Pincel(28, 28), r = rareza ? FILOS[rareza] : R.acero;
+	if (k === 'armadura') p.pinta(plano([[4, 5], [10, 3], [14, 7], [18, 3], [24, 5], [26, 12], [21, 13], [20, 25], [8, 25], [7, 13], [2, 12]], 3), r).pinta(plano([[12, 9], [16, 9], [15, 23], [13, 23]], 1.6), R.oro, { suave: true });
+	else if (k === 'anillo') for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; p.pinta(elipse(14 + Math.cos(a) * 7, 17 + Math.sin(a) * 7, 2.2, 2.2), R.oro, { suave: true, luz: -Math.sin(a) * 0.12 }); }
+	else for (let i = 0; i < 16; i++) { const a = -0.35 + (i / 15) * (Math.PI + 0.7); p.pinta(elipse(14 + Math.cos(a) * 9, 7 + Math.sin(a) * 10, 1.7, 1.7), R.oro, { suave: true }); }
+	if (k !== 'armadura') { const y = k === 'anillo' ? 7 : 20; p.pinta(plano([[14, y - 5], [19, y], [14, y + 5], [9, y]], 2.4), rareza ? r : R.rojo).punto(12, y - 2, '#ffffff', 2, 2); }
+	return p;
+});
+
 // ── Suelo ──
 type Hacer = Lamina | ((p: Pincel) => void);
 interface Zona {
@@ -110,7 +119,9 @@ const JUNCO: Rampa = ['#3c4a5c', '#52604f', '#70774f', '#8f9058', '#b0ad72'];
 export const ZONAS_ARTE: Zona[] = [
 	{ suelo: ['#5d9486', '#588f82', '#4d8276', '#406f6b', '#355d60'], motas: ['#2d5055', '#4d8276'], brizna: '#40706c', adornos: ['flor', mata(HELECHO), 'flor', 'roca', mata(HELECHO), 'flor'], altos: ['arbol', rizo(HELECHO), 'arbol', 'menhir', rizo(HELECHO), 'arbol'] },
 	{ suelo: ['#9b6b7d', '#96667b', '#87586f', '#754a65', '#64405b'], motas: ['#cd6a52', '#5a3753'], brizna: '#77506a', adornos: ['hongo', mata(MATA_ROJA), mata(MATA_ROJA), 'hongo', 'roca', mata(MATA_ROJA)], altos: ['arbolRojo', 'tocon', 'arbolRojo', 'rama', 'arbolRojo', 'rama'] },
-	{ suelo: ['#7786a9', '#7281a5', '#647297', '#566488', '#4a567a'], motas: ['#a991a4', '#435072'], brizna: '#566488', adornos: ['estrella', 'roca', mata(JUNCO), 'charco', 'roca', 'estrella'], altos: ['penon', 'arco', 'penon', 'lena', 'torre', 'penon'] }
+	{ suelo: ['#7786a9', '#7281a5', '#647297', '#566488', '#4a567a'], motas: ['#a991a4', '#435072'], brizna: '#566488', adornos: ['estrella', 'roca', mata(JUNCO), 'charco', 'roca', 'estrella'], altos: ['penon', 'arco', 'penon', 'lena', 'torre', 'penon'] },
+	// El pueblo: el mismo prado, con la tierra pisada en el centro.
+	{ suelo: ['#b7937f', '#ad8877', '#5d9486', '#4d8276', '#406f6b'], motas: ['#4d8276', '#5d9486'], brizna: '#9c7869', adornos: ['flor', mata(HELECHO), 'flor', 'flor', mata(HELECHO), 'roca'], altos: ['arbol', rizo(HELECHO), 'arbol', 'arbol', 'arbol', rizo(HELECHO)] }
 ];
 const sacar = (clave: string, h: Hacer, w: number, a: number) => {
 	let c = sueltos.get(clave);
@@ -123,6 +134,46 @@ const sacar = (clave: string, h: Hacer, w: number, a: number) => {
 export const adorno = (z: number, n: number) => sacar(`ad${z}|${n}`, ZONAS_ARTE[z].adornos[n], 26, 22);
 export const alto = (z: number, n: number) => sacar(`al${z}|${n}`, ZONAS_ARTE[z].altos[n], 40, 44);
 
+const TELA: Record<string, Rampa> = {
+	forja: R.rojo, telar: ['#3a5f57', '#4d8276', '#6fae93', '#a3d3b0', '#d8f2d0'], joyas: R.violeta, mercado: R.oro
+};
+const cajon = (p: Pincel, x: number, y: number, w: number, h: number, r: Rampa = R.cuero) => p.pinta(plano([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], 2), r);
+/** Un puesto con toldo; encima del mostrador va lo de cada oficio. */
+export const puesto = (k: 'forja' | 'telar' | 'joyas' | 'mercado') => guardar(`puesto-${k}`, () => {
+	const p = new Pincel(92, 84), t = TELA[k];
+	for (const x of [10, 78]) cajon(p, x, 20, 5, 58);
+	cajon(p, 8, 50, 76, 9, R.hueso);
+	cajon(p, 11, 59, 70, 20);
+	for (const x of [28, 46, 64]) p.pinta(plano([[x, 60], [x + 1.6, 60], [x + 1.6, 78], [x, 78]], 1), R.cuero, { tono: 0, encima: true });
+	if (k === 'forja') {
+		p.pinta(plano([[20, 34], [48, 34], [44, 40], [38, 41], [40, 50], [26, 50], [28, 41], [22, 39]], 3), R.acero);
+		p.pinta(plano([[56, 32], [74, 32], [76, 50], [54, 50]], 3), R.violeta, { luz: -0.2 }).pinta(plano([[60, 38], [70, 38], [71, 49], [59, 49]], 2), R.oro, { luz: 0.1 }).pinta(elipse(65, 45, 3, 4), R.rojo, { luz: 0.2 });
+	} else if (k === 'telar') {
+		p.pinta(hueso(26, 48, 2, 26, 32, 7), TELA.telar).pinta(elipse(26, 26, 3.4, 3.4), R.hueso);
+		for (const [x, r] of [[46, R.rojo], [57, R.oro], [68, R.violeta]] as const) p.pinta(hueso(x, 47, 4.6, x, 36, 4.6), r).pinta(elipse(x, 34, 4.6, 2.4), r, { luz: 0.2 });
+	} else if (k === 'joyas') {
+		for (const [x, r] of [[24, R.rojo], [44, TELA.telar], [64, R.oro]] as const) p.pinta(plano([[x, 34], [x + 7, 40], [x, 49], [x - 7, 40]], 3), r).punto(x - 3, 38, '#ffffff', 2, 2);
+	} else {
+		cajon(p, 18, 38, 20, 12);
+		for (const [x, y] of [[22, 37], [28, 35], [34, 37]] as const) p.pinta(elipse(x, y, 4, 4), R.rojo);
+		p.pinta(elipse(54, 42, 7, 8), R.hueso).pinta(hueso(54, 33, 3, 54, 31, 3), R.hueso).pinta(elipse(70, 45, 5, 5), R.oro);
+	}
+	for (let i = 0; i < 6; i++) {
+		const x = 4 + i * 14, r = i % 2 ? R.hueso : t;
+		p.pinta(plano([[x + 2, 6], [x + 14 + (i === 5 ? -2 : 0), 6], [x + 14, 24], [x, 24]], 2), r, { suave: true }).pinta(elipse(x + 7, 24, 7, 5), r, { suave: true });
+	}
+	return p;
+});
+/** Piedras del portal, sin la luz. */
+export const arcoPortal = () => guardar('portal', () => {
+	const p = new Pincel(64, 72), PIEDRA: Rampa = ['#3b3454', '#5a5478', '#7d7799', '#a19bb8', '#c3bdd2'];
+	for (let i = 0; i <= 10; i++) { const a = Math.PI + (i / 10) * Math.PI; p.pinta(elipse(32 + Math.cos(a) * 23, 32 + Math.sin(a) * 25, 6, 6), i % 3 ? PIEDRA : R.violeta); }
+	for (const y of [38, 48, 58, 66]) for (const x of [9, 55]) p.pinta(elipse(x, y, 6.4, 6), PIEDRA);
+	return p;
+});
+const VETAS = { madera: 'lena', piedra: 'roca', hierba: null } as const;
+export const veta = (k: 'madera' | 'piedra' | 'hierba') => sacar(`veta-${k}`, VETAS[k] ?? ((p: Pincel) => { mata(['#4a7a3a', '#6fa84c', '#8fcf7a', '#b7e89a', '#e0f7c0'])(p); p.punto(6, 8, '#ffd34d', 3, 3).punto(14, 3, '#ffd34d', 3, 3).punto(19, 9, '#ffd34d', 3, 3); }), 26, 22);
+
 export const ruido = (x: number, y: number) => {
 	let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
 	n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -133,8 +184,10 @@ const suave = (x: number, y: number, s: number) => {
 	const p = ruido(i + s * 77, j), q = ruido(i + 1 + s * 77, j), r = ruido(i + s * 77, j + 1), t = ruido(i + 1 + s * 77, j + 1);
 	return (p + (q - p) * a) * (1 - b) + (r + (t - r) * a) * b;
 };
+export const PUEBLO = 3;
 /** Cuánta espesura hay en un punto del mundo: 0 es claro para pelear, 1 es monte cerrado. */
-export const espesura = (x: number, y: number) => {
+export const espesura = (x: number, y: number, z = 0) => {
+	if (z === PUEBLO) return Math.max(0, Math.min(1, (Math.hypot(x, y * 1.25) - 118 + suave(x, y, 30) * 50) / 90));
 	const v = suave(x, y * 1.2, 190) * 0.7 + suave(x + 900, y * 1.2, 70) * 0.3;
 	// La noche siempre empieza en un claro.
 	return Math.max(0, Math.min(1, (v - 0.5) * 4)) * Math.min(1, Math.max(0, (Math.hypot(x, y * 1.3) - 90) / 60));
@@ -152,7 +205,7 @@ export function losa(z: number, i: number, j: number): HTMLCanvasElement {
 	for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
 		// Celdas de dos píxeles en las manchas: bordes limpios, no ruido.
 		const gx = i * n + a, gy = j * n + b, u = gx >> 1, v = gy >> 1;
-		const e = espesura(u, v) + (suave(u, v, 6) - 0.5) * 0.3;
+		const e = espesura(u, v, z) + (suave(u, v, 6) - 0.5) * 0.3;
 		let t = tonos[e > 0.8 ? 4 : e > 0.5 ? 3 : e > 0.22 ? 2 : suave(u, v * 1.4, 38) > 0.55 ? 0 : 1];
 		if (e > 0.2) { const m = ruido(u, v + 5000); if (m > 0.975) t = puntos[0]; else if (m < 0.03) t = puntos[1]; }
 		const d = (b * n + a) * 4;
