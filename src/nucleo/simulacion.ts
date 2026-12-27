@@ -5,6 +5,7 @@ import {
 	esOlaDeJefe, jefeDe, zonaDe,
 	CONJUNTOS, formaDe, UNICAS, type Unica, PACTOS, ELITES, type ClaseEncuentro, type Pacto, type RasgoElite, type Camino, type ClaseGolpe, type ClasePrenda, type NombreReaccion, type Reaccion, type Elemento, type Especie, type Extra, type Golpe, type Hechizo, type Material, type Personaje, type Pieza, type Sitio, type TipoArma
 } from './datos';
+import { ALCANCE, distancia, tocables, type Tocable } from './tocar';
 
 export const DT = 1 / 60;
 
@@ -34,10 +35,12 @@ export interface Entrada {
 	hechizo: number;
 	/** Recoger lo que está a los pies, o cruzar el portal. */
 	tomar: boolean;
+	/** Cuál en concreto, si se señaló una (ver tocar.ts); null toma la más cercana. */
+	cosa: string | null;
 	/** Cambio hecho en el grimorio o en el pueblo. */
 	orden: Orden | null;
 }
-export const QUIETO: Entrada = { mx: 0, my: 0, mira: null, atacar: false, esquivar: false, cargar: false, hechizo: -1, tomar: false, orden: null };
+export const QUIETO: Entrada = { mx: 0, my: 0, mira: null, atacar: false, esquivar: false, cargar: false, hechizo: -1, tomar: false, cosa: null, orden: null };
 
 /** Las estadísticas: cada una sube un punto cada vez que haces eso. No hay niveles. */
 export type Oficio = TipoArma | Elemento | 'esquive' | 'aguante' | 'recoleccion' | 'herreria' | 'sastreria' | 'joyeria';
@@ -310,7 +313,8 @@ export const DURA_TAJO = 0.16;
 /** Carga mínima para que salga el golpe fuerte, y carga completa. */
 export const CARGA = { minima: 0.3, llena: 0.75 };
 const FRENO = { dura: 0.55, ritmo: 0.22 };
-export const ALCANCE_TOMAR = 24;
+/** El amigo en línea señala desde donde se ve en su pantalla, que va un poco adelantada. */
+const HOLGURA = 14;
 const ESQUIVE = { dura: 0.2, velocidad: 330, recarga: 0.85 };
 const VELOCIDAD = 98;
 const VEL_ARRANQUE = 330;
@@ -1372,7 +1376,7 @@ function moverBotin(p: Partida) {
 export function armaCerca(p: Partida, i: number): Botin | null {
 	const h = p.heroes[i];
 	// Si el portal queda más cerca, manda el portal.
-	let mejor: Botin | null = null, min = p.portal ? Math.min(ALCANCE_TOMAR, Math.hypot(p.portal.x - h.x, p.portal.y - h.y)) : p.lugar === 'pueblo' && sitioCerca(p, i) ? 12 : ALCANCE_TOMAR;
+	let mejor: Botin | null = null, min = p.portal ? Math.min(ALCANCE.botin, Math.hypot(p.portal.x - h.x, p.portal.y - h.y)) : p.lugar === 'pueblo' && sitioCerca(p, i) ? 12 : ALCANCE.botin;
 	for (const b of p.botin) {
 		if ((!b.arma && !b.prenda) || b.de !== i) continue;
 		const d = Math.hypot(b.x - h.x, b.y - h.y);
@@ -1380,23 +1384,30 @@ export function armaCerca(p: Partida, i: number): Botin | null {
 	}
 	return mejor;
 }
-function tomar(p: Partida, i: number) {
-	const h = p.heroes[i], b = armaCerca(p, i);
-	if (!b) {
-		const q = puertaCerca(p, i);
-		if (p.lugar === 'pueblo') return;
-		if (q) {
-			p.pacto = { cual: q.pacto, hasta: p.ola + OLAS_POR_ZONA };
-			p.puertas = [];
-			p.portal = null;
-			p.descanso = 2;
-			for (const x of p.heroes) crecerVida(p, x);
-			p.eventos.push({ tipo: 'pacto', cual: q.pacto });
-		} else if (enPortal(p, i)) viajar(p, 'pueblo');
-		else if (encuentroCerca(p, i)) encontrar(p, i);
-		return;
-	}
-	const cosa = b.arma ?? b.prenda!;
+/** Lo que usaría la tecla ahora mismo: primero lo del suelo, luego lo que se cruza o se abre. */
+export function cercana(p: Partida, i: number): Tocable | null {
+	const b = armaCerca(p, i), q = puertaCerca(p, i), s = sitioCerca(p, i);
+	const clave = b ? `botin:${b.id}` : q ? `puerta:${q.pacto}` : enPortal(p, i) ? 'portal' : s ? `sitio:${s}` : encuentroCerca(p, i) ? `encuentro:${p.ola}` : null;
+	return clave ? (tocables(p, i).find((c) => c.clave === clave) ?? null) : null;
+}
+function tomar(p: Partida, i: number, clave?: string | null) {
+	const h = p.heroes[i];
+	const c = clave ? tocables(p, i).find((x) => x.clave === clave && distancia(h, x) <= x.alcance + HOLGURA) : cercana(p, i);
+	if (c?.clase === 'botin') recoger(p, i, p.botin.find((b) => `botin:${b.id}` === c.clave)!);
+	else if (c?.clase === 'puerta') cruzar(p, p.puertas.find((q) => `puerta:${q.pacto}` === c.clave)!);
+	else if (c?.clase === 'portal') viajar(p, 'pueblo');
+	else if (c?.clase === 'encuentro') encontrar(p, i);
+}
+function cruzar(p: Partida, q: Partida['puertas'][number]) {
+	p.pacto = { cual: q.pacto, hasta: p.ola + OLAS_POR_ZONA };
+	p.puertas = [];
+	p.portal = null;
+	p.descanso = 2;
+	for (const x of p.heroes) crecerVida(p, x);
+	p.eventos.push({ tipo: 'pacto', cual: q.pacto });
+}
+function recoger(p: Partida, i: number, b: Botin) {
+	const h = p.heroes[i], cosa = b.arma ?? b.prenda!;
 	if (b.arma) [h.arma, b.arma] = [b.arma, h.arma];
 	else {
 		const c = b.prenda!.clase;
@@ -1409,8 +1420,8 @@ function tomar(p: Partida, i: number) {
 	p.eventos.push({ tipo: 'arma', h: i, nombre: cosa.nombre, rareza: cosa.rareza });
 }
 
-export const puertaCerca = (p: Partida, i: number) => p.puertas.find((q) => Math.hypot(q.x - p.heroes[i].x, q.y - p.heroes[i].y) < 24) ?? null;
-export const encuentroCerca = (p: Partida, i: number) => (p.encuentro && Math.hypot(p.encuentro.x - p.heroes[i].x, p.encuentro.y - p.heroes[i].y) < 28 ? p.encuentro : null);
+export const puertaCerca = (p: Partida, i: number) => p.puertas.find((q) => Math.hypot(q.x - p.heroes[i].x, q.y - p.heroes[i].y) < ALCANCE.puerta) ?? null;
+export const encuentroCerca = (p: Partida, i: number) => (p.encuentro && Math.hypot(p.encuentro.x - p.heroes[i].x, p.encuentro.y - p.heroes[i].y) < ALCANCE.encuentro ? p.encuentro : null);
 export const precioDudoso = (p: Pick<Partida, 'olaMax'>) => 20 + p.olaMax * 7;
 function encontrar(p: Partida, i: number) {
 	const q = p.encuentro!, h = p.heroes[i];
@@ -1498,11 +1509,11 @@ function brotarVetas(p: Partida) {
 
 // ── El pueblo ──────────────────────────────────────────────────────────────────
 
-export const enPortal = (p: Partida, i: number) => !!p.portal && !p.heroes[i].caido && Math.hypot(p.heroes[i].x - p.portal.x, p.heroes[i].y - p.portal.y) < 26;
+export const enPortal = (p: Partida, i: number) => !!p.portal && !p.heroes[i].caido && Math.hypot(p.heroes[i].x - p.portal.x, p.heroes[i].y - p.portal.y) < ALCANCE.portal;
 export function sitioCerca(p: Partida, i: number): Sitio | null {
 	if (p.lugar !== 'pueblo') return null;
 	const h = p.heroes[i];
-	return (Object.keys(SITIOS) as Sitio[]).find((k) => Math.hypot(h.x - SITIOS[k].x, h.y - SITIOS[k].y - 8) < 38) ?? null;
+	return (Object.keys(SITIOS) as Sitio[]).find((k) => Math.hypot(h.x - SITIOS[k].x, h.y - SITIOS[k].y - 8) < ALCANCE.sitio) ?? null;
 }
 /** El portal sale a mitad de cada zona y tras cada jefe. */
 export const abrePortal = (ola: number) => ola % OLAS_POR_ZONA === 3 || esOlaDeJefe(ola);
@@ -1753,7 +1764,7 @@ function actuar(p: Partida, i: number, e: Entrada) {
 		}
 	}
 	moverHeroe(h, e);
-	if (e.tomar) tomar(p, i);
+	if (e.tomar) tomar(p, i, e.cosa);
 	if (e.hechizo >= 0 && e.hechizo < 4) lanzar(p, i, e.hechizo);
 	if (h.esquive > 0) h.carga = 0;
 	else if (e.cargar && h.cadencia <= 0) {

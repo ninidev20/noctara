@@ -1,6 +1,7 @@
 import { ACCIONES, teclaDe, type Accion, type Ajustes } from './guardado';
 import type { Entrada, Partida } from '../nucleo/simulacion';
 import type { Escena } from './escena';
+import { enPelea } from './mano';
 
 const FIJAS: Record<string, Accion> = {
 	ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izquierda', ArrowRight: 'derecha',
@@ -14,6 +15,11 @@ export class Controles {
 	private derecho = false;
 	private raton: { x: number; y: number } | null = null;
 	private ratonAbajo = false;
+	/** Momento en que un clic se usó para tocar algo: hasta que se suelte, ese clic no pega. */
+	private gastado = 0;
+	/** Dedos que podrían ser un toque y no la palanca. */
+	private dedos = new Map<number, { x: number; y: number; t: number }>();
+	private lona: HTMLElement | null = null;
 	private botonesAntes: boolean[] = [];
 	private esquivar = false;
 	private hechizo = -1;
@@ -24,6 +30,8 @@ export class Controles {
 	cargando = false;
 	palanca = { id: -1, x: 0, y: 0, mx: 0, my: 0 };
 	activo = false;
+	/** Clic o toque corto en el mapa. Dice si ahí había algo que usar. */
+	alTocar = (_x: number, _y: number, _dedo: boolean): boolean => false;
 	alPausar = () => {};
 	alGrimorio = () => {};
 	alHoja = () => {};
@@ -43,7 +51,7 @@ export class Controles {
 		});
 		window.addEventListener('keyup', (e) => { const a = this.mapa[e.code] ?? FIJAS[e.code]; if (a) this.teclas.delete(a); });
 		window.addEventListener('blur', () => this.soltar());
-		window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') return; if (e.button === 0) this.ratonAbajo = false; if (e.button === 2) this.derecho = false; });
+		window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') return; if (e.button === 0) { this.ratonAbajo = false; this.gastado = 0; } if (e.button === 2) this.derecho = false; });
 	}
 
 	usar(ajustes: Ajustes) {
@@ -58,8 +66,9 @@ export class Controles {
 
 	/** Acción de Svelte para la zona de juego. */
 	zona = (el: HTMLElement) => {
+		this.lona = el;
 		el.addEventListener('pointermove', (e) => {
-			if (e.pointerType === 'mouse') { this.raton = { x: e.clientX, y: e.clientY }; this.ratonAbajo = !!(e.buttons & 1); this.derecho = !!(e.buttons & 2); }
+			if (e.pointerType === 'mouse') { this.raton = { x: e.clientX, y: e.clientY }; this.ratonAbajo = !!(e.buttons & 1) && !this.gastado; this.derecho = !!(e.buttons & 2); }
 			else if (e.pointerId === this.palanca.id) {
 				const dx = e.clientX - this.palanca.x, dy = e.clientY - this.palanca.y;
 				const d = Math.hypot(dx, dy) || 1, r = Math.min(d, 44) / 44;
@@ -70,19 +79,26 @@ export class Controles {
 		el.addEventListener('pointerdown', (e) => {
 			if (e.pointerType === 'mouse') {
 				this.raton = { x: e.clientX, y: e.clientY };
-				if (e.button === 0) this.ratonAbajo = true;
+				if (e.button === 0) { if (this.alTocar(e.clientX, e.clientY, false)) this.gastado = performance.now(); else this.ratonAbajo = true; }
 				if (e.button === 2) this.derecho = true;
 				return;
 			}
 			this.raton = null;
+			this.dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
 			if (this.palanca.id !== -1) return;
 			// La palanca aparece donde cae el pulgar.
 			this.palanca = { id: e.pointerId, x: e.clientX, y: e.clientY, mx: 0, my: 0 };
 			el.setPointerCapture(e.pointerId);
 		});
 		const fin = (e: PointerEvent) => { if (e.pointerId === this.palanca.id) this.palanca = { id: -1, x: 0, y: 0, mx: 0, my: 0 }; };
-		el.addEventListener('pointerup', fin);
-		el.addEventListener('pointercancel', fin);
+		el.addEventListener('pointerup', (e) => {
+			fin(e);
+			// Un toque corto y quieto es para la cosa que está debajo; si se arrastra, es la palanca.
+			const d = this.dedos.get(e.pointerId);
+			this.dedos.delete(e.pointerId);
+			if (d && performance.now() - d.t < 350 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) this.alTocar(d.x, d.y, true);
+		});
+		el.addEventListener('pointercancel', (e) => { fin(e); this.dedos.delete(e.pointerId); });
 		el.addEventListener('contextmenu', (e) => e.preventDefault());
 	};
 	/** Acciones de Svelte para los botones táctiles que se sostienen. */
@@ -99,8 +115,18 @@ export class Controles {
 		el.addEventListener('contextmenu', (e) => e.preventDefault());
 	}
 
+	/** Dónde está el ratón, si se usa. */
+	get puntero() { return this.raton; }
+	/** La manito avisa que ahí un clic usa la cosa en vez de pegar. */
+	manito(si: boolean) {
+		const c = si ? 'pointer' : '';
+		if (this.lona && this.lona.style.cursor !== c) this.lona.style.cursor = c;
+	}
+
 	soltar() {
 		this.teclas.clear();
+		this.gastado = 0;
+		this.dedos.clear();
 		this.ratonAbajo = this.derecho = this.pegando = this.cargando = this.esquivar = this.tomar = false;
 		this.hechizo = -1;
 		this.palanca = { id: -1, x: 0, y: 0, mx: 0, my: 0 };
@@ -125,12 +151,14 @@ export class Controles {
 	}
 
 	leer(p: Partida, escena: Escena): Entrada {
+		// Si en plena pelea el clic sigue presionado, lo que quería era pegar.
+		if (this.gastado && performance.now() - this.gastado > 350 && enPelea(p, escena.yo)) { this.gastado = 0; this.ratonAbajo = true; }
 		const e: Entrada = {
 			mx: this.palanca.mx, my: this.palanca.my,
 			mira: this.raton ? escena.apuntar(p, this.raton.x, this.raton.y) : null,
 			atacar: this.ratonAbajo || this.pegando || this.teclas.has('pegar'),
 			cargar: this.derecho || this.cargando || this.teclas.has('cargar'),
-			esquivar: this.esquivar, hechizo: this.hechizo, tomar: this.tomar, orden: this.orden
+			esquivar: this.esquivar, hechizo: this.hechizo, tomar: this.tomar, cosa: null, orden: this.orden
 		};
 		e.mx += +this.teclas.has('derecha') - +this.teclas.has('izquierda');
 		e.my += +this.teclas.has('abajo') - +this.teclas.has('arriba');

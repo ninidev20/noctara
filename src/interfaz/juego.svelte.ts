@@ -3,6 +3,7 @@ import { Controles } from '../juego/controles';
 import { avisar as avisarCuenta } from '../juego/cuenta';
 import { Director } from '../juego/director';
 import { Escena } from '../juego/escena';
+import { Mano } from '../juego/mano';
 import { arteListo } from '../juego/figuras';
 import { ACCIONES, cargar, guardar, hoy, juntar, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes, type Guardado } from '../juego/guardado';
 import { recordarSala, salaPendiente, codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
@@ -12,7 +13,7 @@ import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro,
 import { corto } from '../nucleo/numeros';
 import { caidaEn, type Paso } from '../nucleo/pasos';
 import {
-	armaCerca, armaInicial, formaHeroe, vidaMaxima, encuentroCerca, puertaCerca, ayudaDe, CARGA, DT, enPortal, moverHeroe, nombreOficio, nuevaPartida, nuevoHeroe, numeroDon, obedecer, OFICIOS, paso, QUIETO, recargaHechizo, sitioCerca, titulo,
+	armaInicial, formaHeroe, vidaMaxima, ayudaDe, CARGA, DT, moverHeroe, nombreOficio, nuevaPartida, nuevoHeroe, numeroDon, obedecer, OFICIOS, paso, QUIETO, recargaHechizo, titulo,
 	type Arma, type Botin, type Entrada, type Evento, type Heroe, type Oferta, type Oficio, type Orden, type Partida, type Prenda
 } from '../nucleo/simulacion';
 
@@ -67,6 +68,7 @@ export class Juego {
 	private antesDeAjustes: Modo = 'pausa';
 
 	readonly controles = new Controles();
+	private readonly mano = new Mano();
 	private escena!: Escena;
 	private director = new Director();
 	private partida: Partida = this.director.partida;
@@ -101,6 +103,7 @@ export class Juego {
 		this.controles.alPausar = () => (this.modo === 'pausa' ? this.seguir() : this.pausar());
 		this.controles.alGrimorio = () => (this.modo === 'grimorio' ? this.seguir() : this.abrirGrimorio());
 		this.controles.alHoja = () => (this.modo === 'hoja' ? this.seguir() : this.abrirHoja());
+		this.controles.alTocar = (x, y, dedo) => this.modo === 'jugando' && !this.partida.terminada && this.mano.tocar(this.partida, this.yo, this.punto(x, y, dedo), dedo);
 		this.aplicar();
 		if (this.invitacion) this.modo = 'elegir';
 		else { const s = salaPendiente(); if (s) void this.abrirSala(s.personaje in PERSONAJES ? s.personaje : 'humano', s.codigo); }
@@ -166,6 +169,9 @@ export class Juego {
 
 	private get enPartida() { return ['jugando', 'pausa', 'grimorio', 'hoja', 'taller', 'amanece', 'fin', 'demo'].includes(this.modo) || (this.modo === 'ajustes' && this.antesDeAjustes === 'pausa'); }
 
+	/** Un punto de la pantalla, en el mundo. El blanco más chico es de 28 px con ratón y de 48 con el dedo. */
+	private punto(x: number, y: number, dedo: boolean) { return { ...this.escena.mundo(x, y), minimo: (dedo ? 48 : 28) / this.escena.escala }; }
+
 	private tic(): number {
 		if (!this.enPartida) {
 			this.director.tic();
@@ -174,15 +180,17 @@ export class Juego {
 		}
 		const p = this.partida;
 		const mia = this.modo === 'jugando' ? this.controles.leer(p, this.escena) : { ...QUIETO, orden: this.modo === 'grimorio' || this.modo === 'taller' ? this.controles.leer(p, this.escena).orden : null };
-		if (mia.tomar && !armaCerca(p, this.yo)) {
-			const s = sitioCerca(p, this.yo);
-			if (s) { mia.tomar = false; this.sitio = s; this.abrir('taller'); }
+		if (this.modo === 'jugando') {
+			const r = this.controles.puntero, s = this.mano.guiar(p, this.yo, mia, r && this.punto(r.x, r.y, false));
+			this.escena.senalada = this.mano.senalada;
+			this.controles.manito(!!this.mano.apuntada);
+			if (s) { this.sitio = s; this.abrir('taller'); }
 		}
 		if (this.lazo && this.yo === 1) return this.ticInvitado(mia);
 		paso(p, this.lazo ? [mia, this.entradaAmigo] : [mia]);
 		if (this.lazo) {
 			// Lo que se pide una vez se consume; el movimiento sigue hasta que llegue otro.
-			this.entradaAmigo = { ...this.entradaAmigo, esquivar: false, tomar: false, hechizo: -1, orden: null };
+			this.entradaAmigo = { ...this.entradaAmigo, esquivar: false, tomar: false, cosa: null, hechizo: -1, orden: null };
 			this.porEnviar.push(...p.eventos);
 			if (++this.tics % 3 === 0) this.lazo.enviar({ t: 'p', p: empacar(p, this.porEnviar.splice(0)) });
 		}
@@ -253,7 +261,7 @@ export class Juego {
 				guardar(this.guardado);
 				this.anunciar(x.nombre, `${ELEMENTOS[x.de[0]].nombre} y ${ELEMENTOS[x.de[1]].nombre.toLowerCase()}. Quedó en tu grimorio.`);
 			}
-			else if (e.tipo === 'portal') this.anunciar(this.partida.puertas.length ? 'Tres caminos' : 'Se abrió un portal', this.partida.puertas.length ? 'El pueblo, o dos puertas que dan y cobran' : 'Vuelve al pueblo o quédate por más');
+			else if (e.tipo === 'portal') this.anunciar(this.partida.puertas.length ? 'Tres caminos' : 'Se abrió un portal', this.partida.puertas.length ? 'Toca el portal al pueblo, o una puerta que da y cobra' : 'Tócalo para volver al pueblo, o quédate por más');
 			else if (e.tipo === 'piso') this.anunciar(e.bien ? `Piso ${e.piso} vencido` : 'El arma se quedó adentro', e.bien ? 'Tu arma pega 16 % más. Sal, o sigue bajando.' : `Caíste en el piso ${e.piso}`);
 			else if (e.tipo === 'robo' && e.h === this.yo) this.avisar(`Te robaron ${e.oro} de oro. ¡Que no se escape!`, '#ffd34d');
 			else if (e.tipo === 'amanece') { this.contar('final'); setTimeout(() => this.amanecer(), 2600); }
@@ -261,7 +269,7 @@ export class Juego {
 			else if (e.tipo === 'encuentro') this.avisar(e.clase === 'cofre' ? '¡Era una trampa! Pero el premio es de verdad.' : e.clase === 'altar' ? 'El altar quedó satisfecho.' : e.bien ? 'Pues sí era buena persona.' : 'Salió corriendo con tu oro.', '#ffd34d');
 			else if (e.tipo === 'llega') {
 				if (e.lugar === 'arma') { this.anunciar('Adentro del arma', this.partida.heroes[0].arma.nombre); continue; }
-				if (e.lugar === 'pueblo' && !eventos.some((x) => x.tipo === 'piso')) this.anunciar('El pueblo', 'Fabrica, compra y sal cuando quieras');
+				if (e.lugar === 'pueblo' && !eventos.some((x) => x.tipo === 'piso')) this.anunciar('El pueblo', 'Toca un puesto para abrirlo, y el portal para salir');
 				this.guardarOla(Math.max(2, this.partida.ola));
 			}
 			else if (e.tipo === 'fin') setTimeout(() => this.terminar(), 1000);
@@ -312,12 +320,12 @@ export class Juego {
 		// Dos veces por segundo sobra.
 		if (++this.vueltas % 10 === 0) this.revisarLogros();
 		const h = p.heroes[this.yo], o = p.heroes[1 - this.yo];
-		const j = p.bichos.find((b) => RASGOS[b.especie].jefe);
+		const j = p.bichos.find((b) => RASGOS[b.especie].jefe), { foco } = this.mano;
 		const usados: Oficio[] = [h.arma.tipo, ...new Set(h.hechizos.filter((s) => !!s).map((s) => s.e)), 'esquive', 'aguante'];
 		if (this.ganado.length && this.ganado[0].hasta < performance.now()) this.ganado = this.ganado.filter((g) => g.hasta > performance.now());
 		this.vista = {
 			vida: h.vida, vidaMax: h.vidaMax, ola: Math.max(1, p.ola), bichos: p.bichos.length, caido: h.caido,
-			arma: h.arma, cerca: ((b) => b?.arma ?? b?.prenda ?? null)(armaCerca(p, this.yo)), portal: enPortal(p, this.yo), puerta: puertaCerca(p, this.yo)?.pacto ?? null, pacto: p.pacto?.cual ?? null, encuentro: encuentroCerca(p, this.yo)?.clase ?? null, sitio: sitioCerca(p, this.yo), lugar: p.lugar,
+			arma: h.arma, cerca: ((b) => b?.arma ?? b?.prenda ?? null)(p.botin.find((b) => `botin:${b.id}` === foco?.clave)), portal: foco?.clase === 'portal', puerta: p.puertas.find((q) => `puerta:${q.pacto}` === foco?.clave)?.pacto ?? null, pacto: p.pacto?.cual ?? null, encuentro: foco?.clase === 'encuentro' ? (p.encuentro?.clase ?? null) : null, sitio: foco?.sitio ?? null, lugar: p.lugar,
 			heroe: h, oro: h.oro, don: numeroDon(h.marcas), olaMax: p.olaMax, tienda: p.tienda, piso: p.piso, ruta: p.ruta, sueltas: p.lugar === 'pueblo' ? p.botin.filter((b) => b.de === this.yo && (b.arma || b.prenda)) : [],
 			hechizos: h.hechizos, recargas: h.recargas.map((r, i) => (h.hechizos[i] ? Math.min(1, r / recargaHechizo(h, h.hechizos[i]!)) : 0)),
 			esquive: Math.min(1, h.recargaEsquive / 0.85), carga: Math.min(1, h.carga / CARGA.llena), piezas: h.piezas,
@@ -348,6 +356,7 @@ export class Juego {
 		this.yo = this.escena.yo = yo;
 		this.escena.limpiar();
 		this.controles.soltar();
+		this.mano.limpiar();
 		this.controles.activo = true;
 		this.resumen = null;
 		this.deEstaVida = [];
@@ -414,6 +423,7 @@ export class Juego {
 		if (this.modo !== 'jugando' || this.partida.terminada) return;
 		this.controles.activo = false;
 		this.controles.soltar();
+		this.mano.soltar();
 		this.modo = 'pausa';
 	}
 	abrirGrimorio() { this.abrir('grimorio'); }
@@ -422,6 +432,7 @@ export class Juego {
 		if ((this.modo !== 'jugando' && this.modo !== 'pausa') || this.partida.terminada) return;
 		this.controles.activo = false;
 		this.controles.soltar();
+		this.mano.soltar();
 		this.modo = modo;
 	}
 	seguir() {
@@ -645,7 +656,7 @@ export class Juego {
 					} else if (m.t === 'e') {
 						const v = this.entradaAmigo, e = m.e;
 						this.entradaAmigo = {
-							...e, esquivar: e.esquivar || v.esquivar, tomar: e.tomar || v.tomar,
+							...e, esquivar: e.esquivar || v.esquivar, tomar: e.tomar || v.tomar, cosa: e.tomar ? e.cosa : v.cosa,
 							hechizo: e.hechizo >= 0 ? e.hechizo : v.hechizo, orden: e.orden ?? v.orden
 						};
 					}
