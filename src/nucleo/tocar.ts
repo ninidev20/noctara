@@ -20,7 +20,7 @@ export interface Tocable {
 	quien: number | null;
 }
 
-const MEDIDA = { portal: [40, 41], puerta: [40, 42], encuentro: [22, 25], sitio: [49, 52], arma: [18, 26], prenda: [16, 18] } as const;
+const MEDIDA = { portal: [40, 41], puerta: [40, 42], encuentro: [22, 25], sitio: [49, 52], arma: [18, 33], prenda: [16, 18] } as const;
 /** Dónde espera quien atiende un puesto. */
 export const quienEn = (x: number) => x + (x > 40 ? -36 : 36);
 
@@ -29,7 +29,11 @@ export function tocables(p: Partida, i: number): Tocable[] {
 	const l: Tocable[] = [];
 	const pon = (clave: string, clase: Tocable['clase'], x: number, y: number, [ancho, alto]: readonly [number, number], mas: Partial<Tocable> = {}) =>
 		l.push({ clave, clase, x, y, ancho, alto, suelo: y, alcance: ALCANCE[clase], cobra: clase === 'puerta' || clase === 'encuentro', sitio: null, quien: null, ...mas });
-	for (const b of p.botin) if (b.de === i && (b.arma || b.prenda)) pon(`botin:${b.id}`, 'botin', b.x, b.y, b.arma ? MEDIDA.arma : MEDIDA.prenda);
+	for (const b of p.botin) if (b.de === i && (b.arma || b.prenda)) {
+		// Un arma se dibuja de pie y el mango baja un poco más que el punto donde cayó.
+		if (b.arma) pon(`botin:${b.id}`, 'botin', b.x, b.y + 6, MEDIDA.arma, { suelo: b.y });
+		else pon(`botin:${b.id}`, 'botin', b.x, b.y, MEDIDA.prenda);
+	}
 	for (const q of p.puertas) pon(`puerta:${q.pacto}`, 'puerta', q.x, q.y, MEDIDA.puerta);
 	if (p.portal) pon('portal', 'portal', p.portal.x, p.portal.y, MEDIDA.portal);
 	if (p.encuentro) pon(`encuentro:${p.ola}`, 'encuentro', p.encuentro.x, p.encuentro.y, MEDIDA.encuentro);
