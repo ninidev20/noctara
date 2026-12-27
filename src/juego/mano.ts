@@ -61,8 +61,8 @@ export class Mano {
 		this.apuntada = raton && !e.atacar && !e.cargar ? this.en(p, raton, false) : null;
 		const ya = this.buscar(this.elegida);
 		if (!ya || distancia(h, ya) > ya.alcance + 8) this.elegida = null;
-		// En plena pelea el letrero no salta con cada cosa que roza el ratón.
-		this.foco = (enPelea(p, i) ? null : this.apuntada) ?? this.buscar(this.elegida) ?? (h.caido ? null : cercana(p, i));
+		// El letrero y la marca hablan siempre de lo mismo: lo que está bajo el ratón, o si no, lo cercano.
+		this.foco = this.apuntada ?? this.buscar(this.elegida) ?? (h.caido ? null : cercana(p, i));
 		if (e.tomar) {
 			e.tomar = false;
 			if (this.foco) this.ir(p, i, this.foco);

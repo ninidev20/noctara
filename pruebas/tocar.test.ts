@@ -120,6 +120,14 @@ describe('pelear manda', () => {
 		m.tic({}, { x: 60, y: -10, minimo: 13 });
 		expect(m.mano.apuntada).toBeNull();
 	});
+	test('el letrero habla de lo marcado, también con la horda encima', () => {
+		const m = mesa((p) => { arma(p, 6, 0); arma(p, 50, 0); Object.assign(nacer(p, 'murmullo', { x: -40, y: 0 }), { fase: 'descansa', reloj: 99, espera: 99 }); });
+		m.tic({}, { x: 50, y: -10, minimo: 13 });
+		expect(m.mano.foco?.x).toBe(50);
+		expect(m.mano.senalada).toBe(m.mano.foco);
+		m.tic({ atacar: true }, { x: 50, y: -10, minimo: 13 });
+		expect(m.mano.foco?.x).toBe(6);
+	});
 	test('un portal que acaba de abrirse no se cruza con el clic que venía pegando', () => {
 		const m = mesa();
 		m.p.portal = { x: 46, y: -14 };
