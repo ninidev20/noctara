@@ -1,8 +1,8 @@
 // Armas y botín hechos con el pincel; el suelo se arma con piezas de los escenarios de Arais.
 import { ELEMENTOS, RAREZAS, type Elemento, type Pieza, type TipoArma } from '../nucleo/datos';
-import { abrir, estampar, FINO, type Lamina } from './figuras';
+import { abrir, conTope, estampar, FINO, type Lamina } from './figuras';
 import { elipse, hueso, mezclar, Pincel, plano, rgb, type Forma, type Rampa } from './pincel';
-import { lienzo } from './sprites';
+import { almacen, type Recorte } from './sprites';
 
 const R = {
 	rojo: ['#4a1426', '#8c2f3c', '#c8453f', '#fb7452', '#ffb08a'],
@@ -17,13 +17,18 @@ const rampaDe = (c: string): Rampa => [mezclar(c, '#10131f', 0.72), mezclar(c, '
 const FILOS = RAREZAS.map((r, i) => (i ? rampaDe(r.color) : R.acero));
 
 const GIROS = 48, LADO = 96, C = LADO / 2;
-const armas = new Map<string, HTMLCanvasElement>();
+const armas = almacen<Recorte>();
 /** Arma ya girada: se modela en ese ángulo, así que nunca se deshace al rotar. El puño queda en el centro. */
-export function armaGirada(tipo: TipoArma, rareza: number, ang: number, blanca = false): HTMLCanvasElement {
+export function armaGirada(tipo: TipoArma, rareza: number, ang: number): Recorte {
 	const n = ((Math.round((ang / (Math.PI * 2)) * GIROS) % GIROS) + GIROS) % GIROS;
-	const clave = `${tipo}|${rareza}|${n}|${+blanca}`;
-	let c = armas.get(clave);
+	const clave = (k: number) => `${tipo}|${rareza}|${(k + GIROS) % GIROS}`, c = armas.get(clave(n));
 	if (c) return c;
+	// Modelar un giro cuesta: si este cuadro ya trabajó bastante, sirve el vecino más cercano.
+	let vecino: Recorte | undefined;
+	for (let k = 1; k < 5 && !vecino; k++) vecino = armas.get(clave(n - k)) ?? armas.get(clave(n + k));
+	return conTope(clave(n), () => armas.get(clave(n)) ?? modelar(tipo, rareza, n, clave(n)), vecino);
+}
+function modelar(tipo: TipoArma, rareza: number, n: number, clave: string): Recorte {
 	const a = (n / GIROS) * Math.PI * 2, co = Math.cos(a), si = Math.sin(a);
 	// Coordenadas del arma: l a lo largo, w a lo ancho.
 	const X = (l: number, w = 0): [number, number] => [C + co * l - si * w, C + si * l + co * w];
@@ -62,16 +67,16 @@ export function armaGirada(tipo: TipoArma, rareza: number, ang: number, blanca =
 		for (let i = 0; i < pts.length - 1; i++) p.pinta(hueso(...pts[i], i < 1 || i > 4 ? 1.4 : 2.1, ...pts[i + 1], i < 0 || i > 3 ? 1.4 : 2.1), rareza ? filo : R.cuero, { suave: true });
 		p.pinta(hueso(...X(14.6, -3), 2.6, ...X(14.6, 3), 2.6), R.rojo);
 	}
-	const l = p.lienzos();
-	armas.set(clave, (c = blanca ? l.blanco[0] : l.normal[0]));
+	const c = p.recorte();
+	armas.set(clave, c);
 	return c;
 }
 export const CENTRO_ARMA = C / FINO;
 
-const sueltos = new Map<string, HTMLCanvasElement>();
+const sueltos = almacen<Recorte>();
 const guardar = (k: string, hacer: () => Pincel) => {
 	let c = sueltos.get(k);
-	if (!c) sueltos.set(k, (c = hacer().lienzos().normal[0]));
+	if (!c) sueltos.set(k, (c = hacer().recorte()));
 	return c;
 };
 export const corazon = () => guardar('corazon', () => {
@@ -131,7 +136,7 @@ const sacar = (clave: string, h: Hacer, w: number, a: number) => {
 	let c = sueltos.get(clave);
 	if (c) return c;
 	if (typeof h === 'string') { const d = abrir(h); c = estampar(d.color, d.ancho, d.alto).normal[0]; }
-	else { const p = new Pincel(w, a); h(p); c = p.lienzos().normal[0]; }
+	else { const p = new Pincel(w, a); h(p); c = p.recorte(); }
 	sueltos.set(clave, c);
 	return c;
 };
@@ -162,31 +167,26 @@ export const espesura = (x: number, y: number, z = 0) => {
 	return Math.max(0, Math.min(1, (v - 0.5) * 4)) * Math.min(1, Math.max(0, (Math.hypot(x, y * 1.3) - 90) / 60));
 };
 export const LOSA = 32;
-const losas = new Map<string, HTMLCanvasElement>();
-/** Un pedazo de suelo de 32 × 32 unidades. El dibujo sale de su posición, así que siempre encaja con el vecino. */
-export function losa(z: number, i: number, j: number): HTMLCanvasElement {
-	const k = `${z}|${i}|${j}`;
-	let c = losas.get(k);
-	if (c) return c;
-	if (losas.size > 260) losas.clear();
+/** Pinta en (x0, y0) un pedazo de suelo de 32 × 32 unidades. Sale de su posición, así que siempre encaja con el vecino. */
+export function losa(x: CanvasRenderingContext2D, x0: number, y0: number, z: number, i: number, j: number) {
 	const n = LOSA * FINO, { suelo, motas, brizna } = ZONAS_ARTE[z];
-	const [cv, x] = lienzo(n, n), img = x.createImageData(n, n), tonos = suelo.map(rgb), puntos = motas.map(rgb);
-	for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
-		// Celdas de dos píxeles en las manchas: bordes limpios, no ruido.
-		const gx = i * n + a, gy = j * n + b, u = gx >> 1, v = gy >> 1;
+	const img = x.createImageData(n, n), tonos = suelo.map(rgb), puntos = motas.map(rgb);
+	// Celdas de dos píxeles: bordes limpios, no ruido.
+	for (let b = 0; b < LOSA; b++) for (let a = 0; a < LOSA; a++) {
+		const u = i * LOSA + a, v = j * LOSA + b;
 		const e = espesura(u, v, z) + (suave(u, v, 6) - 0.5) * 0.3;
 		let t = tonos[e > 0.8 ? 4 : e > 0.5 ? 3 : e > 0.22 ? 2 : suave(u, v * 1.4, 38) > 0.55 ? 0 : 1];
 		if (e > 0.2) { const m = ruido(u, v + 5000); if (m > 0.975) t = puntos[0]; else if (m < 0.03) t = puntos[1]; }
-		const d = (b * n + a) * 4;
-		img.data[d] = t[0]; img.data[d + 1] = t[1]; img.data[d + 2] = t[2]; img.data[d + 3] = 255;
+		for (let k = 0; k < 4; k++) {
+			const d = ((b * 2 + (k >> 1)) * n + a * 2 + (k & 1)) * 4;
+			img.data[d] = t[0]; img.data[d + 1] = t[1]; img.data[d + 2] = t[2]; img.data[d + 3] = 255;
+		}
 	}
-	x.putImageData(img, 0, 0);
+	x.putImageData(img, x0, y0);
 	// Una matita suelta de vez en cuando, para sentir que se avanza.
 	if (ruido(i + 71, j - 13 + z) > 0.45) {
-		const a = 8 + Math.floor(ruido(i, j + 300) * 40), b = 12 + Math.floor(ruido(i + 300, j) * 40);
+		const a = x0 + 8 + Math.floor(ruido(i, j + 300) * 40), b = y0 + 12 + Math.floor(ruido(i + 300, j) * 40);
 		x.fillStyle = brizna;
 		for (const [dx, dy, h] of [[0, 0, 2], [1, -2, 3], [4, -4, 6], [6, -1, 3], [8, -3, 5], [11, 0, 2]] as const) x.fillRect(a + dx, b + dy, 1.99 > h ? 1 : 2, h);
 	}
-	losas.set(k, (c = cv));
-	return c;
 }

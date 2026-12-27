@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { arteListo, cuadro, figuraDe, hay } from '../juego/figuras';
+	import { pegar } from '../juego/sprites';
 	import type { Personaje } from '../nucleo/datos';
 	let { personaje, oculto = false, forma = 0 }: { personaje: Personaje; oculto?: boolean; forma?: number } = $props();
 	const pintar = (c: HTMLCanvasElement) => {
@@ -14,7 +15,7 @@
 				const img = cuadro(k, { t: (n % 8) / 8, anda: false, a: 0, ojos: n % 13 !== 0 }).normal[0];
 				c.width = img.width;
 				c.height = img.height;
-				x.drawImage(img, 0, 0);
+				pegar(x, img, 0, 0, img.width, img.height);
 			}
 			if (!oculto) requestAnimationFrame(dibujar);
 		};
