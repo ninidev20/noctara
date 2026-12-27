@@ -1,9 +1,10 @@
 // La compra y la cuenta viven en ninidev20.dev/cuenta, una sola para todos los juegos. Mientras allá
-// no esté encendida la venta, el juego va completo y no se muestra nada de comprar.
+// no esté encendida la venta, el juego va completo y no se muestra nada de comprar. Si allá dice `pronto`,
+// se juega la demo y todavía no se puede comprar.
 import type { Personaje } from '../nucleo/datos';
 import { juntar, type Guardado } from './guardado';
 
-export interface Tienda { precio: string }
+export interface Tienda { precio: string; pronto: boolean }
 export interface Cuenta { nombre: string; comprado: boolean }
 export const DEMO = { ola: 10, aviso: 8, personajes: ['humano'] as Personaje[] };
 export const COMPRAR = '/cuenta?comprar=noctara';
@@ -19,9 +20,9 @@ export async function buscarCuenta(): Promise<{ tienda: Tienda | null; cuenta: C
 	try {
 		const r = await fetch(`${api}yo`);
 		if (!r.ok || !r.headers.get('content-type')?.includes('json')) return nada;
-		const j = (await r.json()) as { ventas?: { noctara?: { precio?: unknown } }; cuenta?: { nombre: string; juegos: string[] } | null; puertas?: Record<string, unknown> };
+		const j = (await r.json()) as { ventas?: { noctara?: { precio?: unknown; pronto?: unknown } }; cuenta?: { nombre: string; juegos: string[] } | null; puertas?: Record<string, unknown> };
 		const v = j.ventas?.noctara;
-		return { tienda: v ? { precio: String(v.precio ?? '') } : null, cuenta: j.cuenta ? { nombre: j.cuenta.nombre, comprado: j.cuenta.juegos.includes('noctara') } : null, hay: Object.values(j.puertas ?? {}).some(Boolean) };
+		return { tienda: v ? { precio: String(v.precio ?? ''), pronto: v.pronto === true } : null, cuenta: j.cuenta ? { nombre: j.cuenta.nombre, comprado: j.cuenta.juegos.includes('noctara') } : null, hay: Object.values(j.puertas ?? {}).some(Boolean) };
 	} catch {
 		return nada;
 	}

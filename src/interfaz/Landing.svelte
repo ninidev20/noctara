@@ -25,7 +25,8 @@
 			<div class="fila">
 				{#if sigue}<button class="principal gigante" onclick={() => juego.continuar()}>Seguir en la ola <span class="num">{sigue}</span></button>{/if}
 				<button class={{ principal: !sigue, gigante: true }} onclick={() => juego.elegir()}>{sigue ? 'Otra vida' : compra ? 'Jugar la demo' : 'Jugar ahora'}</button>
-				{#if compra}<a class="boton gigante" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {compra.precio}</a>{/if}
+				{#if compra?.pronto}<button class="gigante" disabled>Juego completo: muy pronto</button>
+				{:else if compra}<a class="boton gigante" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {compra.precio}</a>{/if}
 			</div>
 			<p class="baja">Baja y mira cómo crece <span aria-hidden="true">▼</span></p>
 		</div>

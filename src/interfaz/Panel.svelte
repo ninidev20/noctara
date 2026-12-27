@@ -30,7 +30,7 @@
 			<h2 id="p-titulo">{juego.modo === 'demo' ? 'Venciste la demo' : r.titulo}</h2>
 			{#if juego.modo === 'demo' && juego.vista}
 				<div class="abre"><Figura personaje={juego.vista.heroe.personaje} /><p><b>Tu partida te espera en la ola {DEMO.ola + 1}.</b> Quedó guardada con tu {juego.vista.arma.nombre} y todo lo que practicaste.</p></div>
-				<p>En el juego completo sigues desde ahí: ocho razas, seis zonas y un amanecer al que casi nadie llega.</p>
+				<p>En el juego completo sigues desde ahí: ocho razas, seis zonas y un amanecer al que casi nadie llega.{#if juego.tienda?.pronto} Sale a la venta muy pronto.{/if}</p>
 			{:else}<p>{r.texto}</p>{/if}
 			{#if r.reto}<p>Fue el reto de hoy: no gasta ni alimenta tu «???». <button class="simple" onclick={() => juego.compartirReto()}>{juego.copiado ? 'Copiado' : 'Compartir'}</button></p>
 			{:else if r.guarda.length && juego.modo === 'fin'}<p>Lo pierdes todo menos la <b>«???»</b>, que se acuerda: {r.guarda.join(', ')}. Si renaces en la misma raza, eso vuelve más rápido.</p>{/if}
@@ -41,7 +41,7 @@
 				<div class="abre"><Figura personaje={p} /><p><b>{PERSONAJES[p].nombre} ya es una vida posible.</b> {PERSONAJES[p].mana}</p></div>
 			{/each}
 			{#if juego.modo === 'demo' && juego.tienda}
-				<div class="fila"><a class="boton principal" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {juego.tienda.precio}</a>{#if !juego.cuenta}<a class="boton" href="/cuenta">Ya lo compré</a>{/if}<button onclick={() => juego.volver()}>Volver al inicio</button></div>
+				<div class="fila">{#if juego.tienda.pronto}<button disabled>Juego completo: muy pronto</button>{:else}<a class="boton principal" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {juego.tienda.precio}</a>{/if}{#if !juego.cuenta}<a class="boton" href="/cuenta">Ya lo compré</a>{/if}<button onclick={() => juego.volver()}>Volver al inicio</button></div>
 			{:else}
 				<div class="fila">
 					{#if juego.esperaAnfitrion}<p class="oro" role="status">Tu amigo decide si van otra vez.</p>
