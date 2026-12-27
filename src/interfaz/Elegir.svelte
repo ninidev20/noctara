@@ -41,8 +41,8 @@
 		{/if}
 		<details>
 			<summary>Controles</summary>
-			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Clic derecho carga un golpe fuerte y sale al soltarlo. Espacio esquiva: si lo haces justo a tiempo, el siguiente golpe es un remate. Q, E, R y F lanzan hechizos. G recoge lo que tienes a los pies, Tab abre el grimorio y C tus cosas. Las teclas se cambian en Ajustes. También sirve un control de consola.</p>
-			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas, cargas, esquivas y lanzas hechizos. El libro de arriba abre el grimorio.</p>
+			<p class="solo-raton">WASD para moverte, ratón para apuntar y clic (puedes dejarlo presionado) para pegar. Clic derecho carga un golpe fuerte y sale al soltarlo. Espacio esquiva: si lo haces justo a tiempo, el siguiente golpe es un remate. Q, E, R y F lanzan hechizos. Para usar un portal, un arma del suelo, un cofre o un puesto, haz clic encima: si está lejos, caminas hasta ahí. G hace lo mismo con lo que tengas cerca. Tab abre el grimorio y C tus cosas. Las teclas se cambian en Ajustes. También sirve un control de consola.</p>
+			<p class="solo-tacto">Mueve con el pulgar izquierdo. Con el derecho pegas, cargas, esquivas y lanzas hechizos. Para usar un portal, un arma del suelo, un cofre o un puesto, tócalo: si está lejos, caminas hasta ahí. El libro de arriba abre el grimorio.</p>
 		</details>
 		<div class="fila">
 			{#if invitado}

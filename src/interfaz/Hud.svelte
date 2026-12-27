@@ -16,15 +16,19 @@
 	};
 	const mejora = $derived(mejoraDe(v.cerca));
 	const cartel = $derived.by(() => {
-		if (v.puerta) { const q = PACTOS[v.puerta]; return { nombre: q.nombre, nota: `Hasta el próximo jefe ${q.promete}, pero ${q.cobra}`, color: q.color, hacer: 'cruzar' }; }
-		if (v.portal) return { nombre: 'Portal al pueblo', nota: v.lugar === 'arma' ? 'Sales con el arma más fuerte. Más abajo hay más' : 'Vuelves con todo lo que juntaste', color: '#c79af0', hacer: 'cruzar' };
-		if (v.sitio) return { nombre: SITIOS[v.sitio].nombre, nota: SITIOS[v.sitio].nota, color: '#ffd34d', hacer: 'abrir' };
-		if (v.encuentro) { const q = ENCUENTROS[v.encuentro]; return { ...q, nota: v.encuentro === 'mercader' ? `${q.nota} Pide ${precioDudoso(v)} de oro.` : q.nota, color: '#ffd34d' }; }
+		if (v.puerta) { const q = PACTOS[v.puerta]; return { nombre: q.nombre, nota: `Hasta el próximo jefe ${q.promete}, pero ${q.cobra}`, color: q.color, que: 'la puerta', hacer: 'cruzar' }; }
+		if (v.portal) return { nombre: 'Portal al pueblo', nota: v.lugar === 'arma' ? 'Sales con el arma más fuerte. Más abajo hay más' : 'Vuelves con todo lo que juntaste', color: '#c79af0', que: 'el portal', hacer: 'cruzar' };
+		if (v.sitio) return { nombre: SITIOS[v.sitio].nombre, nota: SITIOS[v.sitio].nota, color: '#ffd34d', que: SITIOS[v.sitio].nombre.toLowerCase(), hacer: v.sitio === 'salida' ? 'salir' : 'abrir' };
+		if (v.encuentro) { const q = ENCUENTROS[v.encuentro]; return { ...q, que: v.encuentro === 'mercader' ? 'el mercader' : v.encuentro === 'altar' ? 'el altar' : 'el cofre', nota: v.encuentro === 'mercader' ? `${q.nota} Pide ${precioDudoso(v)} de oro.` : q.nota, color: '#ffd34d' }; }
 		return null;
 	});
+	/** Dice qué tocar en el mapa; la tecla sigue sirviendo. */
+	const como = $derived(cartel ? { que: cartel.que, hacer: cartel.hacer } : v.cerca && 'clase' in v.cerca ? { que: 'la prenda', hacer: 'ponértela' } : { que: 'el arma', hacer: 'cambiar' });
 	const tomar = (e: PointerEvent) => { e.preventDefault(); juego.controles.pedirArma(); };
 	const sinPiezas = $derived(v.hechizos.filter(Boolean).length < 2 && v.piezas.length > 3);
 </script>
+
+{#snippet ayuda()}<em><span class="solo-raton">Clic en {como.que} o {juego.tecla('tomar')} para {como.hacer}</span><span class="solo-tacto">Toca {como.que} para {como.hacer}</span></em>{/snippet}
 
 <div class="hud">
 	<div class="zona" {@attach juego.controles.zona}></div>
@@ -61,13 +65,13 @@
 			<span>{RAREZAS[v.cerca.rareza].nombre} · {'clase' in v.cerca ? `+${Math.round(v.cerca.poder * 100)} % ${PRENDAS[v.cerca.clase].hace}` : `${corto(danoDe(v.cerca))} por golpe`} <strong class={{ peor: mejora < 0 }}>{mejora >= 0 ? '+' : ''}{mejora > 999 ? '999' : mejora} %</strong></span>
 			{#if v.cerca.extras.length && mejora > -25}<span>{v.cerca.extras.map((e) => `+${e.valor}${EXTRAS[e.clase].texto}`).join(', ')}</span>{/if}
 			{#if 'unica' in v.cerca && v.cerca.unica}<span class="alma">{UNICAS[v.cerca.unica].nota}</span>{/if}
-			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para {'clase' in v.cerca ? 'ponértelo' : 'cambiar'}</span><span class="solo-tacto">Toca el cuadro para {'clase' in v.cerca ? 'ponértelo' : 'cambiar'}</span></em>
+			{@render ayuda()}
 		</button>
 	{:else if cartel}
 		<button class="cerca" style:--r={cartel.color} onpointerdown={tomar} onclick={(e) => e.detail || juego.controles.pedirArma()}>
 			<b>{cartel.nombre}</b>
 			<span>{cartel.nota}</span>
-			<em><span class="solo-raton">{juego.tecla('tomar')} o clic aquí para {cartel.hacer}</span><span class="solo-tacto">Toca el cuadro para {cartel.hacer}</span></em>
+			{@render ayuda()}
 		</button>
 	{/if}
 
@@ -152,7 +156,8 @@
 	.atacar { right: 16px; bottom: 26px; width: 104px; height: 104px; font-size: 22px; background: #c43f27dd; }
 	.esquivar { right: 30px; bottom: 140px; width: 76px; height: 76px; font-size: 14px; background: linear-gradient(0deg, #3a6a6fdd var(--g), #1b2f35dd var(--g)); }
 	.cargar { right: 122px; bottom: 156px; width: 72px; height: 72px; font-size: 14px; background: linear-gradient(0deg, #c08a1edd var(--g), #1b2f35dd var(--g)); }
-	@media (hover: hover) and (pointer: fine) { .tactil { display: none; } }
+	/* Con ratón el letrero solo informa: el clic pasa de largo y pega, o toca lo que esté debajo. */
+	@media (hover: hover) and (pointer: fine) { .tactil { display: none; } .cerca { pointer-events: none; } }
 	@media (hover: none) and (pointer: coarse) {
 		kbd { display: none; }
 		footer { left: auto; right: 130px; bottom: 26px; translate: none; justify-items: end; }

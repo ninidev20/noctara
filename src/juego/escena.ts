@@ -7,6 +7,7 @@ import { type Lamina, figuraDe, avanzarCola, cuadro, FINO, precalentar, type Cua
 import { alto, armaGirada, CENTRO_ARMA, corazon, espesura, gema, pieza, prenda, PUEBLO, ADENTRO, ruido, veta } from './objetos';
 import { almacen, apartar, lienzo, numero, pegar, type Recorte } from './sprites';
 import { Suelo } from './suelo';
+import { quienEn, type Tocable } from '../nucleo/tocar';
 
 interface Chispa { x: number; y: number; vx: number; vy: number; vida: number; color: string; /** Vuela hacia el héroe. */ iman?: boolean }
 interface Cifra { x: number; y: number; texto: string; vida: number; color: string; tam: number }
@@ -63,6 +64,8 @@ export class Escena {
 	/** Segundos de amanecer tras vencer a La Noche. */
 	private alba = 0;
 	private heroeEn = { x: 0, y: 0 };
+	/** Lo que está señalado en el mapa. */
+	senalada: Tocable | null = null;
 	/** Héroe que sigue la cámara. */
 	yo = 0;
 	private sombra: HTMLCanvasElement | null = null;
@@ -117,12 +120,16 @@ export class Escena {
 		this.ondas = [];
 		this.trazos = [];
 		this.conos = [];
+		this.senalada = null;
 	}
 
 	/** Ángulo del héroe a un punto de la ventana. */
 	apuntar(p: Partida, px: number, py: number) {
 		return Math.atan2(py / this.escala - (p.heroes[this.yo].y - 7 - this.camara.y), px / this.escala - (p.heroes[this.yo].x - this.camara.x));
 	}
+
+	/** Un punto de la ventana, en el mundo. */
+	mundo(px: number, py: number) { return { x: px / this.escala + this.camara.x, y: py / this.escala + this.camara.y }; }
 
 	private explotar(x: number, y: number, n: number, color: string, fuerza = 90) {
 		for (let i = 0; i < n && this.chispas.length < 400; i++) {
@@ -382,6 +389,8 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 
 		if (p.lugar !== 'pueblo') this.penumbra(px(yo.x - cx), px(yo.y - 8 - cy));
 
+		this.sePuedeTocar(p, cx, cy);
+
 		if (this.zona === 4) for (let k = 0; k < 9; k++) {
 			// Bancos de bruma que pasan por encima.
 			const vx = ruido(k, 41) * 14 + 5, w = ancho + 260, x = ((ruido(k, 42) * w + p.tiempo * vx - cx * 0.9) % w + w) % w - 130, y = ((ruido(k, 43) * (alto + 120) - cy * 0.9) % (alto + 120) + alto + 120) % (alto + 120) - 60;
@@ -553,7 +562,7 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 			if (k === 'salida') { cosas.push({ y: s.y, pinta: () => this.portal(s.x - cx, s.y - cy, p.tiempo) }); continue; }
 			poner(k, s.x, s.y);
 			// Quien atiende espera a un lado, y te sigue con la mirada.
-			const gx = s.x + (s.x > 40 ? -36 : 36), gy = s.y + 3;
+			const gx = quienEn(s.x), gy = s.y + 3;
 			cosas.push({ y: gy, pinta: () => {
 				this.pie(gx - cx, gy - cy, 8, 2.8);
 				this.poner(cuadro(s.quien!, { t: p.tiempo * 0.5 + s.x, anda: false, a: 0, ojos: (p.tiempo + s.x) % 3.3 > 0.12 }).normal[yo.x < gx ? 1 : 0], gx, gy, 1, 1, cx, cy);
@@ -614,6 +623,29 @@ this.volar(e.x, e.y, jefe ? 24 : 2, '#ffd34d');
 		this.disco(x, y, r, a, 1);
 		this.disco(x + ux * r * 0.2, y + uy * r * 0.2, r * (0.62 + Math.sin(t * 25) * 0.08), b, 1);
 		this.disco(x - r * 0.25, y - r * 0.3, r * 0.26, '#ffffff', 0.9);
+	}
+	/** Una flechita sobre lo que se cruza o se abre, y cuatro esquinas alrededor de lo señalado. */
+	private sePuedeTocar(p: Partida, cx: number, cy: number) {
+		const { ctx, senalada: c } = this, sube = Math.round(Math.sin(p.tiempo * 5) * 3) / 2;
+		const flechita = (x: number, y: number) => {
+			if (c && c.x === x && c.y - c.alto === y) return;
+			for (const [tinta, o] of [['#10191f', 1], ['#ffd34d', 0]] as const) {
+				ctx.fillStyle = tinta;
+				for (const [m, j, h] of [[1.5, -14, 5], [5, -9, 1], [4, -8, 1], [3, -7, 1], [2, -6, 1], [1, -5, 1]] as const) ctx.fillRect(px(x - m - o - cx), px(y + j - o + sube - cy), (m + o) * 2, h + o * 2);
+			}
+		};
+		if (p.portal) flechita(p.portal.x, p.portal.y - 41);
+		for (const q of p.puertas) flechita(q.x, q.y - 42);
+		if (p.lugar === 'pueblo') for (const k in SITIOS) { const s = SITIOS[k as Sitio]; flechita(s.x, s.y - (k === 'salida' ? 41 : 52)); }
+		if (!c) return;
+		const m = c.ancho / 2 + 3 + sube / 2, x0 = c.x - m - cx, x1 = c.x + m - cx, y0 = c.y - c.alto - 2 - sube / 2 - cy, y1 = c.y + 4 + sube / 2 - cy, l = Math.min(7, c.ancho / 3);
+		for (const [tinta, o] of [['#10191f', 1], ['#fffbe8', 0]] as const) {
+			ctx.fillStyle = tinta;
+			for (const [x, dx] of [[x0, 1], [x1, -1]]) for (const [y, dy] of [[y0, 1], [y1, -1]]) {
+				ctx.fillRect(px(Math.min(x, x + dx * l) - o), px(Math.min(y, y + dy * 2) - o), l + o * 2, 2 + o * 2);
+				ctx.fillRect(px(Math.min(x, x + dx * 2) - o), px(Math.min(y, y + dy * l) - o), 2 + o * 2, l + o * 2);
+			}
+		}
 	}
 	/** Punta en el borde de la pantalla hacia el compañero que no se ve. */
 	private flecha(x: number, y: number, color: string) {
