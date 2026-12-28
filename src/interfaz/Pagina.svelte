@@ -1,33 +1,28 @@
 <script lang="ts">
-	// Precio, reembolsos, términos y privacidad. Se convierten a HTML al compilar (vite.config.ts), así
+	// Precio, términos y privacidad. Se convierten a HTML al compilar (vite.config.ts), así
 	// abren al instante y se leen sin JavaScript. Si cambia lo que el juego guarda o envía, cambia aquí.
-	let { pagina }: { pagina: 'precio' | 'reembolsos' | 'terminos' | 'privacidad' } = $props();
+	let { pagina }: { pagina: 'precio' | 'terminos' | 'privacidad' } = $props();
 	const CORREO = 'hola@ninidev20.dev';
 	/** La venta está en pausa: al abrirla, `false` aquí y quitar `pronto` en el catálogo de ninidev20.dev. */
 	const PRONTO: boolean = true;
-	const FECHA = $derived(pagina === 'reembolsos' ? { es: '26 de diciembre de 2026', en: 'December 26, 2026' } : { es: '28 de diciembre de 2026', en: 'December 28, 2026' });
+	const FECHA = { es: '28 de diciembre de 2026', en: 'December 28, 2026' };
 	type Texto = { titulo: string; partes: [string, string[]][] };
-	const NOMBRES = { precio: 'Precio', reembolsos: 'Reembolsos', terminos: 'Términos', privacidad: 'Privacidad' };
-	const NAMES = { precio: 'Pricing', reembolsos: 'Refunds', terminos: 'Terms', privacidad: 'Privacy' };
+	const NOMBRES = { precio: 'Precio', terminos: 'Términos', privacidad: 'Privacidad' };
+	const NAMES = { precio: 'Pricing', terminos: 'Terms', privacidad: 'Privacy' };
 	const ES: Record<typeof pagina, Texto> = {
 		precio: { titulo: 'Un pago y es tuyo', partes: [
 			['Demo gratis', ['Diez olas con el Humano, a solas y sin registrarte.', 'Tu partida se guarda, y si compras sigues desde ahí.']],
 			[PRONTO ? 'Juego completo: muy pronto' : 'Juego completo: 4.99 USD', [PRONTO ? 'Todavía no se puede comprar. Será un solo pago de 4.99 USD, sin suscripción. Puede sumarse el impuesto de tu país, y lo verás antes de pagar.' : 'Un solo pago. No es una suscripción. Puede sumarse el impuesto de tu país, y lo ves antes de pagar.', 'Olas sin límite, con las seis zonas, los ocho jefes y el final.', 'Las ocho razas, que se desbloquean jugando.', 'Partidas de dos con un amigo por enlace.', 'Las mejoras que reciba el juego, sin pagar otra vez.']],
 			['Cómo se entrega', ['Noctara se juega en el navegador, en computadora o teléfono. La compra queda en tu cuenta NiniDev20. Se entra con Google, con GitHub o con un PIN que te llega al correo. Al volver de pagar, el juego ya está completo.', `También recibes un recibo por correo. Guárdalo: si ya no puedes entrar a tu cuenta, escribe a ${CORREO} con él y pasamos la compra a otra.`, 'Dentro del juego no se vende nada: ni monedas, ni ventajas, ni premios al azar.']],
-			['Hoy', [PRONTO ? 'La venta abre muy pronto y la demo ya se juega gratis. Si ya lo compraste, tu juego sigue completo y puedes pedir tu reembolso como siempre.' : 'La venta está abierta. El juego sigue en desarrollo: lo que compras es lo que ya se puede jugar, y las mejoras que lleguen después van incluidas.']]
-		] },
-		reembolsos: { titulo: 'Reembolsos', partes: [
-			['Tienes 14 días', ['Si Noctara no te gustó, te devolvemos todo lo que pagaste durante los 14 días siguientes a la compra. No tienes que explicar por qué.', `Escribe a ${CORREO} con el correo que usaste al pagar, o responde al recibo.`]],
-			['Qué pasa después', ['El dinero vuelve al mismo medio de pago. El tiempo que tarda en verse depende de tu banco.', 'El juego completo se cierra en tu cuenta y puedes seguir con la demo.']],
-			['Después de 14 días', ['Si el juego no te funciona por un fallo nuestro, escríbenos igual. Los derechos que te dé la ley de tu país se mantienen siempre.']]
+			['Hoy', [PRONTO ? 'La venta abre muy pronto y la demo ya se juega gratis. Si ya lo compraste, tu juego sigue completo.' : 'La venta está abierta. El juego sigue en desarrollo: lo que compras es lo que ya se puede jugar, y las mejoras que lleguen después van incluidas.']]
 		] },
 		terminos: { titulo: 'Términos', partes: [
 			['Quién vende', [`Noctara es un juego de Ricardo Sanjur, desarrollador individual en Panamá, publicado con el nombre NiniDev20. Contacto: ${CORREO}.`, 'El cobro lo hace una empresa de pagos que actúa como vendedor registrado: ella cobra, calcula los impuestos y emite el recibo. Su nombre aparece al pagar.']],
-			['Qué compras', ['Acceso personal al juego completo, en tu cuenta y desde cualquiera de tus equipos. Una compra vive en una sola cuenta.', 'El código de Noctara es abierto, bajo la licencia AGPL-3.0-or-later. Comprar no te quita ninguno de los derechos que da esa licencia.']],
+			['Qué compras', ['Acceso personal al juego completo, en tu cuenta y desde cualquiera de tus equipos. Una compra vive en una sola cuenta.', `La compra es final, salvo lo que exija la ley de tu país. Prueba antes la demo gratis. Si el juego que compraste no te funciona, escribe a ${CORREO}.`, 'El código de Noctara es abierto, bajo la licencia AGPL-3.0-or-later. Comprar no te quita ninguno de los derechos que da esa licencia.']],
 			['Edad', ['Noctara es para público general y no está dirigido a niños. Quien paga debe tener al menos 16 años. Si todavía eres menor de edad donde vives, pide que compre tu madre, tu padre o tu tutor.']],
 			['Cómo jugar en paz', ['No uses el servicio para atacarlo, saturarlo o molestar a otras personas. Podemos bloquear a quien lo haga.']],
 			['Lo que puede cambiar', ['El juego sigue en desarrollo: habrá ajustes, y puede fallar o estar fuera de línea algún rato.', 'Sin cuenta, tu progreso vive solo en tu navegador: si borras sus datos, se pierde y no podemos recuperarlo.', 'Si cambiamos estos términos, cambiará la fecha de arriba. Los cambios no te quitan lo que ya compraste.']],
-			['Responsabilidad', ['Hasta donde la ley lo permita, nuestra responsabilidad se limita a lo que pagaste por el juego. Se aplica la ley de Panamá, sin quitarte la protección que te dé la de tu país.', 'Los reembolsos están en su propia página.']]
+			['Responsabilidad', ['Hasta donde la ley lo permita, nuestra responsabilidad se limita a lo que pagaste por el juego. Se aplica la ley de Panamá, sin quitarte la protección que te dé la de tu país.']]
 		] },
 		privacidad: { titulo: 'Privacidad', partes: [
 			['Lo corto', ['La cuenta es opcional para jugar y necesaria solo para comprar. No hay anuncios ni rastreo. No vendemos datos. Contamos totales anónimos, y puedes salirte.']],
@@ -46,20 +41,15 @@
 			['Free demo', ['Ten waves as the Human, solo, with no sign-up.', 'Your run is saved, and if you buy you continue from there.']],
 			[PRONTO ? 'Full game: coming soon' : 'Full game: 4.99 USD', [PRONTO ? 'It is not on sale yet. It will be a one-time payment of 4.99 USD, not a subscription. Your local tax may be added, and you will see it before paying.' : 'One-time payment. Not a subscription. Your local tax may be added, and you see it before paying.', 'Unlimited waves, with all six zones, eight bosses and the ending.', 'All eight races, unlocked by playing.', 'Two-player games with a friend through a link.', 'Improvements made to the game, at no extra cost.']],
 			['Delivery', ['Noctara is a browser game for computers and phones. The purchase stays in your NiniDev20 account, which you enter with Google, GitHub or a PIN sent to your email. When you return from paying, the full game is ready.', `You also receive a receipt by email. Keep it: if you can no longer enter your account, write to ${CORREO} with it and we will move the purchase to another one.`, 'Nothing is sold inside the game: no currency, no advantages, no random rewards.']],
-			['Today', [PRONTO ? 'Sales open soon, and the demo is already free to play. If you already bought it, your game stays complete and you can ask for a refund as usual.' : 'Sales are open. The game is still in development: you are buying what can be played now, and later improvements are included.']]
-		] },
-		reembolsos: { titulo: 'Refunds', partes: [
-			['You have 14 days', ['If you did not enjoy Noctara, we refund everything you paid within 14 days of purchase. No reason needed.', `Write to ${CORREO} from the email you used to pay, or reply to your receipt.`]],
-			['What happens next', ['The money returns to the same payment method. How long it takes to appear depends on your bank.', 'The full game is removed from your account and you can keep playing the demo.']],
-			['After 14 days', ['If the game does not work because of a fault on our side, write to us anyway. Your rights under local law always apply.']]
+			['Today', [PRONTO ? 'Sales open soon, and the demo is already free to play. If you already bought it, your game stays complete.' : 'Sales are open. The game is still in development: you are buying what can be played now, and later improvements are included.']]
 		] },
 		terminos: { titulo: 'Terms', partes: [
 			['Who sells it', [`Noctara is a game by Ricardo Sanjur, an individual developer in Panama, published under the name NiniDev20. Contact: ${CORREO}.`, 'Payments are handled by a payment company acting as merchant of record: it charges you, calculates tax and issues the receipt. Its name is shown at checkout.']],
-			['What you buy', ['Personal access to the full game, in your account and on any of your devices. A purchase lives in one account.', 'Noctara’s code is open source under AGPL-3.0-or-later. Buying does not remove any right that license gives you.']],
+			['What you buy', ['Personal access to the full game, in your account and on any of your devices. A purchase lives in one account.', `Purchases are final, except where the law of your country says otherwise. Try the free demo first. If the game you bought does not work, write to ${CORREO}.`, 'Noctara’s code is open source under AGPL-3.0-or-later. Buying does not remove any right that license gives you.']],
 			['Age', ['Noctara is made for a general audience and is not directed at children. The person paying must be at least 16 years old. If you are still a minor where you live, have a parent or guardian buy it.']],
 			['Fair play', ['Do not use the service to attack it, overload it or harass others. We may block anyone who does.']],
 			['What may change', ['The game is in development: it will be adjusted, and it may fail or be offline at times.', 'Without an account, your progress lives only in your browser: if you clear its data, it is lost and we cannot recover it.', 'If these terms change, the date above will change. Changes do not take away what you already bought.']],
-			['Liability', ['As far as the law allows, our liability is limited to what you paid for the game. Panamanian law applies, without removing the protection your own country gives you.', 'Refunds have their own page.']]
+			['Liability', ['As far as the law allows, our liability is limited to what you paid for the game. Panamanian law applies, without removing the protection your own country gives you.']]
 		] },
 		privacidad: { titulo: 'Privacy', partes: [
 			['In short', ['An account is optional to play and only needed to buy. No ads, no tracking. We do not sell data. We count anonymous totals, and you can opt out.']],

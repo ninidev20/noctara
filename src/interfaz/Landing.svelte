@@ -56,7 +56,7 @@
 		<p>Empiezas de cero, con tu espadita y nada más.</p>
 		<div class="fila"><button class="principal gigante" onclick={() => juego.elegir()}>Tomar el control</button></div>
 		<p class="nota">Código abierto (AGPL) en <a href="https://github.com/ninidev20/noctara">GitHub</a>, un juego de <a href="https://ninidev20.dev">NiniDev20</a>.</p>
-		<nav class="nota" aria-label="Información">{#if juego.conCuentas}<a href="/cuenta">Tu cuenta</a>{/if}<a href="precio.html">Precio</a><a href="reembolsos.html">Reembolsos</a><a href="terminos.html">Términos</a><a href="privacidad.html">Privacidad</a></nav>
+		<nav class="nota" aria-label="Información">{#if juego.conCuentas}<a href="/cuenta">Tu cuenta</a>{/if}<a href="precio.html">Precio</a><a href="terminos.html">Términos</a><a href="privacidad.html">Privacidad</a></nav>
 	</div></section>
 </main>
 

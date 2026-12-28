@@ -27,6 +27,8 @@ export default {
 		const url = new URL(pedido.url);
 		if (url.pathname === BASE) return Response.redirect(`${url.origin}${BASE}/`, 301);
 		const ruta = url.pathname.replace(BASE, '');
+		// La página de reembolsos ya no existe; quien tenga el enlace viejo cae en los términos.
+		if (/^\/reembolsos(\.html)?$/.test(ruta)) return Response.redirect(`${url.origin}${BASE}/terminos`, 302);
 		const mismo = pedido.headers.get('origin') === url.origin;
 
 		const sala = ruta.match(/^\/sala\/([a-z0-9]{8})$/);

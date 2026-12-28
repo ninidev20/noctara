@@ -28,7 +28,7 @@ function bajoLaRuta(): Plugin {
 	};
 }
 
-const PAGINAS = ['precio', 'reembolsos', 'terminos', 'privacidad'];
+const PAGINAS = ['precio', 'terminos', 'privacidad'];
 
 /** Las páginas de venta y legales salen como HTML ya escrito, desde un componente de Svelte. */
 function paginas(): Plugin {
