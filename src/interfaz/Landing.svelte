@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { cuantaGente } from '../juego/latido';
 	import { corto } from '../nucleo/numeros';
-	import { COMPRAR, DEMO } from '../juego/tienda';
+	import { COMPRAR, DEMO, ENTRAR } from '../juego/tienda';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
 	const n = $derived(juego.landing);
@@ -15,6 +15,8 @@
 <svelte:window onscroll={() => (bajo = scrollY > 40)} />
 
 <main>
+	{#if juego.cuenta}<a class="boton cuenta" href="/cuenta" aria-label="Tu cuenta: {juego.cuenta.nombre}">{juego.cuenta.nombre}</a>
+	{:else if juego.conCuentas}<a class="boton cuenta" href={ENTRAR}>Iniciar sesión</a>{/if}
 	<dl class={{ ver: bajo }} aria-hidden="true">
 		<div><dt>Horda</dt><dd>{n.horda}</dd></div>
 		<div><dt>Ola</dt><dd>{n.ola}</dd></div>
@@ -68,6 +70,8 @@
 	/* Velo para que el texto se lea con la horda encima. */
 	main::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, #12262bf0, #12262bc0 32%, #12262b00 56%); pointer-events: none; }
 	main { position: relative; }
+	/* En la esquina: cuando la web contesta aparece sin mover los botones de jugar. */
+	.cuenta { position: absolute; z-index: 1; top: max(16px, env(safe-area-inset-top)); right: clamp(18px, 6vw, 96px); max-width: min(260px, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; }
 	section { min-height: 90vh; min-height: 90svh; padding: 0 clamp(18px, 6vw, 96px); display: flex; align-items: center; }
 	.portada { min-height: 100vh; min-height: 100svh; }
 	section > div { position: relative; max-width: 480px; display: grid; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche); }

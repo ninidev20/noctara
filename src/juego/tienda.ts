@@ -8,6 +8,8 @@ export interface Tienda { precio: string; pronto: boolean }
 export interface Cuenta { nombre: string; comprado: boolean }
 export const DEMO = { ola: 10, aviso: 8, personajes: ['humano'] as Personaje[] };
 export const COMPRAR = '/cuenta?comprar=noctara';
+/** Al entrar, la web devuelve al juego. */
+export const ENTRAR = '/cuenta?volver=noctara';
 
 /** Solo la versión publicada tiene cuenta; los archivos sueltos van completos. */
 export const publicado = import.meta.env.BASE_URL.startsWith('/noctara');
