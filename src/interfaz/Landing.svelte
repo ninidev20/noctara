@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { cuantaGente } from '../juego/latido';
 	import { corto } from '../nucleo/numeros';
-	import { COMPRAR, DEMO, ENTRAR } from '../juego/tienda';
+	import { COMPRAR, DEMO, ENTRAR, LOGO, RECREO } from '../juego/tienda';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
 	const n = $derived(juego.landing);
@@ -15,8 +15,11 @@
 <svelte:window onscroll={() => (bajo = scrollY > 40)} />
 
 <main>
-	{#if juego.cuenta}<a class="boton cuenta" href="/cuenta" aria-label="Tu cuenta: {juego.cuenta.nombre}">{juego.cuenta.nombre}</a>
-	{:else if juego.conCuentas}<a class="boton cuenta" href={ENTRAR}>Iniciar sesión</a>{/if}
+	<nav class="barra" aria-label="NiniDev20">
+		<a class="boton" href={RECREO} aria-label="Más juegos de NiniDev20" onclick={(e) => juego.irse(e)}><img src={LOGO} width="28" height="28" alt="" decoding="async" fetchpriority="low" />Más juegos</a>
+		{#if juego.cuenta}<a class="boton cuenta" href="/cuenta" aria-label="Tu cuenta: {juego.cuenta.nombre}"><span>{juego.cuenta.nombre}</span></a>
+		{:else if juego.conCuentas}<a class="boton cuenta" href={ENTRAR}><span>Iniciar sesión</span></a>{/if}
+	</nav>
 	<dl class={{ ver: bajo }} aria-hidden="true">
 		<div><dt>Horda</dt><dd>{n.horda}</dd></div>
 		<div><dt>Ola</dt><dd>{n.ola}</dd></div>
@@ -70,8 +73,14 @@
 	/* Velo para que el texto se lea con la horda encima. */
 	main::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, #12262bf0, #12262bc0 32%, #12262b00 56%); pointer-events: none; }
 	main { position: relative; }
-	/* En la esquina: cuando la web contesta aparece sin mover los botones de jugar. */
-	.cuenta { position: absolute; z-index: 1; top: max(16px, env(safe-area-inset-top)); right: clamp(18px, 6vw, 96px); max-width: min(260px, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; }
+	/* En las esquinas: cuando la web contesta aparece la cuenta sin mover los botones de jugar. */
+	.barra { position: absolute; z-index: 1; inset: max(16px, env(safe-area-inset-top)) clamp(18px, 6vw, 96px) auto; display: flex; gap: 8px; }
+	.barra a { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 20px; white-space: nowrap; }
+	/* Si no caben, se encoge el nombre de la cuenta. */
+	.barra a:first-child, .barra img { flex: none; }
+	.barra img { border-radius: 50%; }
+	.barra .cuenta { margin-inline-start: auto; max-width: min(260px, 44vw); }
+	.barra span { overflow: hidden; text-overflow: ellipsis; }
 	section { min-height: 90vh; min-height: 90svh; padding: 0 clamp(18px, 6vw, 96px); display: flex; align-items: center; }
 	.portada { min-height: 100vh; min-height: 100svh; }
 	section > div { position: relative; max-width: 480px; display: grid; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche); }
@@ -80,8 +89,8 @@
 	h2 { font-size: clamp(32px, 5vw, 56px); }
 	.grande { font-size: clamp(19px, 2.4vw, 26px); line-height: 1.35; max-width: 22em; }
 	.nota { font-size: 15px; }
-	nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
-	nav a { display: inline-flex; align-items: center; min-height: 44px; }
+	nav.nota { display: flex; flex-wrap: wrap; gap: 0 20px; }
+	nav.nota a { display: inline-flex; align-items: center; min-height: 44px; }
 	.baja { font-family: var(--pixel); font-size: 20px; color: var(--oro); }
 	.baja span { display: inline-block; margin-inline-start: 6px; animation: baja 1s steps(3) infinite alternate; }
 	@keyframes baja { to { translate: 0 8px; } }
@@ -91,6 +100,7 @@
 	dt { font-size: 14px; line-height: 1.2; }
 	dd { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600; color: var(--oro); font-variant-numeric: tabular-nums; }
 	dl i { position: absolute; inset: auto 0 0; height: 5px; background: var(--brasa); transform-origin: 0 0; }
+	@media (max-width: 420px) { .barra { inset-inline: 10px; } .barra a { padding-inline: 9px; gap: 6px; font-size: 17px; } }
 	@media (max-width: 720px) {
 		/* En el teléfono la pelea va arriba y el texto abajo. */
 		main::before { background: linear-gradient(0deg, #12262bfa 38%, #12262b00 62%); }

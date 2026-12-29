@@ -13,6 +13,9 @@ export const ENTRAR = '/cuenta?volver=noctara';
 
 /** Solo la versión publicada tiene cuenta; los archivos sueltos van completos. */
 export const publicado = import.meta.env.BASE_URL.startsWith('/noctara');
+/** La casa de todos los juegos. Los archivos sueltos no la tienen al lado. */
+const casa = publicado ? '' : 'https://ninidev20.dev';
+export const RECREO = `${casa}/recreo/`, LOGO = `${casa}/favicon.png`;
 const api = '/cuenta/api/';
 const mandar = (accion: string, x: unknown) => fetch(api + accion, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x) });
 

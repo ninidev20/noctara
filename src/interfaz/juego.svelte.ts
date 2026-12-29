@@ -9,7 +9,7 @@ import { arteListo } from '../juego/figuras';
 import { ACCIONES, cargar, guardar, hoy, juntar, LOGROS, recuerdos, retoDe, nombreTecla, porAbrir, recordar, teclaDe, type Accion, type Ajustes, type Guardado } from '../juego/guardado';
 import { recordarSala, salaPendiente, codigoDelEnlace, codigoNuevo, conectar, desempacar, empacar, enlaceDe, type Lazo } from '../juego/red';
 import { despertar, fanfarria, musica, ponerVolumen, sonar } from '../juego/sonido';
-import { buscarCuenta, DEMO, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
+import { buscarCuenta, DEMO, RECREO, sincronizar, subir, type Cuenta, type Tienda } from '../juego/tienda';
 import { ARMAS, ELEMENTOS, ENCUENTROS, nombrePieza, PACTOS, type ClaseEncuentro, type Pacto, REACCIONES, PERSONAJES, RASGOS, ZONAS, OLAS_POR_ZONA, zonaDe, type Hechizo, type Material, type Personaje, type Sitio } from '../nucleo/datos';
 import { corto } from '../nucleo/numeros';
 import { caidaEn, type Paso } from '../nucleo/pasos';
@@ -122,7 +122,7 @@ export class Juego {
 		document.addEventListener('visibilitychange', () => {
 			if (!document.hidden) return;
 			this.pausar();
-			if (this.subida) this.subirYa();
+			if (this.subida) void this.subirYa();
 			// Al esconder la pestaña el bucle se detiene: que el héroe no siga corriendo solo.
 			if (this.lazo && this.yo === 1) this.lazo.enviar({ t: 'e', e: QUIETO });
 		});
@@ -500,10 +500,11 @@ export class Juego {
 	private guardarOla(ola: number) {
 		// El reto se juega de una sentada.
 		// Lo de adentro del arma se guarda al salir: así no se puede repetir la caída.
-		if (this.lazo || ola < 2 || this.partida.reto || this.partida.lugar === 'arma') return;
+		if (this.lazo || ola < 2 || this.partida.reto || this.partida.lugar === 'arma') return false;
 		// La partida que dejó la demo espera a la compra: otra demo no la pisa.
-		if (!this.completa && ola <= DEMO.ola && (this.guardado.pendiente?.ola ?? 0) > DEMO.ola) return;
+		if (!this.completa && ola <= DEMO.ola && (this.guardado.pendiente?.ola ?? 0) > DEMO.ola) return false;
 		this.anotar({ ...this.guardado, pendiente: { ...structuredClone(this.partida), eventos: [] } });
+		return true;
 	}
 	private acabarDemo() {
 		// La partida queda guardada: con la clave se sigue desde aquí.
@@ -527,6 +528,29 @@ export class Juego {
 		this.modo = 'landing';
 		this.enfocar();
 		queueMicrotask(() => { scrollTo(0, 0); this.scrollAntes = 0; });
+	}
+	/** Guarda la partida tal como va, a media ola. */
+	guardarYa() { return this.guardarOla(this.partida.lugar === 'pueblo' ? Math.max(2, this.partida.ola) : this.partida.ola); }
+	/** Guarda lo que se pueda antes de irse a la web. Devuelve lo que se perdería, o nada. */
+	alSalir(): string {
+		const p = this.partida;
+		if (this.enLinea) return this.modo === 'fin' ? 'Si sales, tu amigo se queda sin la sala.' : 'Estás jugando con un amigo. Si sales, se corta la partida que llevan juntos.';
+		if (this.modo !== 'pausa' || this.guardarYa()) return '';
+		if (p.reto) return 'El reto se juega de una sentada. Si sales, esta vuelta no cuenta.';
+		if (p.lugar === 'arma') return 'Adentro del arma no se guarda. Si sales, sigues desde antes de entrar.';
+		if (p.ola < 2) return 'Se empieza a guardar en la ola 2. Si sales ahora, pierdes esta vida.';
+		return 'Tu partida guardada es la que espera el juego completo. Si sales, pierdes esta otra.';
+	}
+	/** Con Ctrl, rueda o parecido el enlace abre otra pestaña y aquí no pasa nada. */
+	otraPestana = (e: MouseEvent) => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0;
+	/** Sigue el enlace a la web. Si falta subir algo a la cuenta, lo espera un momento: aquí ya está guardado. */
+	async irse(e: MouseEvent) {
+		if (this.otraPestana(e)) return;
+		if (!this.lazo && !this.subida) return;
+		e.preventDefault();
+		if (this.lazo) this.volver();
+		if (this.subida) await Promise.race([this.subirYa(), new Promise((r) => setTimeout(r, 1500))]);
+		location.assign(RECREO);
 	}
 	// ── Ajustes ──
 	abrirAjustes() { this.antesDeAjustes = this.modo === 'pausa' ? 'pausa' : 'elegir'; this.modo = 'ajustes'; }
@@ -591,13 +615,13 @@ export class Juego {
 	private anotar(g: Guardado) {
 		this.guardado = { ...g, tocado: Date.now() };
 		guardar(this.guardado);
-		if (this.cuenta) this.subida ||= window.setTimeout(() => this.subirYa(), Math.max(1500, this.ultimaSubida + 60_000 - Date.now()));
+		if (this.cuenta) this.subida ||= window.setTimeout(() => void this.subirYa(), Math.max(1500, this.ultimaSubida + 60_000 - Date.now()));
 	}
 	private subirYa() {
 		clearTimeout(this.subida);
 		this.subida = 0;
 		this.ultimaSubida = Date.now();
-		void subir(this.guardado).then((g) => this.recibir(g));
+		return subir(this.guardado).then((g) => this.recibir(g));
 	}
 	/** Lo que llega de otro aparato se junta con lo de ahora: mientras viajaba se pudo ganar algo más. */
 	private recibir(g: Guardado | null) {
