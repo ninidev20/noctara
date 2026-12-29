@@ -112,6 +112,8 @@ export class Juego {
 		if (!this.guardado.estreno) this.guardado = { ...this.guardado, estreno: hoy() };
 		this.contar('abre');
 		void this.buscarCuenta();
+		// Al volver con «atrás» la página revive tal como estaba: pudo entrar o salir de su cuenta.
+		window.addEventListener('pageshow', (e) => { if (e.persisted) void this.buscarCuenta(); });
 		addEventListener('scroll', () => this.leerScroll(), { passive: true });
 		// Una partida que empezó sola, al volver a la página, suena con el primer toque.
 		addEventListener('pointerdown', () => this.enPartida && despertar(), { passive: true });

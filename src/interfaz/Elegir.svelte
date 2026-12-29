@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ARMAS, ESQUIVES, formaDe, FORMAS_RAZA, NOMBRES_PERSONAJE, PERSONAJES, type Personaje } from '../nucleo/datos';
+	import { ENTRAR } from '../juego/tienda';
 	import { LOGROS } from '../juego/guardado';
 	import { numeroDon } from '../nucleo/simulacion';
 	import Figura from './Figura.svelte';
@@ -57,7 +58,8 @@
 		{#if !juego.completa && !invitado}
 			<p class="nota">En la demo juegas a solas y como Humano, hasta la ola 10. <a href="/cuenta">Ya lo compré</a></p>
 		{/if}
-		{#if juego.conCuentas && !invitado}<p class="nota">{#if juego.cuenta}Se guarda en la cuenta de {juego.cuenta.nombre}. <a href="/cuenta">Ver tu biblioteca</a>{:else}<a href="/cuenta">Guarda tu partida y tus logros en una cuenta</a>{/if}</p>{/if}
+		{#if juego.cuenta && !invitado}<p class="nota">Se guarda en la cuenta de {juego.cuenta.nombre}. <a href="/cuenta">Ver tu biblioteca</a></p>
+		{:else if juego.conCuentas && !invitado}<div class="fila"><a class="boton" href={ENTRAR}>Iniciar sesión</a><p class="nota">Guarda tu partida y tus logros en una cuenta.</p></div>{/if}
 		{#if juego.guardado.mejorOla}<p class="nota">Tu mejor ola: {juego.guardado.mejorOla}</p>{/if}
 	</div>
 </div>
