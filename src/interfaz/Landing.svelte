@@ -17,8 +17,8 @@
 <main>
 	<nav class="barra" aria-label="NiniDev20">
 		<a class="boton" href={RECREO} aria-label="Más juegos de NiniDev20" onclick={(e) => juego.irse(e)}><img src={LOGO} width="28" height="28" alt="" decoding="async" fetchpriority="low" />Más juegos</a>
-		{#if juego.cuenta}<a class="boton cuenta" href="/cuenta" aria-label="Tu cuenta: {juego.cuenta.nombre}">{juego.cuenta.nombre}</a>
-		{:else if juego.conCuentas}<a class="boton cuenta" href={ENTRAR}>Iniciar sesión</a>{/if}
+		{#if juego.cuenta}<a class="boton cuenta" href="/cuenta" aria-label="Tu cuenta: {juego.cuenta.nombre}"><span>{juego.cuenta.nombre}</span></a>
+		{:else if juego.conCuentas}<a class="boton cuenta" href={ENTRAR}><span>Iniciar sesión</span></a>{/if}
 	</nav>
 	<dl class={{ ver: bajo }} aria-hidden="true">
 		<div><dt>Horda</dt><dd>{n.horda}</dd></div>
@@ -76,9 +76,11 @@
 	/* En las esquinas: cuando la web contesta aparece la cuenta sin mover los botones de jugar. */
 	.barra { position: absolute; z-index: 1; inset: max(16px, env(safe-area-inset-top)) clamp(18px, 6vw, 96px) auto; display: flex; gap: 8px; }
 	.barra a { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 20px; white-space: nowrap; }
-	.barra a:first-child { flex: none; }
+	/* Si no caben, se encoge el nombre de la cuenta. */
+	.barra a:first-child, .barra img { flex: none; }
 	.barra img { border-radius: 50%; }
-	.barra .cuenta { display: block; margin-inline-start: auto; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+	.barra .cuenta { margin-inline-start: auto; max-width: min(260px, 44vw); }
+	.barra span { overflow: hidden; text-overflow: ellipsis; }
 	section { min-height: 90vh; min-height: 90svh; padding: 0 clamp(18px, 6vw, 96px); display: flex; align-items: center; }
 	.portada { min-height: 100vh; min-height: 100svh; }
 	section > div { position: relative; max-width: 480px; display: grid; gap: 18px; text-shadow: 0 1px 0 var(--borde), 0 0 14px var(--noche); }

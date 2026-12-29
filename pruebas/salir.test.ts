@@ -108,7 +108,7 @@ describe('la salida se ve', () => {
 		expect(body).toContain('Iniciar sesión');
 	});
 	test('en la pausa y al terminar', () => {
-		expect(enlace(render(Panel, { props: { juego } }).body, 'Salir a NiniDev20')).toBe(true);
+		expect(enlace(render(Panel, { props: { juego } }).body, 'Salir a NiniDev<span class="num">20</span>')).toBe(true);
 		juego.modo = 'fin';
 		juego.resumen = { titulo: 'x', texto: 'x', guarda: [], abiertos: [], logros: [], record: false, reto: false, ascendio: false };
 		expect(enlace(render(Panel, { props: { juego } }).body, 'Más juegos')).toBe(true);

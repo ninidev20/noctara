@@ -22,7 +22,7 @@
 <div class="fondo" role="dialog" aria-modal="true" aria-labelledby="p-titulo">
 	<div class="hoja">
 		{#if ojo}
-			<h2 id="p-titulo">¿Salir a NiniDev20?</h2>
+			<h2 id="p-titulo">¿Salir a NiniDev<span class="num">20</span>?</h2>
 			<p>{ojo}</p>
 			<div class="fila">
 				<button class="principal" {@attach enfocar} onclick={() => (ojo = '')}>Quedarme</button>
@@ -37,7 +37,7 @@
 				<button onclick={() => juego.abrirHoja()}>Tus cosas</button>
 				<button onclick={() => juego.abrirAjustes()}>Ajustes</button>
 				<button onclick={() => { juego.guardarYa(); juego.volver(); }}>Volver al inicio</button>
-				<a class="boton" href={RECREO} onclick={salir}>Salir a NiniDev20</a>
+				<a class="boton" href={RECREO} onclick={salir}>Salir a NiniDev<span class="num">20</span></a>
 			</div>
 		{:else if juego.modo === 'amanece'}
 			<h2 id="p-titulo">Amanece</h2>
