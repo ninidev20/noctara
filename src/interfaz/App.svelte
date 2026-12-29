@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { miSala, oirAmigos } from '../juego/amigos';
 	import Ajustes from './Ajustes.svelte';
 	import Elegir from './Elegir.svelte';
 	import Grimorio from './Grimorio.svelte';
@@ -16,6 +17,9 @@
 	const lienzo = (el: HTMLCanvasElement) => untrack(() => juego.arrancar(el));
 	const enPartida = $derived(!['landing', 'elegir', 'sala', 'ajustes'].includes(juego.modo));
 	$effect(() => { document.body.classList.toggle('fijo', juego.modo !== 'landing'); });
+	onMount(() => void oirAmigos());
+	// Tu amigo de NiniDev20 puede entrar mientras la sala espera: son dos y nadie más.
+	$effect(() => { const c = juego.modo === 'sala' && !juego.fallaSala ? juego.enlace.split('#sala-')[1] : ''; miSala(c ? { codigo: c, gente: 1, caben: 2 } : null); });
 </script>
 
 <canvas {@attach lienzo} aria-hidden="true"></canvas>
