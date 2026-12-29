@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { cuantaGente } from '../juego/latido';
 	import { corto } from '../nucleo/numeros';
 	import { COMPRAR, DEMO } from '../juego/tienda';
 	import type { Juego } from './juego.svelte';
@@ -6,7 +8,8 @@
 	const n = $derived(juego.landing);
 	const compra = $derived(juego.completa ? null : juego.tienda);
 	const sigue = $derived(juego.guardado.pendiente && (juego.completa || juego.guardado.pendiente.ola <= DEMO.ola) ? juego.guardado.pendiente.ola : 0);
-	let bajo = $state(false);
+	let bajo = $state(false), gente = $state('');
+	onMount(async () => { gente = await cuantaGente(); });
 </script>
 
 <svelte:window onscroll={() => (bajo = scrollY > 40)} />
@@ -28,6 +31,7 @@
 				{#if compra?.pronto}<button class="gigante" disabled>Juego completo: muy pronto</button>
 				{:else if compra}<a class="boton gigante" href={COMPRAR} onclick={() => juego.contar('compra')}>Comprar por {compra.precio}</a>{/if}
 			</div>
+			{#if gente}<p class="gente">{gente}</p>{/if}
 			<p class="baja">Baja y mira cómo crece <span aria-hidden="true">▼</span></p>
 		</div>
 	</section>

@@ -1,4 +1,5 @@
 // El puente entre el motor (canvas) y la interfaz (Svelte): modos, bucle y lo que se enseña.
+import { empezoPartida } from '../juego/latido';
 import { Controles } from '../juego/controles';
 import { avisar as avisarCuenta } from '../juego/cuenta';
 import { Director } from '../juego/director';
@@ -366,6 +367,7 @@ export class Juego {
 		this.modo = 'jugando';
 		this.contar('empieza');
 		if (this.enLinea) this.contar('amigo');
+		if (this.guardado.ajustes.contar) empezoPartida();
 		this.enfocar();
 		this.mostrar();
 	}
