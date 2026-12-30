@@ -12,6 +12,15 @@
 	/** Primero los ganados. */
 	const logros = $derived(Object.entries(LOGROS).map(([k, l]) => ({ k, l, hecho: juego.guardado.logros.includes(k) })).sort((a, b) => +b.hecho - +a.hecho));
 	const cerrado = (p: Personaje) => !juego.disponible(p);
+	let entrada = $state('');
+	const codigo = $derived(entrada.trim().toLowerCase());
+	const valido = $derived(/^[a-z0-9]{8}$/.test(codigo));
+	function entrar(e: SubmitEvent) {
+		e.preventDefault();
+		if (!valido || invitado) return;
+		juego.invitacion = codigo;
+		void juego.entrarSala(quien);
+	}
 </script>
 
 <div class="fondo">
@@ -50,13 +59,20 @@
 				<button class="principal" onclick={() => juego.entrarSala(quien)}>Entrar a la partida</button>
 			{:else}
 				<button class="principal" onclick={() => juego.jugar(quien)}>Jugar</button>
-				{#if juego.completa}<button onclick={() => juego.abrirSala(quien)}>Jugar con un amigo</button>{/if}
+				{#if juego.completa}<button onclick={() => juego.abrirSala(quien)}>Crear sala</button>{/if}
 			{/if}
 			{#if !invitado}<button onclick={() => juego.abrirAjustes()}>Ajustes</button>{/if}
 			<button class="simple" onclick={() => juego.volver()}>Volver</button>
 		</div>
+		{#if !invitado}
+			<form class="fila" onsubmit={entrar}>
+				<input aria-label="Código de sala de 8 letras o números" placeholder="Código de sala" autocomplete="off" spellcheck="false" autocapitalize="characters" bind:value={entrada} />
+				<button disabled={!valido}>Entrar con código</button>
+			</form>
+			{#if entrada && !valido}<p class="nota" role="status">Escribe los 8 caracteres del código, solo letras y números.</p>{/if}
+		{/if}
 		{#if !juego.completa && !invitado}
-			<p class="nota">En la demo juegas a solas y como Humano, hasta la ola 10. <a href="/cuenta">Ya lo compré</a></p>
+			<p class="nota">En solitario, la demo llega hasta la ola 10 con el Humano. También puedes entrar con una invitación. <a href="/cuenta">Ya lo compré</a></p>
 		{/if}
 		{#if juego.cuenta && !invitado}<p class="nota">Se guarda en la cuenta de {juego.cuenta.nombre}. <a href="/cuenta">Ver tu biblioteca</a></p>
 		{:else if juego.conCuentas && !invitado}<div class="fila"><a class="boton" href={ENTRAR}>Iniciar sesión</a><p class="nota">Guarda tu partida y tus logros en una cuenta.</p></div>{/if}
@@ -65,6 +81,8 @@
 </div>
 
 <style>
+	form input { width: 14ch; padding: 10px; font: 16px monospace; color: var(--hueso); background: var(--borde); border: 2px solid #3b6d5c; border-radius: 6px; }
+	form button:disabled { opacity: .55; }
 	.hoja { width: min(860px, 100%); }
 	.fichas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 	.fichas button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px 16px; text-align: center; }
