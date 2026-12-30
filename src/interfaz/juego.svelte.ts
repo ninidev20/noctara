@@ -1,4 +1,5 @@
 // El puente entre el motor (canvas) y la interfaz (Svelte): modos, bucle y lo que se enseña.
+import { conAmigos } from '../juego/amigos';
 import { empezoPartida } from '../juego/latido';
 import { Controles } from '../juego/controles';
 import { avisar as avisarCuenta } from '../juego/cuenta';
@@ -62,6 +63,8 @@ export class Juego {
 	/** Código de la sala a la que invitaron a esta persona. */
 	invitacion = $state<string | null>(codigoDelEnlace());
 	enlace = $state('');
+	/** Llegó desde su lista de amigos: escoge personaje y abre la sala. */
+	paraAmigos = $state(false);
 	estadoSala = $state('');
 	fallaSala = $state('');
 	enLinea = $state(false);
@@ -107,6 +110,7 @@ export class Juego {
 		this.controles.alTocar = (x, y, dedo) => this.modo === 'jugando' && !this.partida.terminada && this.mano.tocar(this.partida, this.yo, this.punto(x, y, dedo), dedo);
 		this.aplicar();
 		if (this.invitacion) this.modo = 'elegir';
+		else if (conAmigos()) { this.paraAmigos = true; this.modo = 'elegir'; }
 		else { const s = salaPendiente(); if (s) void this.abrirSala(s.personaje in PERSONAJES ? s.personaje : 'humano', s.codigo); }
 		if (this.guardado.estreno && this.guardado.estreno !== hoy()) this.contar('vuelve');
 		if (!this.guardado.estreno) this.guardado = { ...this.guardado, estreno: hoy() };
@@ -524,6 +528,7 @@ export class Juego {
 		this.yo = this.escena.yo = 0;
 		this.escena.limpiar();
 		this.invitacion = null;
+		this.paraAmigos = false;
 		if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 		this.modo = 'landing';
 		this.enfocar();
@@ -635,6 +640,7 @@ export class Juego {
 
 	// ── Con un amigo ──
 	async abrirSala(personaje: Personaje, codigo = codigoNuevo()) {
+		this.paraAmigos = false;
 		despertar();
 		recordarSala({ codigo, personaje });
 		this.enlace = enlaceDe(codigo);
