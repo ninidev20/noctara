@@ -4,7 +4,7 @@
 	let { pagina }: { pagina: 'precio' | 'terminos' | 'privacidad' } = $props();
 	const CORREO = 'hola@ninidev20.dev';
 	/** La venta está en pausa: al abrirla, `false` aquí y quitar `pronto` en el catálogo de ninidev20.dev. */
-	const PRONTO: boolean = true;
+	const PRONTO: boolean = false;
 	const FECHA = { es: '29 de diciembre de 2026', en: 'December 29, 2026' };
 	type Texto = { titulo: string; partes: [string, string[]][] };
 	const NOMBRES = { precio: 'Precio', terminos: 'Términos', privacidad: 'Privacidad' };
