@@ -57,6 +57,8 @@
 		<div class="fila">
 			{#if invitado}
 				<button class="principal" onclick={() => juego.entrarSala(quien)}>Entrar a la partida</button>
+			{:else if juego.paraAmigos && juego.completa}
+				<button class="principal" onclick={() => juego.abrirSala(quien)}>Abrir sala para tu amigo</button>
 			{:else}
 				<button class="principal" onclick={() => juego.jugar(quien)}>Jugar</button>
 				{#if juego.completa}<button onclick={() => juego.abrirSala(quien)}>Crear sala</button>{/if}

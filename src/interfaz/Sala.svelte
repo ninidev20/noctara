@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hayAmigos, invitarAmigos } from '../juego/amigos';
 	import type { Juego } from './juego.svelte';
 	let { juego }: { juego: Juego } = $props();
 	let copiado = $state('');
@@ -31,7 +32,7 @@
 			{#if juego.enlace}
 				<p>Dile a tu amigo que elija su personaje y pulse «Entrar con código». La partida empieza al conectarse.</p>
 				<input class="codigo" readonly value={codigo} aria-label="Código de sala" onfocus={(e) => e.currentTarget.select()} />
-				<div class="fila"><button class="principal" onclick={() => copiar()}>Copiar código</button><button onclick={() => juego.volver()}>Cancelar</button></div>
+				<div class="fila"><button class="principal" onclick={() => copiar()}>Copiar código</button>{#if hayAmigos()}<button onclick={() => invitarAmigos(() => copiar())}>Invitar amigos</button>{/if}<button onclick={() => juego.volver()}>Cancelar</button></div>
 				<details><summary>Compartir por enlace</summary>
 				<input readonly value={juego.enlace} aria-label="Enlace de la sala" onfocus={(e) => e.currentTarget.select()} />
 				<div class="fila">{#if comparte}<button class="principal" onclick={compartir}>Mandar enlace</button>{/if}<button class={{ principal: !comparte }} onclick={() => copiar(juego.enlace)}>Copiar enlace</button></div></details>
